@@ -1,0 +1,241 @@
+import { useSpeedUnit } from '../utils/prefs/speedUnit';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, Line, Path } from 'react-native-svg';
+import { useTheme } from '../context/ThemeContext';
+import { M3Radius } from '../constants/shapesM3';
+import { ThemeColors, radius, spacing, type } from '../constants/theme';
+import { formatSpeed } from '../constants/format';
+import { DISPLAY_FONT } from '../constants/fontStyles';
+import { useEngineTelemetryTick } from '../context/EngineContext';
+import { shouldRecordSpeedSample } from '../utils/speedTelemetry';
+import { Button } from './ui';
+import { WaveSpeedCard, type WaveSpeedAction } from './expressive/WaveSpeedCard';
+import { setAddMenuOpen } from './add/addMenuStore';
+import { WaaverIcon, type WaaverIconName } from './WaaverIcon';
+import type { ExpressiveRoles } from '../constants/expressivePalette';
+
+export interface SpeedTelemetryHeaderProps {
+  downloadBytes: number;
+  uploadBytes: number;
+  /** Show Pause all when something is running, otherwise Resume all. */
+  canPause: boolean;
+  canResume: boolean;
+  onPauseAll: () => void;
+  onResumeAll: () => void;
+  /** Across everything that is downloading: how far along it is, and the words for it. Absent when nothing is. */
+  progress?: { frac: number; text: string } | null;
+  /** Expressive: draw the card full-width from the top of the screen, with this header inside it. */
+  bleed?: { topInset: number; header: React.ReactNode };
+}
+
+interface SpeedSample {
+  at: number;
+  download: number;
+  upload: number;
+}
+
+const HISTORY_LIMIT = 61;
+const HISTORY_WINDOW_MS = 60_000;
+const PLOT_WIDTH = 320;
+const PLOT_HEIGHT = 56;
+
+function smoothPath(points: Array<{ x: number; y: number }>): string {
+  if (points.length === 0) return '';
+  let path = `M ${points[0].x} ${points[0].y}`;
+  for (let i = 0; i < points.length - 1; i += 1) {
+    const previous = points[i - 1] ?? points[i];
+    const start = points[i];
+    const end = points[i + 1];
+    const next = points[i + 2] ?? end;
+    const control1 = { x: start.x + (end.x - previous.x) / 6, y: start.y + (end.y - previous.y) / 6 };
+    const control2 = { x: end.x - (next.x - start.x) / 6, y: end.y - (next.y - start.y) / 6 };
+    path += ` C ${control1.x} ${control1.y}, ${control2.x} ${control2.y}, ${end.x} ${end.y}`;
+  }
+  return path;
+}
+
+export function SpeedTelemetryHeader({ downloadBytes, uploadBytes, canPause, canResume, onPauseAll, onResumeAll, progress, bleed }: SpeedTelemetryHeaderProps) {
+  useSpeedUnit(); // rewrite the speeds when the unit setting changes
+  const { colors, expressive } = useTheme();
+  const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
+  const action = canPause
+    ? <Button label="Pause all" variant="secondary" icon="pause" onPress={onPauseAll} />
+    : canResume
+      ? <Button label="Resume all" variant="secondary" icon="play" onPress={onResumeAll} />
+      : null;
+
+  if (expressive) {
+    const actionFn = canPause
+      ? { label: 'Pause all', icon: 'pause' as const, run: onPauseAll }
+      : canResume
+        ? { label: 'Resume all', icon: 'play' as const, run: onResumeAll }
+        : null;
+    return <ExpressiveSpeedTelemetryHeader downloadBytes={downloadBytes} uploadBytes={uploadBytes} actionFn={actionFn} progress={progress} bleed={bleed} />;
+  }
+
+  return (
+    <View style={styles.strip}>
+      <View style={styles.speeds}>
+        <Text style={[styles.speed, { color: colors.download }]} accessibilityLabel={`Download ${formatSpeed(downloadBytes)}`}>
+          {`↓ ${formatSpeed(downloadBytes)}`}
+        </Text>
+        <Text style={[styles.speed, { color: colors.upload }]} accessibilityLabel={`Upload ${formatSpeed(uploadBytes)}`}>
+          {`↑ ${formatSpeed(uploadBytes)}`}
+        </Text>
+      </View>
+      {action}
+    </View>
+  );
+}
+
+function ExpressiveSpeedTelemetryHeader({
+  downloadBytes,
+  uploadBytes,
+  actionFn,
+  progress,
+  bleed,
+}: {
+  bleed?: { topInset: number; header: React.ReactNode };
+  downloadBytes: number;
+  uploadBytes: number;
+  progress?: { frac: number; text: string } | null;
+  actionFn: { label: string; icon: WaaverIconName; run: () => void } | null;
+}) {
+  const { roles } = useTheme();
+  const hs = useMemo(() => makeHeroStyles(roles as ExpressiveRoles), [roles]);
+  const [history, setHistory] = useState<SpeedSample[]>([]);
+  const telemetryTick = useEngineTelemetryTick();
+  const lastSampledTick = useRef(telemetryTick);
+  const [isActive, setIsActive] = useState(AppState.currentState === 'active');
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      const active = state === 'active';
+      setIsActive(active);
+      if (active) {
+        const now = Date.now();
+        setHistory((previous) => previous.filter((point) => now - point.at >= 0 && now - point.at <= HISTORY_WINDOW_MS));
+      }
+    });
+    return () => subscription.remove();
+  }, []);
+
+  useEffect(() => {
+    if (isActive) lastSampledTick.current = telemetryTick;
+  }, [isActive]);
+
+  useEffect(() => {
+    if (!isActive) return;
+    const timer = setInterval(() => {
+      const now = Date.now();
+      setHistory((previous) => previous.filter((point) => now - point.at >= 0 && now - point.at <= HISTORY_WINDOW_MS));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isActive]);
+
+  useEffect(() => {
+    if (!isActive || !shouldRecordSpeedSample(isActive, telemetryTick, lastSampledTick.current)) return;
+    lastSampledTick.current = telemetryTick;
+    const at = Date.now();
+    setHistory((previous) => [
+      ...previous.filter((point) => at - point.at >= 0 && at - point.at <= HISTORY_WINDOW_MS).slice(-(HISTORY_LIMIT - 1)),
+      { at, download: downloadBytes, upload: uploadBytes },
+    ]);
+  }, [downloadBytes, uploadBytes, isActive, telemetryTick]);
+
+  const points = useMemo(() => history.map((h) => ({ at: h.at, value: h.download })), [history]);
+  const actions: WaveSpeedAction[] = [
+    ...(actionFn ? [{ label: actionFn.label, icon: actionFn.icon, onPress: actionFn.run }] : []),
+    { label: 'Add', icon: 'plus' as const, onPress: () => setAddMenuOpen(true) },
+  ];
+  return (
+    <View style={bleed ? undefined : hs.wrap}>
+      <WaveSpeedCard
+        bleed={bleed}
+        bps={downloadBytes}
+        history={points}
+        status={downloadBytes > 0 ? 'Downloading' : 'No waves'}
+        progress={progress ? progress.frac : null}
+        progressText={progress ? progress.text : undefined}
+        actions={actions}
+        running={isActive}
+      />
+    </View>
+  );
+}
+
+const makeHeroStyles = (_r: ExpressiveRoles) =>
+  StyleSheet.create({
+    wrap: { marginHorizontal: spacing.lg, marginVertical: spacing.sm },
+  });
+
+const makeStyles = (c: ThemeColors, expressive: boolean) =>
+  StyleSheet.create({
+    strip: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      columnGap: spacing.sm,
+      rowGap: spacing.sm,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.sm,
+      backgroundColor: c.bg,
+    },
+    speeds: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      columnGap: spacing.lg,
+      rowGap: spacing.xs,
+      flexShrink: 1,
+    },
+    speed: { ...type.monoBold, fontSize: type.size.md },
+    card: {
+      marginHorizontal: spacing.lg,
+      marginVertical: spacing.sm,
+      padding: spacing.xl,
+      gap: spacing.sm,
+      backgroundColor: expressive ? c.accent : c.surface,
+      borderWidth: expressive ? 0 : 1,
+      borderColor: c.border,
+      borderRadius: expressive ? M3Radius.extraLargePlus : radius.lg,
+    },
+    cardHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+    eyebrow: {
+      ...type.monoBold,
+      fontSize: type.size.sm,
+      color: expressive ? c.onAccent : c.textMuted,
+      textTransform: 'uppercase',
+      letterSpacing: 1,
+    },
+    peakPill: {
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.xs,
+      borderRadius: M3Radius.full,
+      backgroundColor: expressive ? c.onAccent : c.surfaceRaised,
+    },
+    peakText: { ...type.monoBold, fontSize: type.size.xs, color: expressive ? c.accent : c.textMuted },
+    heroSpeed: {
+      ...type.monoBold,
+      fontSize: type.size.display,
+      color: expressive ? c.onAccent : c.text,
+      lineHeight: type.size.display * 1.15,
+    },
+    heroUnit: { ...type.monoBold, fontSize: type.size.md },
+    plot: {
+      height: PLOT_HEIGHT,
+      justifyContent: 'flex-end',
+      overflow: 'hidden',
+      borderBottomWidth: 1,
+      borderColor: expressive ? c.onAccent : c.border,
+      opacity: expressive ? 0.95 : 1,
+    },
+    plotEmpty: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 1, backgroundColor: expressive ? c.onAccent : c.border },
+    plotTimes: { flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.xs },
+    plotTime: { ...type.monoBold, fontSize: type.size.xs, color: expressive ? c.onAccent : c.textMuted, opacity: 0.72 },
+    footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+    speedFacts: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.md, flexShrink: 1 },
+    downloadSpeed: { ...type.monoBold, fontSize: type.size.sm, color: expressive ? c.onAccent : c.download, flexShrink: 1 },
+    uploadSpeed: { ...type.monoBold, fontSize: type.size.sm, color: expressive ? c.onAccent : c.upload, flexShrink: 1 },
+  });

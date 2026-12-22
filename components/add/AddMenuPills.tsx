@@ -1,0 +1,131 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme } from '../../context/ThemeContext';
+import { EXPRESSIVE_SCRIM, type ExpressiveRoles } from '../../constants/expressivePalette';
+import { spacing, type } from '../../constants/theme';
+import { WaaverIcon, type WaaverIconName } from '../WaaverIcon';
+import { useReduceMotion } from '../motion/useReduceMotion';
+import { useResponsive } from '../../hooks/useResponsive';
+import { MorphShape } from '../expressive/MorphShape';
+
+
+export interface AddPill {
+  key: string;
+  icon: WaaverIconName;
+  label: string;
+  /** Read out with the label, e.g. what the clipboard holds. */
+  hint?: string;
+  disabled?: boolean;
+  /** Drawn as a round button with just the icon; the label is still read by screen readers. */
+  iconOnly?: boolean;
+  onPress: () => void;
+}
+
+/**
+ * The sheet's expanding Add menu: the dock's Add button turns into a close circle and tertiary pills rise above it,
+ * over a 62% scrim. The first pill in the list is the top one.
+ */
+export function AddMenuPills({ visible, onClose, pills }: { visible: boolean; onClose: () => void; pills: AddPill[] }) {
+  const { roles } = useTheme();
+  const r = roles as ExpressiveRoles;
+  const insets = useSafeAreaInsets();
+  const reduce = useReduceMotion();
+  const { width, dockHeight } = useResponsive();
+  const styles = useMemo(() => makeStyles(r), [r]);
+  // Icon-only buttons (Surprise me, the QR scanner) share a row; every other action has a row to itself. The last row sits nearest the Add button, under the thumb.
+  const rows = useMemo(() => {
+    const out: AddPill[][] = [];
+    for (const p of pills) {
+      const last = out[out.length - 1];
+      if (p.iconOnly && last && last.every((q) => q.iconOnly)) last.push(p);
+      else out.push([p]);
+    }
+    return out;
+  }, [pills]);
+  const [mounted, setMounted] = useState(visible);
+  const progress = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (visible) {
+      setMounted(true);
+      if (reduce) progress.setValue(1);
+      else Animated.spring(progress, { toValue: 1, useNativeDriver: true, damping: 14, stiffness: 320, mass: 0.7 }).start();
+    } else if (mounted) {
+      if (reduce) {
+        progress.setValue(0);
+        setMounted(false);
+      } else {
+        Animated.timing(progress, { toValue: 0, duration: 120, useNativeDriver: true }).start(() => setMounted(false)); // design-exception: short exit so the menu never lingers over the list
+      }
+    }
+  }, [visible, reduce, mounted, progress]);
+
+  if (!mounted) return null;
+  const bottom = Math.max(insets.bottom, spacing.sm);
+  return (
+    <Modal visible transparent animationType="none" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+      <Animated.View style={[styles.scrim, { opacity: progress }]}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
+      </Animated.View>
+      <View
+        style={[styles.column, { bottom: bottom + dockHeight + spacing.md, width: Math.min(width - spacing.md * 2, 360) }]}
+        pointerEvents="box-none"
+      >
+        {rows.map((row, ri) => {
+          // Rows nearer the button rise first.
+          const lift = progress.interpolate({ inputRange: [0, 1], outputRange: [14 + (rows.length - ri) * 6, 0] });
+          return (
+            <Animated.View key={ri} style={[styles.row, { opacity: progress, transform: [{ translateY: lift }] }]}>
+              {row.map((p) => (
+                <Pressable
+                  key={p.key}
+                  onPress={() => {
+                    onClose();
+                    p.onPress();
+                  }}
+                  disabled={p.disabled}
+                  accessibilityRole="button"
+                  accessibilityLabel={p.hint ? `${p.label}, ${p.hint}` : p.label}
+                  accessibilityState={{ disabled: !!p.disabled }}
+                  style={({ pressed }) => [styles.pill, p.iconOnly ? styles.pillIcon : styles.pillWide, p.disabled && styles.disabled, pressed && styles.pressed]}
+                >
+                  <WaaverIcon name={p.icon} size={24} color={r.con} />
+                  {p.iconOnly ? null : <Text style={styles.label} numberOfLines={1}>{p.label}</Text>}
+                </Pressable>
+              ))}
+            </Animated.View>
+          );
+        })}
+      </View>
+      <Pressable
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel="Close menu"
+        style={[styles.close, { bottom, width: dockHeight, height: dockHeight }]}
+      >
+        <MorphShape size={dockHeight} fill={r.c} ink={r.con}>
+          {(ink) => (
+            <Animated.View style={{ transform: [{ rotate: progress.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '135deg'] }) }] }}>
+              <WaaverIcon name="plus" size={30} color={ink} />
+            </Animated.View>
+          )}
+        </MorphShape>
+      </Pressable>
+    </Modal>
+  );
+}
+
+const makeStyles = (r: ExpressiveRoles) =>
+  StyleSheet.create({
+    scrim: { ...StyleSheet.absoluteFill, backgroundColor: EXPRESSIVE_SCRIM },
+    column: { position: 'absolute', right: spacing.md, gap: 10 }, // design-exception: pill gap 10
+    row: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }, // design-exception: pill gap 10
+    pill: { height: 52, borderRadius: 26, backgroundColor: r.c, flexDirection: 'row', alignItems: 'center' }, // design-exception: sheet menu pill
+    pillWide: { paddingLeft: 16, paddingRight: 22, gap: 12 }, // design-exception: a wide pill has its own row
+    pillIcon: { width: 52, justifyContent: 'center' }, // design-exception: icon-only pill is a circle 56 high, fully rounded
+    label: { ...type.bodyStrong, fontSize: 15, flexShrink: 1, color: r.con }, // design-exception: menu pill label 15/700
+    disabled: { opacity: 0.45 },
+    pressed: { transform: [{ scale: 0.96 }] },
+    close: { position: 'absolute', right: spacing.md, width: 64, height: 64, alignItems: 'center', justifyContent: 'center' }, // design-exception: the Add button, turned into close
+  });
