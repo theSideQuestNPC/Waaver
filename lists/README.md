@@ -10,4 +10,4 @@
 
 ## Publishing
 
-When the change reaches `main`, `pages.yml` signs the file with the `LISTS_SIGNING_KEY` secret and publishes `sources.json` and `sources.json.sig` under `/lists/` on the site. Without the secret nothing is published. An app drops a file whose signature doesn't verify.
+The app reads the list from `SOURCES_URL` in `utils/lists/check.ts`. Whoever hosts that URL signs `sources.json` with the private key that matches `ListKeys.kt` and serves the file with its `sources.json.sig`. An app drops a file whose signature doesn't verify.

@@ -1,5 +1,0 @@
-# Build output and local caches for the docs site.
-node_modules/
-dist/
-.astro/
-.vercel/

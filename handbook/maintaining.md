@@ -76,8 +76,6 @@ What the release workflow does:
 | After publishing | The manifest downloads without a token and verifies; `GET /releases/latest` returns the newest `v<major>.<minor>` that 0.23 to 1.0 can install (`check-updater-reach.js latest`); 1.1.2's window still holds the newest release it can install (`window`). |
 | Draft superseded releases | Off. Waits for the fork test in [the design](designs/updater-never-strand.md#the-11-to-112-horizon); switched on by the repository variable `UPDATER_DRAFT_SUPERSEDED=true`. |
 
-When the release workflow finishes, `.github/workflows/pages.yml` rebuilds the website and the self-hosted F-Droid repo from the release APKs.
-
 A pull request that touches versioning, the ABI split, the updater or these scripts runs the job **Legacy updaters still reach the next release** in `ci.yml`: it simulates this version, the next patch and the next minor (`check-updater-reach.js --simulate <tag>`).
 
 ## Updater rules
@@ -101,8 +99,7 @@ When a release is broken, run **Pull a release** (`.github/workflows/pull-releas
 3. It finds the release the latest mark goes to with the pull applied, before it changes anything.
 4. It puts the latest mark on the release found in step 3 first (after publishing again any release the pull brings back from draft, while drafting is on), so GitHub never has to pick one itself.
 5. It marks the release a prerelease; updaters from 1.1 skip it at once. Then it checks `/releases/latest` and the window again.
-6. The self-hosted F-Droid repo rebuilds when the run finishes and leaves the release out.
-7. The next release's `maglev-update.json` lists it under `pulled`; phones on the new updater keep that for good. The run's summary shows the list.
+6. The next release's `maglev-update.json` lists it under `pulled`; phones on the new updater keep that for good. The run's summary shows the list.
 
 Never pull by hand in the web UI: it skips the checks, and ticking "Set as latest release" on a tag that isn't `v<major>.<minor>` strands 0.23 to 1.0.
 
@@ -225,7 +222,6 @@ Android only installs an update signed with the same key as the installed app. L
 |---|---|---|
 | GitHub Releases | The release workflow attaches four APKs, `maglev-update.json` with its `.sig`, and `SHA256SUMS`. | The source for every other channel. |
 | Obtainium | Reads GitHub Releases directly. | No work per release. |
-| Self-hosted F-Droid repo | `pages.yml` runs `scripts/build-fdroid-repo.sh` and publishes it under `/fdroid/repo` on the project site. | Refreshes after each release, after each pull and once a day. Leaves out drafts, prereleases (so `beta` too) and every release in a verified manifest's pulled list. |
 | F-Droid main repo | Not listed yet. A draft recipe is in `distribution/fdroid/com.maglev.yml`, and `distribution/fdroid/NOTES.md` lists what still blocks it. | F-Droid builds from source, so a reproducible Rust build matters here. |
 | Accrescent | Not listed; the build is off by default — Accrescent isn't accepting new developers, and its rules forbid self-updaters. | The release workflow started by hand with `accrescent: true` still builds a release-signed `Maglev-<tag>.apks` (base versionCode, digit 0). |
 

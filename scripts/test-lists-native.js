@@ -2,7 +2,7 @@
 /**
  * Static checks for the self-updating lists: the Kotlin signature check and its
  * embedded key, the conditional ad list requests and the 304 path, the module registration, the TS binding and the
- * pages.yml signing step. Kotlin is never compiled locally (CI is the compiler), so this reads the source.
+ * signing key. Kotlin is never compiled locally (CI is the compiler), so this reads the source.
  *
  *   node scripts/test-lists-native.js
  */
@@ -33,7 +33,6 @@ const keys = stripKotlinComments(read(`${KT}/lists/ListKeys.kt`));
 const store = stripKotlinComments(read(`${KT}/browser/filters/FilterStore.kt`));
 const fetcher = stripKotlinComments(read(`${KT}/browser/filters/FilterFetch.kt`));
 const mod = stripKotlinComments(read(`${KT}/MaglevEngineModule.kt`));
-const pages = read('.github/workflows/pages.yml');
 
 check('ListSignature verifies SHA256withECDSA with an EC key from X509EncodedKeySpec', () => {
   must(/Signature\.getInstance\("SHA256withECDSA"\)/.test(sig), 'no SHA256withECDSA');
@@ -86,22 +85,6 @@ check('the TS binding has the filter calls', () => {
   must(/'verifyListSignature'/.test(bridge), 'bridge call');
   const mock = read('modules/maglev-engine/src/MaglevMockEngine.ts');
   must(/verifyListSignature\(\): Promise<boolean> \{\s*return false;/.test(mock), 'the mock must verify nothing');
-});
-check('pages.yml signs only with the secret, and the key never lands under _site', () => {
-  must(/LISTS_SIGNING_KEY: \$\{\{ secrets\.LISTS_SIGNING_KEY \}\}/.test(pages), 'secret not wired');
-  must(/if: env\.LISTS_SIGNING_KEY != ''/.test(pages), 'step not gated on the secret');
-  must(/umask 077/.test(pages), 'no umask 077');
-  must(/KEY="\$RUNNER_TEMP\//.test(pages), 'key not in RUNNER_TEMP');
-  must(/openssl dgst -sha256 -sign "\$KEY"/.test(pages), 'no openssl sign');
-  must(/base64 /.test(pages) && /_site\/lists\/sources\.json\.sig/.test(pages), 'signature not base64-encoded into _site/lists');
-  must(/cp lists\/sources\.json _site\/lists\/sources\.json/.test(pages), 'sources.json not copied');
-  must(/rm -f "\$KEY"/.test(pages), 'key not deleted');
-  const step = pages.slice(pages.indexOf('name: Sign source lists'), pages.indexOf('name: Build F-Droid repo'));
-  must(!/>\s*_site[^\n]*\n/.test(step.replace(/base64 -w0[^\n]*/, '')), 'something other than the signature is written under _site');
-  must(!/KEY=.*_site/.test(step), 'the key path is under _site');
-  must(!/echo [^\n]*LISTS_SIGNING_KEY/.test(step), 'the secret is echoed');
-  must(pages.indexOf('name: Sign source lists') > pages.indexOf('Stage site without build sources'), 'signing must come after staging');
-  must(/paths: \[[^\]]*'lists\/\*\*'/.test(pages), "'lists/**' not in the push paths");
 });
 check('the source list ships in lists/ with a README', () => {
   must(fs.existsSync(path.join(ROOT, 'lists/sources.json')) && fs.existsSync(path.join(ROOT, 'lists/README.md')), 'missing files');

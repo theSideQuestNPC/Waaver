@@ -9,7 +9,7 @@ name: Pull a release
 # Refused: the rolling `beta` prerelease (not a version); unless a replacement is named, the stepping stone or the
 # newest release for some Android; and any pull that would leave no v<major>.<minor> release 0.23 to 1.0 can install
 # for the latest mark. Every refusal comes before anything changes. The self-hosted F-Droid repo rebuilds when this
-# run finishes (pages.yml).
+# run finishes.
 on:
   workflow_dispatch:
     inputs:
