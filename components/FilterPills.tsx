@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
 import { useTheme } from '../context/ThemeContext';
 import { alpha, spacing } from '../constants/theme';
 import { Chip } from './ui';
+import { FilterSegment, FilterSegmentRow } from './transfers/FilterSegment';
 import { FILTERS, TransferFilter } from './transfers/model';
 import type { WaaverIconName } from './WaaverIcon';
 
@@ -21,11 +23,23 @@ const FADE_STEPS = [0.04, 0.1, 0.18, 0.3, 0.45, 0.62, 0.78, 0.9, 0.97, 1] as con
 const FILTER_ICONS: Record<string, WaaverIconName> = { all: 'grid', downloading: 'download', seeding: 'upload', paused: 'pause', done: 'check', errors: 'warning' };
 
 export function FilterPills({ value, counts, onChange, fadeColor }: FilterPillsProps) {
+  const { colors, expressive } = useTheme();
+  // Which button is held down (-1 for none): its neighbours give way a little. A shared value, so no re-render.
+  const held = useSharedValue(-1);
+  // Expressive: one connected button group (the chosen button grows into a pill); Classic keeps its chips.
   const chips = useMemo(
-    () => FILTERS.map((f) => <Chip key={f.id} label={f.label} icon={FILTER_ICONS[f.id]} count={counts[f.id]} selected={value === f.id} onPress={() => onChange(f.id)} />),
-    [value, counts, onChange],
+    () =>
+      expressive ? (
+        <FilterSegmentRow>
+          {FILTERS.map((f, i) => (
+            <FilterSegment key={f.id} label={f.label} icon={FILTER_ICONS[f.id]} count={counts[f.id]} selected={value === f.id} first={i === 0} last={i === FILTERS.length - 1} index={i} held={held} onPress={() => onChange(f.id)} />
+          ))}
+        </FilterSegmentRow>
+      ) : (
+        FILTERS.map((f) => <Chip key={f.id} label={f.label} icon={FILTER_ICONS[f.id]} count={counts[f.id]} selected={value === f.id} onPress={() => onChange(f.id)} />)
+      ),
+    [value, counts, onChange, expressive, held],
   );
-  const { colors } = useTheme();
   // A fade on the right edge says there are more pills until the row is scrolled to its end.
   const [atEnd, setAtEnd] = useState(false);
   return (
