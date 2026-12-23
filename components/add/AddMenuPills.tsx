@@ -45,17 +45,33 @@ export function AddMenuPills({ visible, onClose, pills }: { visible: boolean; on
   }, [pills]);
   const [mounted, setMounted] = useState(visible);
   const progress = useRef(new Animated.Value(0)).current;
+  // Each row of pills has its own spring, so they pop up one after another instead of sliding as one block.
+  const rowP = useRef<Animated.Value[]>([]);
+  while (rowP.current.length < rows.length) rowP.current.push(new Animated.Value(0));
 
   useEffect(() => {
     if (visible) {
       setMounted(true);
-      if (reduce) progress.setValue(1);
-      else Animated.spring(progress, { toValue: 1, useNativeDriver: true, damping: 14, stiffness: 320, mass: 0.7 }).start();
+      if (reduce) {
+        progress.setValue(1);
+        rowP.current.forEach((v) => v.setValue(1));
+      } else {
+        Animated.spring(progress, { toValue: 1, useNativeDriver: true, damping: 14, stiffness: 320, mass: 0.7 }).start();
+        // The row nearest the Add button goes first; each next one starts 45 ms later, with a swingy overshoot.
+        rowP.current.forEach((v, ri) =>
+          Animated.sequence([
+            Animated.delay((rowP.current.length - 1 - ri) * 45), // design-exception: stagger between rows
+            Animated.spring(v, { toValue: 1, useNativeDriver: true, damping: 7, stiffness: 380, mass: 0.6 }), // design-exception: quick, swingy pop
+          ]).start(),
+        );
+      }
     } else if (mounted) {
       if (reduce) {
         progress.setValue(0);
+        rowP.current.forEach((v) => v.setValue(0));
         setMounted(false);
       } else {
+        rowP.current.forEach((v) => Animated.timing(v, { toValue: 0, duration: 120, useNativeDriver: true }).start()); // design-exception: short exit
         Animated.timing(progress, { toValue: 0, duration: 120, useNativeDriver: true }).start(() => setMounted(false)); // design-exception: short exit so the menu never lingers over the list
       }
     }
@@ -73,10 +89,11 @@ export function AddMenuPills({ visible, onClose, pills }: { visible: boolean; on
         pointerEvents="box-none"
       >
         {rows.map((row, ri) => {
-          // Rows nearer the button rise first.
-          const lift = progress.interpolate({ inputRange: [0, 1], outputRange: [14 + (rows.length - ri) * 6, 0] });
+          const p = rowP.current[ri] ?? progress;
+          const lift = p.interpolate({ inputRange: [0, 1], outputRange: [36, 0] }); // design-exception: rises 36 px, then overshoots
+          const grow = p.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] });
           return (
-            <Animated.View key={ri} style={[styles.row, { opacity: progress, transform: [{ translateY: lift }] }]}>
+            <Animated.View key={ri} style={[styles.row, { opacity: p.interpolate({ inputRange: [0, 0.4], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ translateY: lift }, { scale: grow }] }]}>
               {row.map((p) => (
                 <Pressable
                   key={p.key}
