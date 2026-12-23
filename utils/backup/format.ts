@@ -58,6 +58,7 @@ export const PREF_KEYS = {
   contrast: 'waaver.theme.contrast.v1',
   swipe: 'waaver.swipe.v1',
   tipsHidden: 'waaver.tips.hidden.v1',
+  finishedShelf: 'waaver.finishedShelf.v1',
 } as const;
 export type PrefKey = (typeof PREF_KEYS)[keyof typeof PREF_KEYS];
 export const PREF_KEY_LIST: readonly PrefKey[] = Object.values(PREF_KEYS);
@@ -101,6 +102,7 @@ export const PART_PREFS: Record<Exclude<BackupPart, 'torrents' | 'downloads'>, r
     PREF_KEYS.contrast,
     PREF_KEYS.swipe,
     PREF_KEYS.tipsHidden,
+    PREF_KEYS.finishedShelf,
     PREF_KEYS.filesNameLines,
   ],
   search: [PREF_KEYS.search],
