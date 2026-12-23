@@ -10,9 +10,10 @@ import { IconButton, ListRow, PressableScale, RadioCard, SegmentedControl, Toggl
 import { Card, Caption, ChipGroup, SettingsPage } from '../../components/settings/SettingsParts';
 import { setHeroTiles, useHeroTiles, type HeroTileId } from '../../utils/prefs/heroTiles';
 import { setMotionPrefs, useMotionPrefs } from '../../utils/prefs/motionPrefs';
+import { setFinishedShelf, useFinishedShelf } from '../../utils/prefs/finishedShelf';
 import { setSwipePrefs, useSwipePrefs } from '../../utils/prefs/swipePrefs';
 import { useSpeedUnit, type SpeedUnit } from '../../utils/prefs/speedUnit';
-import { useTransferNameLines, type NameLines } from '../../utils/prefs/transfers';
+import { useFileNameLines, useTransferNameLines, type NameLines } from '../../utils/prefs/transfers';
 import { FontStyle, TelemetryDensity } from 'maglev-engine';
 import { fontFamilies, resolveFontStyle } from '../../constants/fontStyles';
 import { fontStyleCopy, tabsCopy } from '../../constants/copy';
@@ -124,12 +125,13 @@ const makeSectStyles = (c: ThemeColors) =>
     title: { ...type.heading, fontSize: 24, lineHeight: 30, color: c.text, paddingHorizontal: spacing.sm }, // design-exception: section title 24
   });
 
-const TILE_LABEL: Record<HeroTileId, string> = { speed: 'Wave speed', storage: 'Storage', overview: 'Overview', speedtest: 'Speed test' };
+const TILE_LABEL: Record<HeroTileId, string> = { speed: 'Wave speed', storage: 'Storage', overview: 'Overview', speedtest: 'Speed test', today: 'Today' };
 const TILE_SUB: Record<HeroTileId, string> = {
   speed: 'Current speed and the last minute. Always on.',
   storage: 'Free and used space on this device.',
   overview: 'How many waves are in each state.',
   speedtest: 'Ping, jitter, download and upload. Runs only when you tap Run.',
+  today: 'Downloaded today, finished and your streak.',
 };
 const tileStyles = StyleSheet.create({ controls: { flexDirection: 'row', alignItems: 'center', gap: 4 } });
 
@@ -145,9 +147,11 @@ export default function InterfaceSettings() {
   const [densityOpen, setDensityOpen] = useState(false);
   const [speedUnit, setUnit] = useSpeedUnit();
   const [transferNameLines, setTransferNameLines] = useTransferNameLines();
+  const [fileNameLines, setFileNameLines] = useFileNameLines();
   const set = (patch: Partial<typeof a>) => updateSettings((prev) => ({ appearance: { ...prev.appearance, ...patch } }));
   const expressiveTheme = m3.themeSystem === 'expressive';
   const motionPrefs = useMotionPrefs();
+  const finishedShelf = useFinishedShelf();
   const swipePrefs = useSwipePrefs();
   const heroTiles = useHeroTiles();
   const moveTile = (i: number, by: -1 | 1) => {
@@ -297,6 +301,14 @@ export default function InterfaceSettings() {
         </>) : null}
         </Sect>
         <Sect title="Waves">
+        {expressiveTheme ? (
+          <ListRow
+            icon="check"
+            title="Recently finished"
+            subtitle="Shows your newest finished downloads as a carousel on Waves when nothing is running."
+            accessory={<Toggle value={finishedShelf} onValueChange={setFinishedShelf} accessibilityLabel="Recently finished" />}
+          />
+        ) : null}
         {/* The "Waves" heading, then the Download page look row (the old Transfer details control is gone). */}
         {expressiveTheme ? null : (
           <Text style={s.sectionLabel} accessibilityRole="header">
@@ -323,6 +335,14 @@ export default function InterfaceSettings() {
           options={TRANSFER_LINE_CHOICES}
           value={transferNameLines}
           onChange={setTransferNameLines}
+          minChipWidth={touch.min}
+        />
+        <ChipGroup
+          label="File name lines"
+          caption="How many lines a long name can use in a torrent's file list. Full name shows all of it."
+          options={TRANSFER_LINE_CHOICES}
+          value={fileNameLines}
+          onChange={setFileNameLines}
           minChipWidth={touch.min}
         />
         <ListRow

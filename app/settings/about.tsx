@@ -70,6 +70,19 @@ export default function AboutSettings() {
   const failedOpen = () => showNotice({ message: aboutExtrasCopy.openFailed });
   const openLink = (url: string) => void Linking.openURL(url).catch(failedOpen);
   const external = <PixelIcon name="external" size={16} color={colors.textFaint} />;
+  const dev = aboutExtrasCopy.developer;
+  const developer = (
+    <Section title={dev.title}>
+      <Card>
+        <View style={s.bioBlock}>
+          {dev.bio.map((line) => (
+            <Text key={line} style={s.bio}>{line}</Text>
+          ))}
+        </View>
+        <ListRow title={aboutExtrasCopy.developer.watchwave.title} subtitle={dev.watchwave.subtitle} icon="link" accessory={external} onPress={() => openLink(dev.watchwave.url)} accessibilityHint={dev.watchwave.hint} />
+      </Card>
+    </Section>
+  );
 
   return (
     <SettingsPage title="About" onScrollBeginDrag={undefined}>
@@ -108,6 +121,7 @@ export default function AboutSettings() {
               ) : null}
             </Card>
           </Section>
+          {developer}
           <Section title="Project">
             <Card>
               <ListRow title={aboutExtrasCopy.licence.title} subtitle={aboutExtrasCopy.licence.value} icon="file" onPress={() => router.push('/settings/licenses' as Href)} />
@@ -142,6 +156,7 @@ export default function AboutSettings() {
               ) : null}
             </Card>
           </Section>
+          {developer}
           <Section title={aboutExtrasCopy.sections.legal}>
             <Card>
               <ListRow title={aboutExtrasCopy.basedOn.title} subtitle={aboutExtrasCopy.basedOn.subtitle} icon="code" onPress={() => openLink(REPO_URL)} accessibilityHint="Opens the original Maglev source code on GitHub" />
@@ -191,5 +206,7 @@ const makeStyles = (c: ThemeColors) =>
     tagline: { ...type.body, fontSize: type.size.base, color: c.textMuted, textAlign: 'center', paddingHorizontal: spacing.lg },
     footer: { minHeight: touch.min, alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.md },
     dialogBody: { ...type.body, color: c.textMuted },
+    bioBlock: { padding: spacing.lg, gap: spacing.md },
+    bio: { ...type.body, color: c.text },
     footerText: { ...type.mono, fontSize: type.size.md, color: c.textMuted, textAlign: 'center' },
   });

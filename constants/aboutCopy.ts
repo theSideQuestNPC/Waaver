@@ -10,6 +10,20 @@ export const aboutExtrasCopy = {
   basedOn: { title: 'Based on Maglev', subtitle: 'Original project by Kaos, GPL-3.0' },
   privacy: { title: 'Privacy policy', hint: 'Opens the privacy policy in your browser' },
   sections: { help: 'Help', community: 'Community', legal: 'Legal' },
+  developer: {
+    title: 'Who is theSideQuestNPC',
+    bio: [
+      "I'm a self-taught developer from Addis Ababa, Ethiopia. I make free, useful apps for people, and I don't make any money from them right now.",
+      'I use AI the way it is meant to be used, as a tool I direct and check. I do not type "make me a cool app" and ship whatever comes back.',
+      'I maintain WatchWave, and I am building Waaver.',
+    ],
+    watchwave: {
+      title: 'WatchWave',
+      subtitle: 'watchwave.pro: a free streaming site with no ads, built with React',
+      url: 'https://watchwave.pro',
+      hint: 'Opens watchwave.pro in your browser',
+    },
+  },
   help: {
     title: 'Help and guides',
     subtitle: 'The user guide, every setting and error messages',

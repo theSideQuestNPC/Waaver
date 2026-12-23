@@ -176,6 +176,20 @@ const ALL_SETTINGS: SettingEntry[] = [
     ["author", "developer", "kaos", "maglev", "source code", "github", "open source", "gpl", "original project"],
   ),
   e(
+    "about-developer",
+    "Who is theSideQuestNPC",
+    "about",
+    "About",
+    ["developer", "author", "creator", "who made", "who built", "thesidequestnpc", "ethiopia", "addis ababa", "self-taught"],
+  ),
+  e(
+    "about-watchwave",
+    "WatchWave",
+    "about",
+    "About",
+    ["watchwave", "watchwave.pro", "streaming", "website", "developer", "free", "no ads"],
+  ),
+  e(
     "about-crash-log",
     "Clear crash log",
     "about",
@@ -2742,6 +2756,13 @@ const ALL_SETTINGS: SettingEntry[] = [
     "sounds",
     "Sounds",
     ["pack", "sound pack", "theme", "chime", "pop", "bells", "choose sound", "finish sound", "pause sound"],
+  ),
+  e(
+    "appearance-recently-finished",
+    "Recently finished",
+    "interface",
+    "Appearance",
+    ["finished", "carousel", "shelf", "recent", "done", "downloads", "waves", "hide", "show"],
   ),
   e(
     "appearance-wave-tiles",
