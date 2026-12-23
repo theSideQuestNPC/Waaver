@@ -182,9 +182,6 @@ export function trayMayMerge(s: TrayState | null, o: { now: number; screenReader
   return true;
 }
 
-/** A banner waits for an open sheet; it never closes it. */
-export const bannerPlan = (o: { sheetOpen: boolean }): 'now' | 'wait' => (o.sheetOpen ? 'wait' : 'now');
-
 // ---------------------------------------------------------------- counts
 
 export interface TrayCounts {

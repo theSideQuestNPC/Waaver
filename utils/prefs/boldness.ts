@@ -41,11 +41,6 @@ export function setBoldness(value: number): void {
   listeners.forEach((l) => l());
 }
 
-export function resetBoldnessCache(): void {
-  cache = null;
-  listeners.forEach((l) => l());
-}
-
 export function useBoldness(): number {
   return useSyncExternalStore(
     (cb) => {

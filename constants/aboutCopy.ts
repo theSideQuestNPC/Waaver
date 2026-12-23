@@ -2,8 +2,6 @@ import { REPO_URL } from '../components/settings/StarTicket';
 
 export const LICENCE_URL = `${REPO_URL}/blob/main/LICENSE`;
 
-export const SPONSORS_URL = 'https://github.com/sponsors/Kaos599';
-export const KOFI_URL = 'https://ko-fi.com/kaos599';
 export const UPI_ID = 'dayal.28@superyes';
 
 export const aboutExtrasCopy = {

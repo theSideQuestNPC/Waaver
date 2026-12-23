@@ -612,9 +612,6 @@ const SMALL_SOUND_MAX_HEIGHT = 240;
 /** The tallest height the list offers. The default quality stays 1080p, so a taller row is only taken when picked. */
 export const MAX_VIDEO_HEIGHT = 2160;
 
-/** What "best" has always meant (the playlist chip, jobs saved by an older build): up to 1080p, never 4K unasked. */
-export const BEST_HEIGHT = 1080;
-
 /** The sound the joiner is offered with: the picker only pairs a picture with AAC (`savableAudio` below). */
 const JOIN_SOUND = 'mp4a.40.2';
 

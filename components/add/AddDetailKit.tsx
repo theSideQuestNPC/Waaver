@@ -65,42 +65,6 @@ export function SourceCard({ url }: { url: string }) {
   );
 }
 
-/** How many parts to split the download into: round number buttons, the chosen one filled. */
-export function PartsCard<T extends number>({ options, value, onChange, disabled }: { options: readonly T[]; value: T; onChange: (v: T) => void; disabled?: boolean }) {
-  const { roles, colors } = useTheme();
-  const r = roles as ExpressiveRoles | null;
-  const styles = useMemo(() => makeStyles(colors, r), [colors, r]);
-  if (!r) return null;
-  return (
-    <View style={styles.parts}>
-      <View style={styles.partsHead}>
-        <Text style={styles.partsLabel}>Parts</Text>
-        <Text style={styles.partsValue}>{value}</Text>
-      </View>
-      <View style={styles.partsRow} accessibilityRole="radiogroup" accessibilityLabel="Parts">
-        {options.map((n) => {
-          const on = n === value;
-          return (
-            <PressableScale
-              key={n}
-              onPress={() => onChange(n)}
-              disabled={disabled}
-              haptic="select"
-              accessibilityRole="radio"
-              accessibilityState={{ selected: on, disabled }}
-              accessibilityLabel={`${n} parts`}
-              containerStyle={styles.partWrap}
-              style={[styles.part, on && { backgroundColor: r.c, borderRadius: 24 }]} // design-exception: selected part rounds to a circle
-            >
-              <Text style={[styles.partText, on && { color: r.con }]}>{n}</Text>
-            </PressableScale>
-          );
-        })}
-      </View>
-    </View>
-  );
-}
-
 const makeStyles = (c: ThemeColors, r: ExpressiveRoles | null) =>
   StyleSheet.create({
     hero: { backgroundColor: r?.hero, borderBottomLeftRadius: 44, borderBottomRightRadius: 44, paddingHorizontal: ADD_SIDE, paddingBottom: spacing.xl, marginBottom: spacing.lg, gap: spacing.md }, // design-exception: hero radius 44

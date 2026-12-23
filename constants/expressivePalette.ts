@@ -111,14 +111,6 @@ export function waveBackground(r: ExpressiveRoles): string {
   return mixHex(r.a, '#FFFFFF', 0.2);
 }
 
-/** True when the palette is the light-mode one: its primary is the deep colour (white reads on it). */
-export function isLightMode(r: ExpressiveRoles): boolean {
-  return contrastRatio(r.a, '#FFFFFF') >= 3;
-}
-
-/** White, for text that must read on a mid-tone page in either mode. */
-export const PURE_WHITE = '#FFFFFF';
-
 /** The roles the Waves hero tiles wear: a secondary-colour tile with dark ink and accents. The rest of the app keeps its own hero. */
 export function heroTileRoles(r: ExpressiveRoles): ExpressiveRoles {
   // A lighter tone of the secondary than the palette's own, in both modes, so the card sits softer on the page. Ink is re-checked.
@@ -292,18 +284,6 @@ export function pageTintRoles(r: ExpressiveRoles, dark: boolean): { s1: string; 
   return { s1, s2, ink, ink2 };
 }
 
-/**
- * A soft tile for the middle of the wave stack: a lighter tint of the page colour where the page is light (dark mode),
- * the pale primary container where the page is deep (light mode). It replaces the black tile, with ink checked against it.
- */
-export function softPageTile(r: ExpressiveRoles): { bg: string; fg: string } {
-  if (!isLightMode(r)) {
-    const bg = mixHex(r.a, '#FFFFFF', 0.55);
-    return { bg, fg: ensureContrast(r.aon, bg, 7) };
-  }
-  return { bg: r.aC, fg: r.aCon };
-}
-
 /** The dock's fill: the secondary colour made a little bolder, so the dock stands out from the page. */
 export function dockSurface(r: ExpressiveRoles): string {
   return boldenHex(r.b, 1.35);
@@ -313,15 +293,6 @@ export function dockSurface(r: ExpressiveRoles): string {
 export function dockSelected(r: ExpressiveRoles): { bg: string; fg: string } {
   const bg = mixHex(r.b, '#FFFFFF', 0.5);
   return { bg, fg: ensureContrast(r.bon, bg, 7) };
-}
-
-/**
- * A tile in the secondary family that is never the dock's colour (the dock is the secondary), so a card sitting behind the
- * dock cannot swallow it: a lighter tone of the secondary with its ink checked.
- */
-export function dockSafeTile(r: ExpressiveRoles): { bg: string; fg: string } {
-  const bg = mixHex(r.b, '#FFFFFF', 0.5);
-  return { bg, fg: ensureContrast(r.bCon, bg, 7) };
 }
 
 /** The Settings page colour. */

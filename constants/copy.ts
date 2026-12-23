@@ -252,9 +252,6 @@ export const SEARCH_TURN_ON_MORE = 'Turn on more sources';
 export const SEARCH_ADD_SOURCES = 'Add sources';
 export const offSourcesSentence = (k: number): string => (k === 1 ? '1 more source is off.' : `${k} more sources are off.`);
 
-/** The line under the big Waaver title on the Waves page. */
-export const wavesTitle = { name: 'Waaver', line: 'Download anything' } as const;
-
 export const empty = {
   settingsFeedRules: { title: 'No rules yet', body: 'A rule picks which new items to download.' },
   settingsFeedRulesNoFeeds: { title: 'No feeds followed', body: 'Add a feed in Feeds first, then make a rule here.' },

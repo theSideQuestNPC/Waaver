@@ -49,12 +49,6 @@ export function setSwipePrefs(patch: Partial<SwipePrefs>): void {
   listeners.forEach((l) => l());
 }
 
-/** Forgets the cached value so the next read comes from storage (a restored backup, or a test). */
-export function resetSwipePrefsCache(): void {
-  cache = null;
-  listeners.forEach((l) => l());
-}
-
 export function useSwipePrefs(): SwipePrefs {
   return useSyncExternalStore(
     (cb) => {

@@ -221,8 +221,6 @@ export function linkKeys(text: string): string[] {
   return extractLinks(text).map((l) => l.key);
 }
 
-export type RowState = 'ok' | 'in_transfers';
-
 /**
  * Marks links already in Transfers: a torrent whose id is the info hash, and a video page whose saved page link has
  * the same key. A link whose download has already finished counts too (the same check the one-link flow uses, which

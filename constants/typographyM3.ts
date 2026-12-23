@@ -38,9 +38,6 @@ export const EXPRESSIVE_FONT_STYLE: FontStyleName = 'expressive';
 /** Extended font family configuration (now matches fontStyles.ts) */
 export const expressiveFontFamilies = fontFamilies;
 
-/** Font names (now matches fontStyles.ts) */
-export const M3_FONT_NAMES = FONT_NAMES;
-
 /** M3 Typography slots */
 export interface M3Typography {
   // Display

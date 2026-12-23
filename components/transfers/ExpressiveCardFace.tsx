@@ -15,8 +15,6 @@ import type { TransferCardPalette } from './cardPalette';
  * wave and status.
  */
 export const STACK_CARD_HEIGHT = 132;
-export const STACK_OVERLAP = 0;
-export const STACK_STRIP = STACK_CARD_HEIGHT - STACK_OVERLAP;
 
 export type StackPosition = 'first' | 'middle' | 'last' | 'only';
 

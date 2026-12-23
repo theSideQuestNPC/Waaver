@@ -38,14 +38,6 @@ export function getClipboardHistoryEnabled(): boolean {
   }
 }
 
-export function setClipboardHistoryEnabled(on: boolean): void {
-  try {
-    kvSet(ENABLED_KEY, on ? '1' : '0');
-  } catch {
-    // ignore
-  }
-}
-
 export function getClipboardHistoryLimit(): number {
   try {
     const n = Number(kvGet(LIMIT_KEY));
@@ -54,15 +46,6 @@ export function getClipboardHistoryLimit(): number {
     // ignore
   }
   return DEFAULT_LIMIT;
-}
-
-export function setClipboardHistoryLimit(n: number): void {
-  const v = Math.max(1, Math.min(MAX_LIMIT, Math.floor(Number.isFinite(n) ? n : DEFAULT_LIMIT)));
-  try {
-    kvSet(LIMIT_KEY, String(v));
-  } catch {
-    // ignore
-  }
 }
 
 export function loadClipboardHistory(): ClipboardEntry[] {

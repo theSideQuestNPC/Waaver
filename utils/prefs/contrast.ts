@@ -48,11 +48,6 @@ export function setPaletteContrast(palette: ContrastPalette, value: number): voi
   listeners.forEach((l) => l());
 }
 
-export function resetContrastCache(): void {
-  cache = null;
-  listeners.forEach((l) => l());
-}
-
 export function useContrastMap(): ContrastMap {
   return useSyncExternalStore(
     (cb) => {

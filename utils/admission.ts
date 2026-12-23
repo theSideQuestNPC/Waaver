@@ -236,11 +236,3 @@ export function admit({ freeBytes, pendingNeed, stagingFactor, selectionBytes }:
   return { result, need, budget, leftAfter };
 }
 
-export type OneTapDecision = 'add' | 'addWithNotice' | 'openSheet';
-
-/** Search one-tap column: Fits adds, Tight adds with a notice, DoesntFit opens the file sheet. */
-export function oneTapDecision(result: AdmissionResult): OneTapDecision {
-  if (result === 'Fits') return 'add';
-  if (result === 'Tight') return 'addWithNotice';
-  return 'openSheet';
-}

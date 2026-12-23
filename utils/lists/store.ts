@@ -16,10 +16,6 @@ export function setAppliedFile(file: SourcesFile | null): void {
   listeners.forEach((l) => l());
 }
 
-export function getAppliedFile(): SourcesFile | null {
-  return current;
-}
-
 /** Changes every time the applied file changes, for `useSyncExternalStore`. */
 export function getListsVersion(): number {
   return version;

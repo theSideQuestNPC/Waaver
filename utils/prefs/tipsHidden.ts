@@ -47,12 +47,6 @@ export function showAllTips(): void {
   save([]);
 }
 
-/** Forgets the cached value so the next read comes from storage (a restored backup, or a test). */
-export function resetHiddenTipsCache(): void {
-  cache = null;
-  listeners.forEach((l) => l());
-}
-
 export function useHiddenTips(): string[] {
   return useSyncExternalStore(
     (cb) => {

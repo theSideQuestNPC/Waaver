@@ -5,7 +5,6 @@ import { kvGet, kvSet } from './kv.ts';
 export type SpeedUnit = 'bytes' | 'bits' | 'binary';
 
 export const SPEED_UNIT_KEY = 'waaver.speedUnit.v1';
-export const SPEED_UNITS: readonly SpeedUnit[] = ['bytes', 'bits', 'binary'];
 
 const listeners = new Set<() => void>();
 let cache: SpeedUnit | null = null;
@@ -35,12 +34,6 @@ export function setSpeedUnit(unit: SpeedUnit): void {
   } catch {
     // Kept in memory for this session.
   }
-  listeners.forEach((l) => l());
-}
-
-/** Forgets the cached value so the next read comes from storage again (a restored backup, or a test). */
-export function resetSpeedUnitCache(): void {
-  cache = null;
   listeners.forEach((l) => l());
 }
 

@@ -75,12 +75,6 @@ export function setActiveQueueProfileId(id: string): void {
   }
 }
 
-export function getActiveQueueProfile(): QueueProfile {
-  const list = loadQueueProfiles();
-  const id = getActiveQueueProfileId();
-  return list.find((p) => p.id === id) || list[0] || DEFAULT_PROFILE;
-}
-
 export function createQueueProfile(input: Partial<QueueProfile> & { name: string }): QueueProfile {
   const now = Date.now();
   const p: QueueProfile = {

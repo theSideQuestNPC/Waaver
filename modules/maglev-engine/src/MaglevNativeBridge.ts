@@ -1460,5 +1460,3 @@ export class MaglevEngineBridge implements MaglevEngineApi {
 
 export const maglevEngine = new MaglevEngineBridge();
 
-/** True when no native engine is present (Expo Go, web): downloads and speeds then come from the built-in simulator. */
-export const engineIsSimulated = NativeModule == null;

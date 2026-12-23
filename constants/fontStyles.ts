@@ -40,9 +40,6 @@ export const FONT_NAMES = {
 /** The display face for the biggest numerals: the speed, the percent. */
 export const DISPLAY_FONT = 'DelaGothicOne';
 
-/** The editorial face for the big "Waaver" title: Anton (SIL OFL), slanted in the title style because it has no italic. */
-export const EDITORIAL_FONT = 'Anton';
-
 /** The tall, narrow face for the big download speed on the Waves hero. */
 export const SPEED_FONT = 'LeagueGothic';
 

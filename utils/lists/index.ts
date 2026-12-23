@@ -19,7 +19,7 @@ import { configureListWork } from './native.ts';
 import { startFilters, updateFiltersNow } from '../filters/index.ts';
 import type { SourcesFile } from './schema.ts';
 
-export { getAppliedFile, getListsVersion, subscribeLists, listTrackers, listSubtitleDisabled, listSubtitleMirrors, listSubtitleEntries } from './store.ts';
+export { getListsVersion, subscribeLists, listTrackers, listSubtitleDisabled, listSubtitleMirrors, listSubtitleEntries } from './store.ts';
 
 let state: ListsState = initialState;
 const listeners = new Set<() => void>();

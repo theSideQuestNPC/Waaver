@@ -54,23 +54,6 @@ export const M3EdgeToEdge = {
   cardMarginExpanded: 20,
 } as const;
 
-/** Window size class thresholds (dp) */
-export const M3WindowSize = {
-  compact: 600, // Phone
-  medium: 840, // Tablet portrait
-  expanded: 1200, // Tablet landscape / desktop
-} as const;
-
-/** Grid system */
-export const M3Grid = {
-  columns: {
-    compact: 4,
-    medium: 8,
-    expanded: 12,
-  },
-  gutter: 16,
-} as const;
-
 /** Get spacing based on window size class */
 export function getSpacingForWindow(
   windowSize: 'compact' | 'medium' | 'expanded',

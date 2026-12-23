@@ -140,97 +140,6 @@ const TONES: TileSpec['tone'][] = ['a', 'c', 'b', 'ab', 'bc'];
 /** The blob shapes that take turns behind the tiles' words. */
 const BLOBS: SoftShapeKind[] = ['puffy', 'c9', 'clover', 'c7', 'flower'];
 
-export interface CategoryGroup {
-  title: string;
-  tiles: SettingsTile[];
-}
-
-/**
- * Every settings screen as a tile, grouped by category. Each category opens with one wide card that names it,
- * then its tiles sit in two columns of different heights. A route that starts with a slash is opened as it is.
- */
-export function CategoryTiles({ groups }: { groups: CategoryGroup[] }) {
-  const { roles, dark } = useTheme();
-  const router = useRouter();
-  const r = roles as ExpressiveRoles | null;
-  const styles = useMemo(() => makeStyles(r), [r]);
-  if (!r) return null;
-  const tone = (t: TileSpec['tone']) => (t === 'a' || t === 'b' || t === 'c' ? tonalTile(r, t, dark) : blendTone(r, t, dark));
-  // A setting's own colour for its badge, lightened in dark mode. Where it would not stand out from the tile behind it
-  // (under 2:1), the palette's pill colour is used instead, so the badge never disappears.
-  const badgeFor = (hue: string | undefined, behind: string) => {
-    if (!hue) return { fill: r.pill, ink: r.pillOn };
-    const lit = dark ? mixHex(hue, SETTINGS_WHITE, 0.18) : hue;
-    if (contrastRatio(lit, behind) < 2) return { fill: r.pill, ink: r.pillOn };
-    return { fill: lit, ink: ensureContrast(SETTINGS_WHITE, lit, 4.5) };
-  };
-  const shifted = (t: TileSpec['tone'], by: number) => TONES[(TONES.indexOf(t) + by) % TONES.length];
-
-  return (
-    <View style={styles.categories}>
-      {groups.map((g, gi) => {
-        const head = tone(shifted('a', gi));
-        const cols: React.ReactElement[][] = [[], []];
-        g.tiles.forEach((t, i) => {
-          const spec = CYCLE[i % CYCLE.length];
-          const c = tone(shifted(spec.tone, gi));
-          const [tl, tr, br, bl] = spec.corners;
-          const row = spec.layout === 'row';
-          cols[i % 2].push(
-            <PopIn key={t.route} index={i + gi}>
-            <PressableScale
-              style={[
-                styles.tile,
-                row ? styles.tileRow : styles.tileTall,
-                { minHeight: spec.height, backgroundColor: c.bg, borderTopLeftRadius: tl, borderTopRightRadius: tr, borderBottomRightRadius: br, borderBottomLeftRadius: bl },
-              ]}
-              onPress={() => (t.onPress ? t.onPress() : router.push((t.route.startsWith('/') ? t.route : `/settings/${t.route}`) as never))}
-              accessibilityRole="button"
-              accessibilityLabel={`${t.title}, ${t.sub}`}
-            >
-              {/* A big soft blob in the tile's own ink, low and to the right and cut by the corner, like the reference cards. */}
-              <View style={[styles.blob, { opacity: 0.1 }]} pointerEvents="none">
-                <SoftShape kind={BLOBS[(i + gi) % BLOBS.length]} size={Math.round(Math.max(spec.height, 120) * 1.25)} fill={c.fg} />
-              </View>
-              {/* The icon sits on a quiet cookie badge of the same ink, not a bright colour of its own. */}
-              <SoftShape spin kind={spec.shape} size={spec.badge + 8} fill={alpha(c.fg, 0.18)}>
-                <WaaverIcon name={t.icon} size={Math.round(spec.badge * 0.5)} color={c.fg} />
-              </SoftShape>
-              <View style={row ? styles.rowText : undefined}>
-                <Text style={[styles.title, row && styles.titleRow, { color: c.fg }]} numberOfLines={2}>{t.title}</Text>
-                <Text style={[styles.sub, { color: c.fg }]} numberOfLines={row ? 1 : 2}>{t.sub}</Text>
-                {t.dots?.length ? (
-                  <View style={styles.dots} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                    {t.dots.map((d, di) => (
-                      <View key={di} style={[styles.dot, { backgroundColor: d, marginLeft: di === 0 ? 0 : -8 }]} />
-                    ))}
-                  </View>
-                ) : null}
-              </View>
-            </PressableScale>
-            </PopIn>,
-          );
-        });
-        return (
-          <View key={g.title} style={styles.stack} accessibilityRole="summary">
-            <View style={styles.categoryHead} accessible accessibilityRole="header" accessibilityLabel={`${g.title}, ${g.tiles.length} screens`}>
-              <SoftShape spin kind={CYCLE[gi % CYCLE.length].shape} size={40} fill={alpha(r.ink, 0.14)}>
-                <WaaverIcon name={CATEGORY_ICONS[g.title] ?? g.tiles[0]?.icon ?? 'settings'} size={20} color={r.ink} />
-              </SoftShape>
-              <Text style={styles.categoryTitle} numberOfLines={1}>{g.title}</Text>
-              <Text style={styles.categoryCount}>{g.tiles.length}</Text>
-            </View>
-            <View style={styles.cols}>
-              <View style={styles.col}>{cols[0]}</View>
-              <View style={styles.col}>{cols[1]}</View>
-            </View>
-          </View>
-        );
-      })}
-    </View>
-  );
-}
-
 export interface QuickToggle {
   key: string;
   title: string;
@@ -298,19 +207,6 @@ export function QuickToggles({ items }: { items: QuickToggle[] }) {
     </View>
     </View>
     </PopIn>
-  );
-}
-
-/** A small left-aligned label above a group of tiles. */
-export function TileLabel({ children, sub }: { children: string; sub?: string }) {
-  const { roles } = useTheme();
-  const r = roles as ExpressiveRoles | null;
-  const styles = useMemo(() => makeStyles(r), [r]);
-  return (
-    <View style={styles.label}>
-      <Text style={styles.labelTitle} accessibilityRole="header">{children}</Text>
-      {sub ? <Text style={styles.labelSub}>{sub}</Text> : null}
-    </View>
   );
 }
 

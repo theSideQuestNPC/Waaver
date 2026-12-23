@@ -37,11 +37,6 @@ export function useMarkColors(): { wave: string; arrow: string; tile: string; ri
  */
 const MARK_INK_LIGHT = '#FFFFFF';
 const MARK_INK_DARK = '#1B1820';
-export function heroMarkColors(r: ExpressiveRoles): { arrow: string; wave: string; ripple: string } {
-  const ink = luminance(r.hero) > 0.3 ? MARK_INK_DARK : MARK_INK_LIGHT;
-  const tint = (c: string) => ensureContrast(mixHex(ink, c, 0.3), r.hero, 4.5);
-  return { arrow: tint(r.a), wave: tint(r.b), ripple: tint(r.c) };
-}
 
 export function WaaverMark({ size = 40, bare = false, arrow, wave, tile, ripple }: WaaverMarkProps) {
   const base = useMarkColors();

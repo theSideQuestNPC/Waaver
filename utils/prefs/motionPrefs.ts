@@ -51,12 +51,6 @@ export function setMotionPrefs(patch: Partial<MotionPrefs>): void {
   listeners.forEach((l) => l());
 }
 
-/** Forgets the cached value so the next read comes from storage (a restored backup, or a test). */
-export function resetMotionPrefsCache(): void {
-  cache = null;
-  listeners.forEach((l) => l());
-}
-
 export function useMotionPrefs(): MotionPrefs {
   return useSyncExternalStore(
     (cb) => {

@@ -145,23 +145,6 @@ export const M3MotionPattern = {
   },
 } as const;
 
-/** Reduced motion alternative durations */
-export const M3ReducedMotionDuration: Record<string, number> = {
-  ...M3Duration,
-  durationShort1: 0,
-  durationShort2: 0,
-  durationShort3: 0,
-  durationShort4: 0,
-  durationMedium1: 150,
-  durationMedium2: 200,
-  durationMedium3: 250,
-  durationMedium4: 300,
-  durationLong1: 350,
-  durationLong2: 400,
-  durationLong3: 450,
-  durationLong4: 500,
-};
-
 /** Motion pattern resolved at runtime (durations may be clamped for reduced motion) */
 export interface MotionPattern {
   duration: number;
@@ -203,11 +186,3 @@ export function getSpringConfig(
   };
 }
 
-/** Timing config for Animated/Reanimated consumers (duration + bezier easing). */
-export function getTimingConfig(
-  pattern: keyof typeof M3MotionPattern,
-  reducedMotion: boolean = false,
-): { duration: number; easing: readonly number[] } {
-  const base = getMotionPattern(pattern, reducedMotion);
-  return { duration: base.duration, easing: base.easing as unknown as readonly number[] };
-}
