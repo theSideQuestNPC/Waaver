@@ -114,6 +114,8 @@ const row = (o = {}) => ({
   const ctx = read('context/EngineContext.tsx');
   check('resume toast reads resumeFailureNotice and opens the torrent page', /resumeFailureNotice\(/.test(ctx) && /actionLabel: OPEN_TORRENT_LABEL/.test(ctx) && /pathname: '\/torrent\/\[id\]'/.test(ctx));
   check('resumeAll uses resumableIds', /resumableIds\(liveRef\.current\.torrents/.test(ctx));
+  const mockEngine = read('modules/maglev-engine/src/MaglevMockEngine.ts');
+  check('mock Pause all and Resume all cover link downloads, like Kotlin', /this\.downloads\.pauseAll\(\)/.test(mockEngine) && /this\.downloads\.resumeAll\(\)/.test(mockEngine));
   check('selection mode skips held torrents', /isHeldByFiles\(t\)/.test(read('app/(tabs)/index.tsx')) && /skipTorrent/.test(read('app/(tabs)/index.tsx')));
   const more = read('components/detail/TorrentMoreSheet.tsx');
   check('the ⋮ menu has no Resume row (the header button does it)', !/Resume|onTogglePause/.test(more));

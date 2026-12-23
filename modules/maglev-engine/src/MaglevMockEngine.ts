@@ -722,6 +722,7 @@ export class MaglevMockEngine implements MaglevEngineApi {
       t.downloadSpeedBytes = 0;
       t.uploadSpeedBytes = 0;
     });
+    this.downloads.pauseAll();
     this.recalculateGovernance();
     this.broadcast();
     return Promise.resolve(ok());
@@ -742,6 +743,7 @@ export class MaglevMockEngine implements MaglevEngineApi {
         t.downloadSpeedBytes = effDown > 0 ? effDown : 12_000_000;
       }
     });
+    this.downloads.resumeAll();
     this.recalculateGovernance();
     this.broadcast();
     return Promise.resolve(ok());

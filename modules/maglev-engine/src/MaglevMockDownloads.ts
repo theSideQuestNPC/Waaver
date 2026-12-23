@@ -285,6 +285,26 @@ export class MockDownloads {
     return { ok: true, id };
   }
 
+  /** Pause all, like Kotlin: link downloads stop with the torrents, and ones a rule had paused are held too. */
+  pauseAll(): void {
+    this.items.forEach((i) => {
+      const heldByRule = i.state === 'paused' && i.pausedBy !== null && i.pausedBy !== 'user';
+      if (i.state !== 'downloading' && i.state !== 'queued' && i.state !== 'resolving' && !heldByRule) return;
+      i.state = 'paused';
+      i.pausedBy = 'user';
+      i.allowedAnyway = false;
+      i.downBps = 0;
+    });
+    this.hooks.changed();
+  }
+
+  /** Resume all: every paused link download starts again, except one added with Add to queue. */
+  resumeAll(): void {
+    this.items.forEach((i) => {
+      if (i.state === 'paused' && !i.queued) this.resume(i.id);
+    });
+  }
+
   pause(id: string): EngineResult {
     const i = this.items.get(id);
     if (!i) return fail('NOT_FOUND', "That download isn't in your list");
