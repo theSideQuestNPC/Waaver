@@ -744,6 +744,47 @@ export function debridMatchesFilter(r: DebridRow, f: TransferFilter): boolean {
   return f !== 'seeding' && debridFilterOf(r) === f;
 }
 
+export type WaveGroup = 'active' | 'waiting' | 'errors' | 'done';
+export type WaveEntry<T extends TorrentTelemetry = TorrentTelemetry> = TransferItem<T> | { kind: 'section'; key: string; group: WaveGroup; count: number };
+
+/** Which section a transfer belongs to: errors first, then seeding, done and paused; everything running is active. */
+export function waveGroupOf<T extends TorrentTelemetry>(item: TransferItem<T>): WaveGroup {
+  const is = (f: TransferFilter) =>
+    item.kind === 'torrent' ? matchesFilter(item.torrent, f) : item.kind === 'download' ? downloadMatchesFilter(item.download, f) : debridMatchesFilter(item.row, f);
+  if (is('errors')) return 'errors';
+  // A torrent that is seeding still uploads, so it stays with the running ones even though the Done filter lists it.
+  if (item.kind === 'torrent' && item.torrent.state === 'SEEDING') return 'active';
+  if (is('done')) return 'done';
+  if (is('paused')) return 'waiting';
+  return 'active';
+}
+
+/**
+ * The list with a header before each group (Downloading, Waiting, Needs attention, Done), keeping the order the sort gave
+ * inside every group. With only one group there is nothing to separate, so no header is added. `tones` numbers the
+ * cards alone, so the colour cycle does not skip a step at a header.
+ */
+export function groupWaves<T extends TorrentTelemetry>(items: readonly TransferItem<T>[]): { entries: WaveEntry<T>[]; tones: Map<string, number> } {
+  const order: WaveGroup[] = ['active', 'waiting', 'errors', 'done'];
+  const by = new Map<WaveGroup, TransferItem<T>[]>();
+  for (const item of items) {
+    const g = waveGroupOf(item);
+    by.set(g, [...(by.get(g) ?? []), item]);
+  }
+  const present = order.filter((g) => by.has(g));
+  const entries: WaveEntry<T>[] = [];
+  const tones = new Map<string, number>();
+  for (const g of present) {
+    const list = by.get(g) ?? [];
+    if (present.length > 1) entries.push({ kind: 'section', key: `s:${g}`, group: g, count: list.length });
+    for (const item of list) {
+      tones.set(item.key, tones.size);
+      entries.push(item);
+    }
+  }
+  return { entries, tones };
+}
+
 /** 0 to 1: the service's own progress while it fetches, then the bytes that arrived. */
 export function debridProgress(r: DebridRow): number {
   const { job } = r;

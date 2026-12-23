@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { Chip } from '../ui';
@@ -10,6 +10,10 @@ import { clipboardRoute } from '../../constants/clipboardCopy';
 /** Four small chips in one row. Paste reads the clipboard and starts the first link it finds, right away, with the usual defaults. */
 export function QuickChips({ onScan, onOpenFile }: { onScan?: () => void; onOpenFile: () => void }) {
   const router = useRouter();
+  // Four chips share one row on every phone: tighter below 400 wide, labels only below 340.
+  const { width } = useWindowDimensions();
+  const tight = width < 400; // design-exception: chip row breakpoints
+  const bare = width < 340; // design-exception: chip row breakpoints
   const [note, setNote] = useState<string | null>(null);
   const paste = async () => {
     let text = '';
@@ -30,15 +34,15 @@ export function QuickChips({ onScan, onOpenFile }: { onScan?: () => void; onOpen
   };
   return (
     <View style={quickChipStyles.row}>
-      <Chip label={note ?? 'Paste'} icon="clipboard" selected={false} onPress={() => void paste()} />
-      {onScan ? <Chip label="Scan" icon="qr" onPress={onScan} /> : null}
-      <Chip label="File" icon="file" onPress={onOpenFile} />
-      <Chip label="Link insp" icon="search" onPress={() => router.push('/link-inspector' as never)} />
+      <Chip compact={tight} label={note ?? 'Paste'} icon={bare ? undefined : 'clipboard'} selected={false} onPress={() => void paste()} />
+      {onScan ? <Chip compact={tight} label="Scan" icon={bare ? undefined : 'qr'} onPress={onScan} /> : null}
+      <Chip compact={tight} label="File" icon={bare ? undefined : 'file'} onPress={onOpenFile} />
+      <Chip compact={tight} label="Inspect" icon={bare ? undefined : 'search'} onPress={() => router.push('/link-inspector' as never)} />
     </View>
   );
 }
 
 const quickChipStyles = StyleSheet.create({
-  // Chips keep their own width and wrap when the row is too narrow; on wide screens they stay together on the left.
+  // Four compact chips share one row; on a very narrow phone they wrap rather than squeeze.
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: spacing.lg, paddingTop: spacing.lg }, // design-exception: chip gap 6
 });

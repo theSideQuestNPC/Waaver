@@ -2866,3 +2866,27 @@ export const connectionTest = {
   back: 'Back to files',
   reportTitle: 'Waaver connection test',
 } as const;
+
+/** The Waves home: the title bar's status line, the list's section names and the finished shelf. */
+export const wavesHomeCopy = {
+  title: 'Waaver',
+  status: {
+    running: (n: number, speed: string) => `${n} ${n === 1 ? 'download' : 'downloads'} · ${speed}`,
+    paused: (n: number) => `${n} paused`,
+    idle: 'All caught up',
+    empty: 'Ready when you are',
+  },
+  sections: { active: 'In progress', waiting: 'Waiting', errors: 'Needs attention', done: 'Done' },
+  shelf: { title: 'Recently finished' },
+} as const;
+
+/** The Today tile on the Waves hero: real totals from Stats. */
+export const todayTileCopy = {
+  title: 'Today',
+  unit: 'downloaded',
+  finished: (n: number) => `${n} finished`,
+  streak: (n: number) => `${n}-day streak`,
+  off: 'Stats are off',
+  offHint: 'Turn on Keep stats in Settings to see today here.',
+  unavailable: 'Waaver could not read your stats',
+} as const;

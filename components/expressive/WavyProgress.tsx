@@ -15,6 +15,8 @@ export interface WavyProgressProps {
   amplitude?: number;
   wavelength?: number;
   stroke?: number;
+  /** 0..1: how fast the transfer really runs. A faster one gets a taller, quicker wave; left out, the wave keeps its default. */
+  energy?: number;
 }
 
 const STEP = 3; // design-exception: px between points on the line; small enough to read as a smooth curve
@@ -26,7 +28,7 @@ const TWO_PI = Math.PI * 2;
  * The line is redrawn every frame on the UI thread from a phase that turns smoothly, so it flows instead of stepping.
  * The filled length and the wave height ease to their new values; a pause flattens the wave instead of freezing it mid-curve.
  */
-export function WavyProgress({ progress, color, active = false, amplitude = 4, wavelength = 24, stroke = 3 }: WavyProgressProps) {
+export function WavyProgress({ progress, color, active = false, amplitude = 4, wavelength = 24, stroke = 3, energy }: WavyProgressProps) {
   const reduce = useReduceMotion();
   const [width, setWidth] = useState(0);
   const height = 2 * amplitude + stroke + 2;
@@ -39,6 +41,13 @@ export function WavyProgress({ progress, color, active = false, amplitude = 4, w
   const lift = useSharedValue(active && filled > 0 ? 1 : 0);
   const length = useSharedValue(filled);
   const placed = useRef(false);
+  // Four steps, not a live value: the wave changes pace a few times, it does not restart on every speed reading.
+  const level = energy === undefined ? undefined : Math.round(Math.max(0, Math.min(1, energy)) * 3) / 3;
+  const periodMs = level === undefined ? 1500 : Math.round(2300 - 1400 * level); // design-exception: one wavelength every 0.9 to 2.3 s, by speed
+  const ampScale = useSharedValue(level === undefined ? 1 : 0.7 + 0.6 * level);
+  useEffect(() => {
+    ampScale.value = withTiming(level === undefined ? 1 : 0.7 + 0.6 * level, { duration: 500 }); // design-exception: the wave height eases to its new size
+  }, [level, ampScale]);
 
   // The filled length eases to each new reading. The first reading just sits there: a recycled row doesn't grow in from nothing.
   useEffect(() => {
@@ -57,15 +66,15 @@ export function WavyProgress({ progress, color, active = false, amplitude = 4, w
       cancelAnimation(phase);
       return undefined;
     }
-    phase.value = withRepeat(withTiming(phase.value + TWO_PI, { duration: 1500, easing: Easing.linear }), -1, false); // design-exception: one wavelength every 1.5 s
+    phase.value = withRepeat(withTiming(phase.value + TWO_PI, { duration: periodMs, easing: Easing.linear }), -1, false);
     return () => cancelAnimation(phase);
-  }, [moving, phase]);
+  }, [moving, phase, periodMs]);
 
   const lineProps = useAnimatedProps(() => {
     const w = length.value;
     if (w <= 0) return { d: `M0 ${base} L0 ${base}` };
     const k = TWO_PI / wavelength;
-    const a = amplitude * lift.value;
+    const a = amplitude * ampScale.value * lift.value;
     let d = `M0 ${base}`;
     let x = STEP;
     for (; x < w; x += STEP) {

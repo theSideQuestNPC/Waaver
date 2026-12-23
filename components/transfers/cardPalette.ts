@@ -36,6 +36,25 @@ function rolePalette(icon: PixelIconName, r: ExpressiveRoles, tone?: number): Tr
   }
 }
 
+/** One badge shape per kind of file, so a card says what it holds before its name is read. A torrent always wears the clover. */
+export function badgeShapeFor(glyph: PixelIconName, torrent = false): SoftShapeKind {
+  if (torrent) return 'clover';
+  switch (glyph) {
+    case 'file-video':
+      return 'tri';
+    case 'file-audio':
+      return 'flower';
+    case 'file-image':
+      return 'sunny';
+    case 'file-archive':
+      return 'puffy';
+    case 'file-app':
+      return 'c8';
+    default:
+      return 'c9';
+  }
+}
+
 export function cardIconPalette(icon: PixelIconName, colors: M3ColorScheme, roles?: ExpressiveRoles | null, tone?: number): TransferCardPalette {
   if (roles) return rolePalette(icon, roles, tone);
   switch (icon) {

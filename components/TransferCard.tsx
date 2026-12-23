@@ -29,7 +29,7 @@ import { useSettings } from "../context/SettingsContext";
 import { friendlySavePath, rootFolderLeaf } from "../utils/sortDestination";
 import { ThemeM3Context } from "../context/ThemeM3Provider";
 import { cardIconPalette } from "./transfers/cardPalette";
-import { ExpressiveCardFace, STACK_CARD_HEIGHT, stackCorners, type StackPosition } from './transfers/ExpressiveCardFace';
+import { ExpressiveCardFace, STACK_CARD_HEIGHT, cardRadius, stackCorners, type StackPosition } from './transfers/ExpressiveCardFace';
 import { SoftShape } from './expressive/SoftShape';
 import { WavyProgress } from './expressive/WavyProgress';
 import { ExpressiveWaveProgress } from "./transfers/ExpressiveWaveProgress";
@@ -236,7 +236,7 @@ function TransferCardImpl({
       style={[
         styles.card,
         expressive && tilePalette && { backgroundColor: tilePalette.background },
-        expressive ? { height: STACK_CARD_HEIGHT, ...stackCorners(stack) } : { minHeight: heights.card },
+        expressive ? { height: STACK_CARD_HEIGHT, ...stackCorners(stack, cardRadius(t.state === 'COMPLETED' ? 'done' : t.state === 'PAUSED' ? 'paused' : 'live')) } : { minHeight: heights.card },
         selected && (expressive ? { borderWidth: 2, borderColor: tilePalette?.foreground ?? colors.accent } : styles.cardSelected),
       ]}
     >
@@ -299,6 +299,8 @@ function TransferCardImpl({
             pct={pct}
             indeterminate={indeterminate}
             active={action?.kind === 'pause'}
+            speed={t.downloadSpeedBytes}
+            torrent
             status={<StatusLine status={status} textColor={tilePalette?.foreground} mutedColor={tilePalette?.foreground} />}
           />
         ) : (

@@ -18,6 +18,12 @@ import { useReduceMotion } from '../motion/useReduceMotion';
 import { PressableScale } from '../ui/PressableScale';
 import { formatSpeed } from '../../constants/format';
 import { useSpeedUnit } from '../../utils/prefs/speedUnit';
+import { todayTileCopy } from '../../constants/copy';
+import { getLiveCounts, getStatsStore } from '../../utils/stats';
+import { mergeLive } from '../../utils/stats/delight';
+import { useStatsPrefs } from '../../utils/stats/prefs';
+import { allRange, recordsOf } from '../../utils/stats/slice';
+import { dayKey, dayNumber } from '../../utils/stats/time';
 import { SPEED_TEST_HOST, SPEED_TEST_USES, cancelSpeedTest, runSpeedTest, useSpeedTest, type SpeedTestResult } from '../../utils/speedTest';
 
 /** The shell every extra tile shares: same colour, same flat top and rounded bottom as the wave speed card. */
@@ -90,6 +96,73 @@ export function StorageTile({ topInset, header }: { topInset: number; header: Re
         </View>
       ) : null}
       {folder ? <Text style={styles.caption} numberOfLines={1}>{`Saving to ${folder}`}</Text> : null}
+    </TileShell>
+  );
+}
+
+/** Today's real totals from the Stats store: bytes downloaded, files finished and the current streak. Off says so. */
+export function TodayTile({ topInset, header }: { topInset: number; header: React.ReactNode }) {
+  const { roles } = useTheme();
+  const r = useMemo(() => heroTileRoles(roles as ExpressiveRoles), [roles]);
+  const { short } = useResponsive();
+  const styles = useMemo(() => makeStyles(r, short), [r, short]);
+  const { keepStats } = useStatsPrefs();
+  const [d, setD] = useState<{ bytes: number; finished: number; streak: number } | null | undefined>(undefined);
+  useEffect(() => {
+    if (!keepStats) return undefined;
+    let alive = true;
+    let unsub: (() => void) | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const load = (store: Awaited<ReturnType<typeof getStatsStore>>) => {
+      const key = dayKey(Date.now());
+      const today = dayNumber(key);
+      void store
+        .slice(allRange(today))
+        .then((s) => {
+          if (!alive) return;
+          const row = mergeLive(s.dailyAll, getLiveCounts()).find((x) => x.day === key);
+          setD({ bytes: row?.downloaded ?? 0, finished: row?.finished ?? 0, streak: recordsOf(s, today).current });
+        })
+        .catch(() => alive && setD(null));
+    };
+    getStatsStore()
+      .then((store) => {
+        load(store);
+        // A burst of writes while a download runs is read once a second, not once per write.
+        unsub = store.subscribe(() => {
+          if (timer) return;
+          timer = setTimeout(() => {
+            timer = undefined;
+            load(store);
+          }, 1000);
+        });
+      })
+      .catch(() => alive && setD(null));
+    return () => {
+      alive = false;
+      unsub?.();
+      if (timer) clearTimeout(timer);
+    };
+  }, [keepStats]);
+  return (
+    <TileShell topInset={topInset} header={header} icon="clock" title={todayTileCopy.title}>
+      {!keepStats ? (
+        <View style={styles.mid}>
+          <Text style={styles.unitText}>{todayTileCopy.off}</Text>
+        </View>
+      ) : (
+        <View style={styles.mid}>
+          <Text style={styles.num} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{d === undefined ? '…' : d ? formatBytes(d.bytes) : '—'}</Text>
+          <Text style={styles.unitText}>{d === null ? todayTileCopy.unavailable : todayTileCopy.unit}</Text>
+        </View>
+      )}
+      {keepStats && d ? (
+        <View style={styles.chips}>
+          <View style={styles.chip}><Text style={styles.chipLabel}>{todayTileCopy.finished(d.finished)}</Text></View>
+          {d.streak > 0 ? <View style={styles.chip}><Text style={styles.chipLabel}>{todayTileCopy.streak(d.streak)}</Text></View> : null}
+        </View>
+      ) : null}
+      {!keepStats ? <Text style={styles.caption}>{todayTileCopy.offHint}</Text> : null}
     </TileShell>
   );
 }

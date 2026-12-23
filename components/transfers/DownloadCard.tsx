@@ -26,7 +26,7 @@ import { useSettings } from '../../context/SettingsContext';
 import { friendlySavePath, rootFolderLeaf } from '../../utils/sortDestination';
 import { ThemeM3Context } from '../../context/ThemeM3Provider';
 import { cardIconPalette } from './cardPalette';
-import { ExpressiveCardFace, STACK_CARD_HEIGHT, stackCorners, type StackPosition } from './ExpressiveCardFace';
+import { ExpressiveCardFace, STACK_CARD_HEIGHT, cardRadius, stackCorners, type StackPosition } from './ExpressiveCardFace';
 import { SoftShape } from '../expressive/SoftShape';
 import { WavyProgress } from '../expressive/WavyProgress';
 
@@ -128,7 +128,7 @@ function DownloadCardImpl({ download: d, onPress, onAction: onActionProp, select
       style={[
         styles.card,
         expressive && tilePalette && { backgroundColor: tilePalette.background },
-        expressive ? { height: STACK_CARD_HEIGHT, ...stackCorners(stack) } : { minHeight: heights.card },
+        expressive ? { height: STACK_CARD_HEIGHT, ...stackCorners(stack, cardRadius(d.state === 'finished' ? 'done' : d.state === 'paused' ? 'paused' : 'live')) } : { minHeight: heights.card },
         selected && (expressive ? { borderWidth: 2, borderColor: tilePalette?.foreground ?? colors.accent } : styles.cardSelected),
       ]}
     >
@@ -167,6 +167,7 @@ function DownloadCardImpl({ download: d, onPress, onAction: onActionProp, select
             pct={pct}
             indeterminate={indeterminate}
             active={action?.kind === 'pause'}
+            speed={d.downBps}
             status={<StatusLine status={status} textColor={tilePalette?.foreground} mutedColor={tilePalette?.foreground} />}
           />
         ) : (

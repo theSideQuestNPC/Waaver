@@ -6,8 +6,9 @@ import { useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from 'e
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HeaderBar } from '../../components/HeaderBar';
 import { SurpriseSheet } from '../../components/add/SurpriseSheet';
-import { HeroPager, OverviewTile, SpeedTestTile, StorageTile } from '../../components/expressive/HeroTiles';
+import { HeroPager, OverviewTile, SpeedTestTile, StorageTile, TodayTile } from '../../components/expressive/HeroTiles';
 import { useHeroTiles, visibleHeroTiles } from '../../utils/prefs/heroTiles';
+import { useFinishedShelf } from '../../utils/prefs/finishedShelf';
 import { PopIn } from '../../components/motion/PopIn';
 import { HoldSheet, type HoldAction } from '../../components/transfers/HoldSheet';
 import { PlainIconButtons } from '../../components/ui/IconButton';
@@ -46,7 +47,7 @@ import { StopWaaverDialog } from '../../components/settings/StopWaaver';
 import { TransfersMenuSheet } from '../../components/transfers/TransfersMenuSheet';
 import { SortSheet } from '../../components/transfers/SortSheet';
 import { TeachingEmptyState } from '../../components/transfers/TeachingEmptyState';
-import { FILTERS, TransferFilter, countByFilter, debridMatchesFilter, downloadMatchesFilter, finishedTransfers, isHeldByFiles, magnetHash, matchesFilter, mergeTransfers, sortTorrents, splitDebridChildren, type DebridRow, type TransferItem } from '../../components/transfers/model';
+import { FILTERS, TransferFilter, countByFilter, debridMatchesFilter, downloadMatchesFilter, finishedTransfers, isHeldByFiles, magnetHash, matchesFilter, mergeTransfers, sortTorrents, splitDebridChildren, type DebridRow, type TransferItem, groupWaves, waveGroupOf, type WaveEntry } from '../../components/transfers/model';
 import { Button, EmptyBlock, IconButton, TextField } from '../../components/ui/index';
 import { ProgressMotionContext, type ProgressMotion } from '../../components/ui/ProgressBar';
 import { sameFields, steadyResolvingSecs } from '../../components/transfers/snapshots';
@@ -77,7 +78,11 @@ import type { DownloadAction } from '../../utils/downloadCopy';
 import { BulkVerb, bulkSummary, selectionKey, splitSelection } from '../../utils/bulkSummary';
 import { useSearchPrefs } from '../../utils/prefs/search';
 import { TransferSort, loadTransferSort, saveTransferSort, useTransferNameLines } from '../../utils/prefs/transfers';
-import { empty, messageBarCopy, notices, playCopy, transfersMenuCopy } from '../../constants/copy';
+import { empty, messageBarCopy, notices, playCopy, transfersMenuCopy, wavesHomeCopy } from '../../constants/copy';
+import { WavesTopBar } from '../../components/transfers/WavesTopBar';
+import { WaveSectionHeader } from '../../components/transfers/WaveSectionHeader';
+import { FinishedShelf, type ShelfEntry } from '../../components/transfers/FinishedShelf';
+import { downloadCardGlyph, torrentCardGlyph } from '../../utils/cardIcon';
 import { clipboardRoute, clipboardUsesCard } from '../../constants/clipboardCopy';
 import { QuickChips } from '../../components/transfers/QuickChips';
 import { dismissClip, isDismissedClip } from '../../utils/prefs/clipboard';
@@ -97,8 +102,8 @@ function ListShell({ expressive, fade, fadeColor, onRefresh, children }: { expre
   );
 }
 const Separator = () => <View style={{ height: CARD_GAP }} />;
-const keyOfItem = (item: TransferItem<TransferTelemetry>) => item.key;
-const typeOfItem = (item: TransferItem<TransferTelemetry>) => item.kind;
+const keyOfItem = (item: WaveEntry<TransferTelemetry>) => item.key;
+const typeOfItem = (item: WaveEntry<TransferTelemetry>) => item.kind;
 /**
  * Off: the list is re-sorted by live values (speed, progress), and FlashList's default anchoring
  * would scroll to follow whichever card was on top. FlatList never did that; neither does this.
@@ -768,19 +773,26 @@ export default function TransfersScreen() {
   // Expressive Waves: the hero runs full width from the very top of the screen and carries the header, so it scrolls away with the list.
   const bleed = expressive && !selectionMode && !bar.shown;
   const heroRoles = roles as ExpressiveRoles | null;
+  // The line under the title, from the live counts and the real total speed.
+  const wavesStatus =
+    counts.downloading > 0
+      ? wavesHomeCopy.status.running(counts.downloading, formatSpeed(telemetry.totalDownloadSpeedBytes))
+      : counts.paused > 0
+        ? wavesHomeCopy.status.paused(counts.paused)
+        : counts.all > 0
+          ? wavesHomeCopy.status.idle
+          : wavesHomeCopy.status.empty;
   // The action row sits on the page itself, not inside the hero: the More, Sort and Search buttons.
   const heroTop =
     bleed && heroRoles ? (
       <View style={{ paddingTop: insets.top }}>
-        <View style={styles.heroHead}>
+        <WavesTopBar title={wavesHomeCopy.title} status={wavesStatus} color={heroRoles.aon}>
           <PlainIconButtons.Provider value>
             <IconButton icon="more" accessibilityLabel="More options" color={heroRoles.aon} pressableRef={moreRef} onPress={() => setMoreOpen(true)} />
-            <View style={styles.heroActions}>
-              <IconButton icon="sort" accessibilityLabel="Sort transfers" color={heroRoles.aon} onPress={() => setSortOpen(true)} />
-              <IconButton icon="search" accessibilityLabel={searchOpen ? 'Close filter' : 'Filter transfers by name'} color={heroRoles.aon} selected={searchOpen} onPress={() => toggleSearch()} />
-            </View>
+            <IconButton icon="sort" accessibilityLabel="Sort transfers" color={heroRoles.aon} onPress={() => setSortOpen(true)} />
+            <IconButton icon="search" accessibilityLabel={searchOpen ? 'Close filter' : 'Filter transfers by name'} color={heroRoles.aon} selected={searchOpen} onPress={() => toggleSearch()} />
           </PlainIconButtons.Provider>
-        </View>
+        </WavesTopBar>
       </View>
     ) : null;
   const filterBox =
@@ -823,6 +835,7 @@ export default function TransfersScreen() {
     />
   );
   const tilePrefs = useHeroTiles();
+  const showShelf = useFinishedShelf();
   const tileIds = visibleHeroTiles(tilePrefs);
   const heroNode =
     bleed && heroRoles && tileIds.length > 1 ? (
@@ -835,6 +848,8 @@ export default function TransfersScreen() {
             <StorageTile key={id} topInset={0} header={null} />
           ) : id === 'speedtest' ? (
             <SpeedTestTile key={id} topInset={0} header={null} />
+          ) : id === 'today' ? (
+            <TodayTile key={id} topInset={0} header={null} />
           ) : (
             <OverviewTile key={id} topInset={0} header={null} counts={counts} />
           ),
@@ -878,6 +893,33 @@ export default function TransfersScreen() {
       />
     </View>
   );
+  // One list: torrents and link downloads, ordered by the current sort.
+  const items = useMemo(() => mergeTransfers(visible, shownDownloads, sort, shownDebrid), [visible, shownDownloads, sort, shownDebrid]);
+  // Expressive, with no filter: a header before each group. A filter already is one group, so it adds none.
+  // Nothing running and something finished: the newest finished files move up to a shelf, and the list keeps the rest.
+  const shelfItems = useMemo(() => {
+    if (!(showShelf && expressive && headInList && filter === 'all' && !query.trim())) return [];
+    if (items.some((i) => waveGroupOf(i) === 'active')) return [];
+    return items.filter((i) => i.kind !== 'debrid' && waveGroupOf(i) === 'done').slice(0, 6);
+  }, [showShelf, expressive, headInList, filter, query, items]);
+  const listItems = useMemo(() => {
+    if (!shelfItems.length) return items;
+    const out = new Set(shelfItems.map((i) => i.key));
+    return items.filter((i) => !out.has(i.key));
+  }, [items, shelfItems]);
+  const grouped = useMemo(() => (expressive && headInList && filter === 'all' ? groupWaves(listItems) : null), [expressive, headInList, filter, listItems]);
+  const entries: WaveEntry<TransferTelemetry>[] = grouped ? grouped.entries : listItems;
+  const shelfEntries = useMemo<ShelfEntry[]>(
+    () =>
+      shelfItems.flatMap((i): ShelfEntry[] =>
+        i.kind === 'torrent'
+          ? [{ key: i.key, name: i.torrent.name, sizeBytes: i.torrent.totalSizeBytes > 0 ? i.torrent.totalSizeBytes : null, glyph: torrentCardGlyph(i.torrent.name, i.torrent.mainFile ? [{ path: i.torrent.mainFile, length: 1 }] : null), torrent: true, onPress: () => onCardPress(i.torrent.id), onLongPress: () => holdTorrent(i.torrent.id) }]
+          : i.kind === 'download'
+            ? [{ key: i.key, name: i.download.name, sizeBytes: i.download.size != null && i.download.size > 0 ? i.download.size : null, glyph: downloadCardGlyph(i.download.name, !!i.download.stream), torrent: false, onPress: () => onDownloadPress(i.download.id), onLongPress: () => holdDownload(i.download.id) }]
+            : [],
+      ),
+    [shelfItems, onCardPress, holdTorrent, onDownloadPress, holdDownload],
+  );
   const listHeader = headInList ? (
     <View style={bleed ? undefined : styles.headTop}>
       <PopIn from="above" grow={false} enabled={expressive}>{heroBlock}</PopIn>
@@ -886,6 +928,7 @@ export default function TransfersScreen() {
       <FilterPills value={filter} counts={counts} onChange={setFilter} fadeColor={pageBg} />
       </PopIn>
       {expressive ? <WaveBand /> : null}
+      {shelfEntries.length ? <FinishedShelf entries={shelfEntries} title={wavesHomeCopy.shelf.title} /> : null}
       {clearFinishedRow}
       {workRows.length ? <WorkRows rows={workRows} /> : null}
     </View>
@@ -944,8 +987,6 @@ export default function TransfersScreen() {
     ),
     [selectionMode, selectedIds, onCardPress, holdTorrent, onPause, onResume, onKeepTrying, onOpenTorrent, onResumeAnyway, onPlay, onSwipeRemove, swipeEnabled, subtitleIcon, onTorrentSubtitles, showFileIcons, nameLines, expressive],
   );
-  // One list: torrents and link downloads, ordered by the current sort.
-  const items = useMemo(() => mergeTransfers(visible, shownDownloads, sort, shownDebrid), [visible, shownDownloads, sort, shownDebrid]);
   // Select… from the menu starts a selection on the top row, because selection mode here means "at least one row
   // chosen" and the bulk bar needs a row to act on; the person taps more rows or Select all from there.
   const selectFirstRow = useCallback(() => {
@@ -1003,12 +1044,15 @@ export default function TransfersScreen() {
     [expressive, renderTorrent, onDownloadPress, onDownloadAction, onDebridPress, onDebridAction, holdDebrid, selectionMode, selectedIds, holdDownload, onSwipeRemoveDownload, swipeEnabled, subtitleIcon, onDownloadSubtitles, showFileIcons, nameLines],
   );
   const renderItem = useCallback(
-    ({ item, index }: { item: TransferItem<TransferTelemetry>; index: number }) => {
-      const stack: StackPosition = items.length === 1 ? 'only' : index === 0 ? 'first' : index === items.length - 1 ? 'last' : 'middle';
-      // Cards sit one below the other; they never overlap.
-      return renderCard(item, index, stack);
+    ({ item, index }: { item: WaveEntry<TransferTelemetry>; index: number }) => {
+      if (item.kind === 'section') {
+        return <WaveSectionHeader title={wavesHomeCopy.sections[item.group]} count={item.count} color={heroRoles?.aon ?? colors.text} animate={expressive} />;
+      }
+      const stack: StackPosition = entries.length === 1 ? 'only' : index === 0 ? 'first' : index === entries.length - 1 ? 'last' : 'middle';
+      // Cards sit one below the other; they never overlap. The colour cycle counts cards only, not headers.
+      return renderCard(item, grouped?.tones.get(item.key) ?? index, stack);
     },
-    [renderCard, items],
+    [renderCard, entries, grouped, heroRoles, colors.text, expressive],
   );
   const progressMotion = useMemo<ProgressMotion>(() => ({ active: focused, sweeps: null }), [focused]);
 
@@ -1107,7 +1151,7 @@ export default function TransfersScreen() {
             <ListShell expressive={expressive} fade={!bleed} fadeColor={pageBg} onRefresh={pullRefresh}>
             <FlashList showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} overScrollMode="always" bounces
               renderScrollComponent={renderRefreshScroll}
-              data={items}
+              data={entries}
               keyExtractor={keyOfItem}
               getItemType={typeOfItem}
               renderItem={renderItem}
