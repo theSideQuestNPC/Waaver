@@ -279,7 +279,7 @@ const makeStyles = (c: ThemeColors) =>
   StyleSheet.create({
     root: { flex: 1, backgroundColor: c.bg },
     content: { padding: spacing.lg, paddingBottom: spacing.xxxl },
-    empty: { flex: 1, backgroundColor: c.bg },
+    empty: { flex: 1, justifyContent: 'center', backgroundColor: c.bg },
     heading: { ...type.heading, fontSize: type.size.md, color: c.text, paddingTop: spacing.lg, paddingBottom: spacing.sm },
     hint: { ...type.body, fontSize: type.size.sm, color: c.textMuted, paddingBottom: spacing.sm },
     headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

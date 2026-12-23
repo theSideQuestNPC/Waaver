@@ -2085,6 +2085,7 @@ function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
 
       {switcherOpen && tabsState ? (
         <TabSwitcher
+          inTab={inTab}
           state={tabsState}
           entries={switcherEntries(tabsState)}
           activeId={activeId}
@@ -2131,7 +2132,8 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
       alignItems: 'center',
       gap: spacing.sm,
       paddingHorizontal: spacing.md,
-      backgroundColor: c.surface,
+      // Expressive: a clearly tinted field, readable on a white page.
+      backgroundColor: expressive ? c.surfaceRaised : c.surface,
       borderWidth: expressive ? 0 : 1,
       borderColor: c.border,
       // M3 browser chrome uses a fully rounded address field.
@@ -2148,8 +2150,8 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
     clearButton: { width: touch.min, height: touch.min, marginRight: -spacing.md, alignItems: 'center', justifyContent: 'center' },
     input: { fontSize: type.size.md, paddingVertical: 0 },
     idleLabel: { ...type.mono, flex: 1, minWidth: 0, color: c.text, fontSize: type.size.md, paddingVertical: 0 },
-    idlePlaceholder: { color: c.textFaint },
-    tabButton: { width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center' },
+    idlePlaceholder: { color: expressive ? c.textMuted : c.textFaint },
+    tabButton: { width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center', ...(expressive ? { borderRadius: M3Radius.full, backgroundColor: c.surfaceRaised } : null) },
     tabBox: {
       paddingHorizontal: 6, // design-exception: count pill inside the 44 px tab glyph
       paddingVertical: 2,
@@ -2157,7 +2159,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
       justifyContent: 'center',
       borderRadius: radius.sm,
       borderWidth: 2,
-      borderColor: c.textMuted,
+      borderColor: expressive ? c.text : c.textMuted,
     },
     tabCount: { ...type.monoBold, fontSize: type.size.xs, lineHeight: 16, color: c.text },
     progress: { height: 3, overflow: 'hidden' },

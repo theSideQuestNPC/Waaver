@@ -31,6 +31,8 @@ import type { GroupActions } from './useGroupActions';
 const G = browserTabs.groups;
 
 export interface TabSwitcherProps {
+  /** Shown inside the Browser tab, where the dock floats over the bottom of the screen. */
+  inTab?: boolean;
   state: TabsState;
   /** Newest first, a group as one entry (`switcherEntries`). */
   entries: SwitcherEntry[];
@@ -63,10 +65,12 @@ type SheetState =
   | { mode: 'edit'; groupId: string; focus: 'name' | 'colour' };
 
 /** The full-screen tab list, and the group page over it. The parent unmounts it when closed. */
-export function TabSwitcher({ state, entries, activeId, onSelect, onClose, onNewTab, onCloseAll, onDismiss, initialGroup, groups, canGroup }: TabSwitcherProps) {
-  const { colors } = useTheme();
+export function TabSwitcher({ state, entries, activeId, onSelect, onClose, onNewTab, onCloseAll, onDismiss, initialGroup, groups, canGroup, inTab = false }: TabSwitcherProps) {
+  const { colors, expressive } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const insets = useSafeAreaInsets();
+  // The Browser tab already ends above the dock, so only the full-screen browser adds the system bar's height.
+  const bottomPad = inTab ? 0 : insets.bottom;
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<any>(null);
   const [page, setPage] = useState<string | null>(initialGroup ?? null);
@@ -282,10 +286,8 @@ export function TabSwitcher({ state, entries, activeId, onSelect, onClose, onNew
     );
   };
 
-  return (
-    // accessibilityViewIsModal only works on iOS. On Android the browser screen hides everything behind this list with
-    // importantForAccessibility, and the list hides its own header and tabs while a group page is open.
-    <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]} accessibilityViewIsModal>
+  // Expressive puts these under the list, where a thumb reaches them; Classic keeps them on top.
+  const header = (
       <View style={styles.header} {...underGroup}>
         <IconButton icon="back" accessibilityLabel="Close" onPress={onDismiss} />
         <Text style={styles.heading} numberOfLines={1} accessibilityRole="header">
@@ -298,14 +300,23 @@ export function TabSwitcher({ state, entries, activeId, onSelect, onClose, onNew
         )}
         <IconButton icon="more" accessibilityLabel={browserTabs.switcher.menuLabel} pressableRef={menuRef} onPress={() => setMenuOpen(true)} />
       </View>
+  );
+
+  return (
+    // accessibilityViewIsModal only works on iOS. On Android the browser screen hides everything behind this list with
+    // importantForAccessibility, and the list hides its own header and tabs while a group page is open.
+    <View style={[styles.root, { paddingTop: insets.top, paddingBottom: bottomPad }]} accessibilityViewIsModal>
+      {expressive ? null : header}
       <FlatList
         {...underGroup}
         data={entries}
         keyExtractor={(e) => (e.kind === 'tab' ? e.tab.id : e.group.id)}
         extraData={activeId}
-        contentContainerStyle={styles.list}
+        // Expressive: a few tabs sit at the bottom, within thumb reach, instead of hanging from the top.
+        contentContainerStyle={[styles.list, expressive ? styles.listLow : null]}
         renderItem={({ item }) => (item.kind === 'tab' ? renderTab(item.tab) : renderGroup(item.group, item.tabs))}
       />
+      {expressive ? header : null}
       <Sheet visible={menuOpen} onClose={() => setMenuOpen(false)} title={browserTabs.switcher.menuLabel} returnFocusRef={menuRef}>
         <ListRow
           icon="grid-3x2"
@@ -407,6 +418,7 @@ const makeStyles = (c: ThemeColors) =>
     header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.xs, minHeight: 56 },
     heading: { ...type.heading, flex: 1, fontSize: type.size.lg, color: c.text },
     list: { padding: spacing.md, gap: spacing.sm },
+    listLow: { flexGrow: 1, justifyContent: 'flex-end' },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
