@@ -843,8 +843,11 @@ export default function TransfersScreen() {
     ) : (
       speedHero
     );
+  // The quick chips sit above the wave speed tile only when real wave cards are in the list. With no waves, the tips
+  // screen shows them itself, above the first tip card. They never sit above the top bar (More, Sort, Search).
+  const quickChips = <QuickChips onScan={() => router.push('/scan-qr' as never)} onOpenFile={() => void openFile()} />;
   // A normal rounded card under the title, with the page showing round it, not a slab that runs to the top.
-  const heroBlock = bleed && heroTop ? <View>{heroTop}{headInList ? <QuickChips onScan={() => router.push('/scan-qr' as never)} onOpenFile={() => void openFile()} onSurprise={() => setSurpriseOpen(true)} /> : null}<View style={styles.heroCard}>{heroNode}</View></View> : headInList ? <View><QuickChips onScan={() => router.push('/scan-qr' as never)} onOpenFile={() => void openFile()} onSurprise={() => setSurpriseOpen(true)} />{heroNode}</View> : heroNode;
+  const heroBlock = bleed && heroTop ? <View>{heroTop}{headInList ? quickChips : null}<View style={styles.heroCard}>{heroNode}</View></View> : headInList ? <View>{quickChips}{heroNode}</View> : heroNode;
   const clearFinishedRow =
     filter === 'done' && finishedCount > 0 && !selectionMode ? (
       <View style={styles.clearRow}>
@@ -1091,7 +1094,7 @@ export default function TransfersScreen() {
       {bleed && !headInList ? filterBox : null}
 
       {nothingHere ? (
-        <TeachingEmptyState onAdd={goAdd} onOpenFile={openFile} onSearch={() => router.navigate('/search')} onBrowse={() => openBrowser(router)} onScan={() => router.push('/scan-qr' as never)} onSurprise={() => setSurpriseOpen(true)} searchSources={searchPrefs.enabled.length} header={expressive ? heroBlock : undefined} />
+        <TeachingEmptyState onAdd={goAdd} onOpenFile={openFile} onSearch={() => router.navigate('/search')} onBrowse={() => openBrowser(router)} onScan={() => router.push('/scan-qr' as never)} searchSources={searchPrefs.enabled.length} header={expressive ? heroBlock : undefined} />
       ) : (
         <ProgressMotionContext.Provider value={progressMotion}>
           {headInList ? null : <FilterPills value={filter} counts={counts} onChange={setFilter} fadeColor={pageBg} />}
@@ -1258,7 +1261,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean, dockClearance: number) 
     searchWrap: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
     noMatch: { flex: 1, justifyContent: 'center' },
     heroHead: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg },
-    heroCard: { marginHorizontal: spacing.lg },
+    heroCard: { marginHorizontal: spacing.lg, marginTop: spacing.sm },
     heroActions: { flexDirection: 'row', alignItems: 'center' },
     headTop: { paddingTop: 24 }, // design-exception: clears the top fade at rest
     listContent: { paddingTop: expressive ? 0 : spacing.xs, paddingBottom: expressive ? dockClearance + spacing.lg : LIST_END },

@@ -39,8 +39,6 @@ export interface TeachingEmptyStateProps {
   onBrowse: () => void;
   /** Opens the QR scanner. */
   onScan?: () => void;
-  /** Opens Surprise me. */
-  onSurprise?: () => void;
   /** Search sources switched on, for the Search tile's subtitle. */
   searchSources: number;
   /** Expressive: the hero. It scrolls with the tips, so the whole page moves together. */
@@ -66,7 +64,7 @@ function FinderTile({ icon, title, subtitle, onPress }: { icon: PixelIconName; t
 }
 
 /** Shown when there are no transfers. Teaches the ways to add one: a link, a .torrent file, or finding something. */
-export function TeachingEmptyState({ onAdd, onOpenFile, onSearch, onBrowse, onScan, onSurprise, searchSources, header }: TeachingEmptyStateProps) {
+export function TeachingEmptyState({ onAdd, onOpenFile, onSearch, onBrowse, onScan, searchSources, header }: TeachingEmptyStateProps) {
   const { colors, expressive } = useTheme();
   const { roles } = useTheme();
   const styles = useMemo(() => makeStyles(colors, expressive, roles as ExpressiveRoles | null), [colors, expressive, roles]);
@@ -89,7 +87,7 @@ export function TeachingEmptyState({ onAdd, onOpenFile, onSearch, onBrowse, onSc
     return (
       <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={styles.xScroll} overScrollMode="always" bounces contentContainerStyle={styles.xContent} testID="transfers-empty">
         {header}
-        <QuickChips onScan={onScan} onOpenFile={onOpenFile} onSurprise={onSurprise} />
+        <QuickChips onScan={onScan} onOpenFile={onOpenFile} />
         <View style={styles.xList}>
           {tips.length === 0 ? (
             <PressableScale onPress={showAllTips} haptic="tap" accessibilityRole="button" accessibilityLabel="Show the tips again" style={styles.xShow}>
