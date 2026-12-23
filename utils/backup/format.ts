@@ -350,16 +350,13 @@ export function previewSentence(p: BackupPreview): string {
 
 // ---- Storage keys ---------------------------------------------------------------------------
 
-/** The engine settings store: its whole content is the backup's `settings`. */
-export const SETTINGS_STORE_KEY = 'maglev_settings';
-
 /**
  * Stored keys a backup deliberately leaves out, and why. scripts/test-backup.js fails when a key in the code is in
  * neither this list nor PREF_KEYS, so a new setting cannot be forgotten.
  */
 export const NEVER_BACK_UP: Readonly<Record<string, string>> = {
   'assistant.chat.v1': 'past chats',
-  'waaver.theme.darkDefaultV3': 'one-time flag: the default look moved to dark once',
+  'waaver.theme.lightDefaultV4': 'one-time flag: the default look moved to light once',
   'waaver.upNext.v1': 'waits on ids of transfers on this phone, which a restore does not bring back',
   'maglev.assistant.models.v1': 'cache',
   'maglev.backup.includeStats.v1': 'the Backup screen own tick',
