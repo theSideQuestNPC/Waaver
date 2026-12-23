@@ -3,6 +3,7 @@ import { PopIn } from '../../components/motion/PopIn';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, AppState, Dimensions, ScrollView, StyleSheet, Text, View, findNodeHandle, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
+import { useKeyboardInset } from '../../components/assistant/useKeyboardInset';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMaglevEngine } from '../../context/EngineContext';
 import { useSettings } from '../../context/SettingsContext';
@@ -77,6 +78,10 @@ export default function SearchScreen() {
   const { colors, expressive } = useTheme();
   const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
   const router = useRouter();
+  // The tab already ends above the dock, so the bar only needs a small gap; with the keyboard open it rides on top of it.
+  const bottomBar = expressive;
+  const { ref: kbRef, inset: kbInset } = useKeyboardInset(bottomBar);
+  const barBottom = kbInset + spacing.sm;
   const { telemetry, downloads } = useMaglevEngine();
   const { settings } = useSettings();
   const [prefs, updatePrefs] = useSearchPrefs();
@@ -747,35 +752,7 @@ export default function SearchScreen() {
     );
   }
 
-  return (
-    <Screen
-      title="Search"
-      edges={EDGES_NO_BOTTOM}
-      actions={
-        <>
-          {/* Labelled, not icon-only: people could not tell the globe opened the browser. Hidden when the Browser tab is on. */}
-          {!browserTabShown ? (
-            <PressableScale
-              onPress={() => openBrowser(router)}
-              style={styles.browserBtn}
-              accessibilityRole="button"
-              accessibilityLabel="Open the browser"
-            >
-              <PixelIcon name="network" size={16} color={colors.text} />
-              <Text style={styles.browserText}>Browser</Text>
-            </PressableScale>
-          ) : null}
-          <IconButton
-            icon="filter"
-            dot={needsCheckOn}
-            onPress={openProviders}
-            accessibilityLabel={`Sources, ${prefs.enabled.length} on${needsCheckOn ? ', some need a quick check' : ''}`}
-          />
-        </>
-      }
-    >
-      <PopIn grow={false} enabled={expressive}>
-      <View style={styles.pad}>
+  const searchField = (
         <TextField
           leadingIcon="search"
           clearable
@@ -796,6 +773,8 @@ export default function SearchScreen() {
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
         />
+  );
+  const recentsBlock = (
         <Reveal visible={showRecents}>
           {/* A scroll view with handled taps: a tap on a row registers before the field loses focus. */}
           <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" scrollEnabled={false} style={styles.recentsWrap}>
@@ -834,9 +813,8 @@ export default function SearchScreen() {
             </View>
           </ScrollView>
         </Reveal>
-      </View>
-      </PopIn>
-      <PopIn index={1} grow={false} enabled={expressive}>
+  );
+  const categoryBlock = (
       <View accessibilityRole="radiogroup" accessibilityLabel="Category">
       <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} horizontal style={styles.catScroll} contentContainerStyle={styles.chips}>
         {categories.map((c) => (
@@ -844,15 +822,74 @@ export default function SearchScreen() {
         ))}
       </ScrollView>
       </View>
-      {notice ? (
-        <View style={styles.pad}>
-          <NoticeBanner notice={notice} onDismiss={dismiss} />
+  );
+  const noticeBlock = notice ? (
+    <View style={styles.pad}>
+      <NoticeBanner notice={notice} onDismiss={dismiss} />
+    </View>
+  ) : null;
+  const sourcesButton = (
+    <IconButton
+      icon="filter"
+      dot={needsCheckOn}
+      onPress={openProviders}
+      accessibilityLabel={`Sources, ${prefs.enabled.length} on${needsCheckOn ? ', some need a quick check' : ''}`}
+    />
+  );
+  return (
+    <Screen
+      title="Search"
+      edges={EDGES_NO_BOTTOM}
+      actions={
+        <>
+          {/* Labelled, not icon-only: people could not tell the globe opened the browser. Hidden when the Browser tab is on. */}
+          {!browserTabShown ? (
+            <PressableScale
+              onPress={() => openBrowser(router)}
+              style={styles.browserBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Open the browser"
+            >
+              <PixelIcon name="network" size={16} color={colors.text} />
+              <Text style={styles.browserText}>Browser</Text>
+            </PressableScale>
+          ) : null}
+          {bottomBar ? null : sourcesButton}
+        </>
+      }
+    >
+      {bottomBar ? (
+        // Expressive: the results fill the page and the search bar sits above the dock, where a thumb reaches it. It rides
+        // up with the keyboard; the categories and recent searches stack above it.
+        <View ref={kbRef} style={[styles.bodyFill, { paddingBottom: barBottom }]}>
+          <PopIn index={2} grow={false} enabled={expressive} style={styles.bodyFill}>
+            <View style={styles.body}>{body}</View>
+          </PopIn>
+          {noticeBlock}
+          <View style={styles.pad}>{recentsBlock}</View>
+          {categoryBlock}
+          <View style={styles.barRow}>
+            {sourcesButton}
+            <View style={styles.barField}>{searchField}</View>
+          </View>
         </View>
-      ) : null}
-      </PopIn>
-      <PopIn index={2} grow={false} enabled={expressive} style={styles.bodyFill}>
-      <View style={styles.body}>{body}</View>
-      </PopIn>
+      ) : (
+        <>
+          <PopIn grow={false} enabled={expressive}>
+            <View style={styles.pad}>
+              {searchField}
+              {recentsBlock}
+            </View>
+          </PopIn>
+          <PopIn index={1} grow={false} enabled={expressive}>
+            {categoryBlock}
+            {noticeBlock}
+          </PopIn>
+          <PopIn index={2} grow={false} enabled={expressive} style={styles.bodyFill}>
+            <View style={styles.body}>{body}</View>
+          </PopIn>
+        </>
+      )}
       {solvingProvider?.cloudflare ? (
         <CloudflareSolverSheet
           visible
@@ -945,11 +982,13 @@ export default function SearchScreen() {
 const makeStyles = (c: ThemeColors, expressive: boolean) =>
   StyleSheet.create({
     pad: { paddingHorizontal: spacing.lg },
+    barRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
+    barField: { flex: 1, minWidth: 0 },
     confirmActions: { gap: spacing.sm },
     filterRow: { marginTop: spacing.md },
     catScroll: { flexGrow: 0, marginTop: spacing.md, marginBottom: spacing.sm },
     chips: { paddingHorizontal: spacing.lg, gap: spacing.sm },
-    idle: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xxxl, gap: spacing.xxl },
+    idle: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md, gap: spacing.md },
     recentsWrap: { flexGrow: 0, marginTop: spacing.sm },
     recentsCard: { borderRadius: expressive ? M3Radius.extraLarge : radius.lg, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface, paddingBottom: spacing.xs },
     recentsHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: spacing.lg, paddingRight: spacing.xs },
