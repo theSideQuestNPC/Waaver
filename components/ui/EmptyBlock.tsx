@@ -81,7 +81,8 @@ export function EmptyBlock({ icon, title, body, primary, secondary, error, testI
 
 const makeStyles = (c: ThemeColors, expressive: boolean) =>
   StyleSheet.create({
-    wrap: { alignItems: 'center', paddingHorizontal: spacing.xxl, paddingVertical: spacing.xxxl },
+    // Grows into whatever room its page gives it and sits in the middle of it, top to bottom.
+    wrap: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.xxl, paddingVertical: spacing.xl },
     tile: {
       width: expressive ? 120 : 56, // design-exception: sheet empty-state badge is 120
       height: expressive ? 120 : 56,

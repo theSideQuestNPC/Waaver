@@ -96,14 +96,16 @@ export function mixHex(from: string, to: string, t: number): string {
 }
 
 /**
- * The three main roles in order for stacked cards and tips: primary, secondary, tertiary. Index 3 is primary again, so
- * the third card is tertiary and the fourth is primary.
+ * The three card tones in order for stacked cards and tips: primary, secondary, then a lighter primary. Index 3 is
+ * primary again.
  */
-export function roleCycle(r: Pick<ExpressiveBaseRoles, 'a' | 'aon' | 'b' | 'bon' | 'c' | 'con'>, index: number): { bg: string; fg: string } {
+export function roleCycle(r: Pick<ExpressiveBaseRoles, 'a' | 'aon' | 'b' | 'bon' | 'ink'>, index: number): { bg: string; fg: string } {
   const t = ((index % 3) + 3) % 3;
   if (t === 0) return { bg: r.a, fg: r.aon };
   if (t === 1) return { bg: r.b, fg: r.bon };
-  return { bg: r.c, fg: r.con };
+  // The third is a lighter tone of the primary, not the tertiary, so no card looks like the dock's yellow Add button.
+  const bg = mixHex(r.a, '#FFFFFF', 0.5);
+  return { bg, fg: ensureContrast(r.ink, bg, 4.5) };
 }
 
 /** The Waves page colour: a soft tone of the primary, the same in light and dark mode. */

@@ -20,9 +20,11 @@ export interface ChipProps {
   role?: 'button' | 'radio' | 'tab';
   /** Ref to the chip's pressable, so a sheet it opens can return screen reader focus to it. */
   pressableRef?: React.Ref<any>;
+  /** Tighter sides, so a short row of chips fits on one line on a small phone. */
+  compact?: boolean;
 }
 
-export function Chip({ label, selected = false, onPress, count, icon, disabled = false, testID, role = 'button', pressableRef }: ChipProps) {
+export function Chip({ label, selected = false, onPress, count, icon, disabled = false, testID, role = 'button', pressableRef, compact = false }: ChipProps) {
   const { colors, expressive, roles, dark } = useTheme();
   const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
   // Expressive: a selected chip is the bolder tone of the palette (the vivid secondary in dark mode, the deep primary in
@@ -42,6 +44,7 @@ export function Chip({ label, selected = false, onPress, count, icon, disabled =
       accessibilityState={role === 'radio' ? { checked: selected, disabled } : { selected, disabled }}
       style={(pressed) => [
         styles.chip,
+        compact && styles.compact,
         selected ? [styles.selected, on && { backgroundColor: on.bg }] : pressed ? styles.pressed : styles.idle,
         disabled && styles.disabled,
       ]}
@@ -73,6 +76,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
     },
     idle: { backgroundColor: expressive ? c.surfaceRaised : c.surface, borderColor: c.border },
     pressed: { backgroundColor: c.surfaceRaised, borderColor: c.border },
+    compact: { paddingHorizontal: 10, gap: 4 }, // design-exception: compact chip, 10 sides
     selected: {
       backgroundColor: expressive ? c.accent : alpha(c.accent, 0.15),
       borderColor: expressive ? 'transparent' : c.accent,

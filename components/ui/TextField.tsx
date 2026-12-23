@@ -91,6 +91,8 @@ export const TextField = forwardRef<TextFieldRef, TextFieldProps>(function TextF
   const inner = useRef<TextFieldRef>(null);
   useImperativeHandle(ref, () => inner.current as TextFieldRef);
   const [focused, setFocused] = useState(false);
+  // Multiline: the height of the text, so a short entry (or the placeholder) sits in the middle of the box on every platform.
+  const [contentH, setContentH] = useState(0);
 
   const disabled = editable === false;
   const invalid = Boolean(error);
@@ -123,10 +125,14 @@ export const TextField = forwardRef<TextFieldRef, TextFieldProps>(function TextF
 
   const borderColor = invalid ? colors.danger : focused && !disabled ? colors.accent : expressive ? 'transparent' : colors.borderStrong;
   const pill = expressive && size === 'lg' && !multiline;
-  const minHeight = pill ? 60 : size === 'lg' ? touch.min + spacing.xs : touch.min; // design-exception: sheet search bar 60 high
+  const minHeight = pill || size === 'lg' ? touch.min + spacing.xs : touch.min;
   const boxHeight = multiline
     ? { minHeight: Math.max(minHeight, minLines * lineHeight + spacing.md * 2), maxHeight: maxLines * lineHeight + spacing.md * 2 }
     : { minHeight };
+
+  const hasText = typeof value === 'string' && value.length > 0;
+  const textH = hasText && contentH > 0 ? contentH : lineHeight;
+  const padV = multiline ? Math.max(spacing.md, ((boxHeight.minHeight ?? 0) - textH) / 2) : spacing.md;
 
   if (bare) {
     return (
@@ -165,7 +171,7 @@ export const TextField = forwardRef<TextFieldRef, TextFieldProps>(function TextF
       <View style={[styles.box, boxHeight, pill && styles.boxPill, multiline && styles.boxMulti, onSurface && styles.boxOnSurface, onSurface && expressive && styles.boxOnSurfaceStep, { borderColor }]}>
         {leadingIcon ? (
           <View style={[styles.lead, multiline && styles.leadMulti]}>
-            <PixelIcon name={leadingIcon} size={16} color={colors.textMuted} />
+            <PixelIcon name={leadingIcon} size={expressive ? 20 : 16} color={expressive ? colors.text : colors.textMuted} />
           </View>
         ) : null}
         <TextInput
@@ -189,11 +195,17 @@ export const TextField = forwardRef<TextFieldRef, TextFieldProps>(function TextF
           accessibilityHint={accessibilityHint ?? hint}
           accessibilityState={{ disabled }}
           testID={testID}
+          {...(multiline ? WEB_ONE_ROW : null)}
+          onContentSizeChange={(e) => {
+            setContentH(e.nativeEvent.contentSize.height);
+            rest.onContentSizeChange?.(e);
+          }}
           style={[
             mono ? styles.inputMono : styles.inputBody,
             { fontSize, lineHeight: multiline ? lineHeight : undefined },
             multiline ? (onSurface ? styles.inputMultiOnSurface : styles.inputMulti) : styles.inputSingle,
             multiline && minLines === 1 && styles.inputMultiOnSurface,
+            multiline && { paddingTop: padV, paddingBottom: padV },
             // Fill the box height so the entered text sits mid-field, not only the placeholder.
             !multiline && { height: minHeight },
             disabled && styles.inputDisabled,
@@ -219,7 +231,9 @@ export const TextField = forwardRef<TextFieldRef, TextFieldProps>(function TextF
 });
 
 // The browser draws its own focus outline on a text input; on the web preview that was a yellow box inside the field.
-const NO_OUTLINE = (Platform.OS === 'web' ? { outlineStyle: 'none', outlineWidth: 0 } : {}) as object;
+// A web textarea starts two rows tall; one row lets the padding below set the height, so text sits mid-field.
+const WEB_ONE_ROW = (Platform.OS === 'web' ? { rows: 1 } : {}) as object;
+const NO_OUTLINE = (Platform.OS === 'web' ? { outlineStyle: 'none', outlineWidth: 0, scrollbarWidth: 'none' } : {}) as object;
 
 const makeStyles = (c: ThemeColors, expressive: boolean) =>
   StyleSheet.create({

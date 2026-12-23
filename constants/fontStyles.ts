@@ -42,6 +42,8 @@ export const DISPLAY_FONT = 'DelaGothicOne';
 
 /** The tall, narrow face for the big download speed on the Waves hero. */
 export const SPEED_FONT = 'LeagueGothic';
+/** Tall, tightly set capitals for the big "Waaver" title (Anton, loaded in `utils/runtimeFonts.ts`). */
+export const TITLE_FONT = 'Anton';
 
 export const FONT_SLOTS = ['brand', 'heading', 'mono', 'monoBold', 'body', 'bodyStrong'] as const;
 export type FontSlot = (typeof FONT_SLOTS)[number];
