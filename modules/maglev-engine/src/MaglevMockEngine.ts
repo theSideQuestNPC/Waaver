@@ -2310,7 +2310,7 @@ export class MaglevMockEngine implements MaglevEngineApi {
     // 3. Count active transfers and manage WakeLock & Rate Limit Clamping
     const effectiveDown = this.getEffectiveDownloadLimit();
     const effectiveUp = this.getEffectiveUploadLimit();
-    const maxActive = bw.maxActiveDownloads > 0 ? bw.maxActiveDownloads : 3;
+    const maxActive = bw.maxActiveDownloads > 0 ? bw.maxActiveDownloads : 5;
 
     // Enforce active queue cap: demote excess DOWNLOADING to QUEUED
     let activeDownCount = 0;

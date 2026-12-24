@@ -48,7 +48,7 @@ export function useActiveBlocks(): ActiveBlock[] {
 
 /** How many downloads run at once. 0 in settings means no limit, so nothing queues; the engine default is 3. */
 export function queueLimitOf(maxActiveDownloads: number | undefined): number {
-  return maxActiveDownloads && maxActiveDownloads > 0 ? maxActiveDownloads : 3;
+  return maxActiveDownloads && maxActiveDownloads > 0 ? maxActiveDownloads : 5;
 }
 
 /** Blocks plus the queue size: what the copy table needs. For a screen that is not under the Transfers tab. */

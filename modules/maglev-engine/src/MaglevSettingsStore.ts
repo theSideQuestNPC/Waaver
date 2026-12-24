@@ -180,6 +180,8 @@ export function migrateSettings(raw: unknown, listenPort: number = DEFAULT_LISTE
     merged.network.listeningPort = listenPort;
     merged.network.mappedPort = listenPort;
   }
+  // Schema 6 raised the download default from 3 to 5. A saved 3 from before is the old default, so it moves too.
+  if (version < 6 && merged.bandwidth.maxActiveDownloads === 3) merged.bandwidth.maxActiveDownloads = 5;
   if (!ACCENT_NAMES.includes(merged.appearance.accent)) merged.appearance.accent = 'lime';
   if (!['clean', 'retro', 'mono'].includes(merged.appearance.fontStyle)) merged.appearance.fontStyle = 'clean';
   if (merged.appearance.showSpeedTotals !== true) merged.appearance.showSpeedTotals = false;

@@ -238,7 +238,7 @@ export interface NotificationSettings {
 }
 
 /** Bump when the persisted shape changes; the store migrates older payloads with defaults. */
-export const SETTINGS_SCHEMA_VERSION = 5;
+export const SETTINGS_SCHEMA_VERSION = 6;
 
 /**
  * The incoming port a new install starts with. A build can ask for another one through its app config
@@ -303,7 +303,7 @@ export const DEFAULT_SETTINGS: MaglevSettings = {
     uploadLimitBytesPerSec: 0,
     downloadPreset: 'UNLIMITED',
     uploadPreset: 'UNLIMITED',
-    maxActiveDownloads: 3,
+    maxActiveDownloads: 5,
     maxActiveUploads: 3,
     maxConnectionsPerTorrent: 60,
     globalPeerCeiling: 200,
