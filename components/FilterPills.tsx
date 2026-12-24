@@ -1,10 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { useSharedValue } from 'react-native-reanimated';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useTheme } from '../context/ThemeContext';
-import { alpha, spacing } from '../constants/theme';
+import { spacing } from '../constants/theme';
 import { Chip } from './ui';
-import { FilterSegment, FilterSegmentRow } from './transfers/FilterSegment';
 import { FILTERS, TransferFilter } from './transfers/model';
 import type { WaaverIconName } from './WaaverIcon';
 
@@ -16,32 +15,18 @@ export interface FilterPillsProps {
   fadeColor?: string;
 }
 
-/** Opacity of the cover strips on the right edge, left to right (no gradient library): an eased ramp, so no strip shows as a block. */
-const FADE_STEPS = [0.04, 0.1, 0.18, 0.3, 0.45, 0.62, 0.78, 0.9, 0.97, 1] as const;
-
 /** One small icon per filter, so the chips read at a glance. */
 const FILTER_ICONS: Record<string, WaaverIconName> = { all: 'grid', downloading: 'download', seeding: 'upload', paused: 'pause', done: 'check', errors: 'warning' };
 
 export function FilterPills({ value, counts, onChange, fadeColor }: FilterPillsProps) {
-  const { colors, expressive } = useTheme();
-  // Which button is held down (-1 for none): its neighbours give way a little. A shared value, so no re-render.
-  const held = useSharedValue(-1);
-  // Expressive: one connected button group (the chosen button grows into a pill); Classic keeps its chips.
+  const { colors } = useTheme();
   const chips = useMemo(
-    () =>
-      expressive ? (
-        <FilterSegmentRow>
-          {FILTERS.map((f, i) => (
-            <FilterSegment key={f.id} label={f.label} icon={FILTER_ICONS[f.id]} count={counts[f.id]} selected={value === f.id} first={i === 0} last={i === FILTERS.length - 1} index={i} held={held} onPress={() => onChange(f.id)} />
-          ))}
-        </FilterSegmentRow>
-      ) : (
-        FILTERS.map((f) => <Chip key={f.id} label={f.label} icon={FILTER_ICONS[f.id]} count={counts[f.id]} selected={value === f.id} onPress={() => onChange(f.id)} />)
-      ),
-    [value, counts, onChange, expressive, held],
+    () => FILTERS.map((f) => <Chip key={f.id} tertiary label={f.label} icon={FILTER_ICONS[f.id]} count={counts[f.id]} selected={value === f.id} onPress={() => onChange(f.id)} />),
+    [value, counts, onChange],
   );
-  // A fade on the right edge says there are more pills until the row is scrolled to its end.
-  const [atEnd, setAtEnd] = useState(false);
+  // A fade on a side says there are more chips that way.
+  const [more, setMore] = useState({ left: false, right: true });
+  const fade = fadeColor ?? colors.bg;
   return (
     <View>
       <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}
@@ -56,25 +41,41 @@ export function FilterPills({ value, counts, onChange, fadeColor }: FilterPillsP
         scrollEventThrottle={64}
         onScroll={(e) => {
           const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
-          const end = contentOffset.x + layoutMeasurement.width >= contentSize.width - 8;
-          if (end !== atEnd) setAtEnd(end);
+          const left = contentOffset.x > 8;
+          const right = contentOffset.x + layoutMeasurement.width < contentSize.width - 8;
+          if (left !== more.left || right !== more.right) setMore({ left, right });
         }}
       >
         {chips}
       </ScrollView>
-      {atEnd ? null : (
-        <View pointerEvents="none" style={styles.fade}>
-          {FADE_STEPS.map((a) => (
-            <View key={a} style={{ flex: 1, backgroundColor: alpha(fadeColor ?? colors.bg, a) }} />
-          ))}
-        </View>
-      )}
+      {more.left ? <EdgeFade color={fade} side="left" /> : null}
+      {more.right ? <EdgeFade color={fade} side="right" /> : null}
+    </View>
+  );
+}
+
+/** A real gradient from the page colour to nothing, so the edge melts instead of stepping. */
+function EdgeFade({ color, side }: { color: string; side: 'left' | 'right' }) {
+  const id = `fade-${side}`;
+  return (
+    <View pointerEvents="none" style={[styles.fade, side === 'left' ? styles.fadeLeft : styles.fadeRight]}>
+      <Svg width="100%" height="100%">
+        <Defs>
+          <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0" stopColor={color} stopOpacity={side === 'left' ? 1 : 0} />
+            <Stop offset="1" stopColor={color} stopOpacity={side === 'left' ? 0 : 1} />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill={`url(#${id})`} />
+      </Svg>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   scroll: { flexGrow: 0 },
-  fade: { position: 'absolute', top: 0, bottom: 0, right: 0, width: 40, flexDirection: 'row' },
+  fade: { position: 'absolute', top: 0, bottom: 0, width: 32 }, // design-exception: edge fade 32 wide
+  fadeLeft: { left: 0 },
+  fadeRight: { right: 0 },
   row: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, gap: spacing.sm },
 });
