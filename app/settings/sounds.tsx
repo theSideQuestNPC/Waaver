@@ -8,7 +8,8 @@ import { SOUND_EVENTS, SOUND_PACKS, soundPackName, type SoundEvent, type SoundPa
 import { hasSoundFile, packFor, playSound, setSoundPrefs, useSoundPrefs } from '../../utils/sounds';
 
 const LABEL: Record<SoundEvent, { title: string; sub: string }> = {
-  touch: { title: 'Touches', sub: 'A tap, a selection or a toggle' },
+  touch: { title: 'Touches', sub: 'A tap or a selection' },
+  toggle: { title: 'Switches', sub: 'A switch turning on or off' },
   start: { title: 'Download added', sub: 'When a download or torrent starts' },
   finished: { title: 'Download finished', sub: 'When a download completes' },
   removed: { title: 'Removed', sub: 'When something is deleted or dismissed' },
@@ -16,6 +17,8 @@ const LABEL: Record<SoundEvent, { title: string; sub: string }> = {
   pause: { title: 'Paused', sub: 'When a transfer is paused' },
   resume: { title: 'Resumed', sub: 'When a transfer is resumed' },
 };
+
+const EVENT_ICON = { touch: 'select', toggle: 'check', start: 'plus', finished: 'download', removed: 'trash', error: 'warning', pause: 'pause', resume: 'play' } as const;
 
 const VOLUMES = [
   { value: 0.35, label: 'Low' },
@@ -68,29 +71,32 @@ export default function SoundsSettings() {
           }
          icon="select"/>
       </Card>
-      {manyPacks ? (
+      {/* The pack and the volume, a tile each. */}
+      <Card>
+        {manyPacks ? (
+          <ChipGroup
+            label="Sound pack"
+            caption="The look of every sound. Pick another pack for a single event below."
+            options={SOUND_PACKS.map((p) => ({ value: p.id, label: p.name }))}
+            value={prefs.pack}
+            onChange={(pack: SoundPackId) => {
+              setSoundPrefs({ pack });
+              playSound('finished');
+            }}
+          />
+        ) : null}
         <ChipGroup
-          label="Sound pack"
-          caption="The look of every sound. Pick another pack for a single event below."
-          options={SOUND_PACKS.map((p) => ({ value: p.id, label: p.name }))}
-          value={prefs.pack}
-          onChange={(pack: SoundPackId) => {
-            setSoundPrefs({ pack });
-            playSound('finished');
+          label="Volume"
+          options={VOLUMES.map((v) => ({ value: v.value, label: v.label }))}
+          value={volume}
+          onChange={(v: number) => {
+            setSoundPrefs({ volume: v });
+            playSound('start');
           }}
         />
-      ) : null}
-      <ChipGroup
-        label="Volume"
-        options={VOLUMES.map((v) => ({ value: v.value, label: v.label }))}
-        value={volume}
-        onChange={(v: number) => {
-          setSoundPrefs({ volume: v });
-          playSound('start');
-        }}
-      />
+      </Card>
       <Card>
-        {/* A plain tap has no sound in the Waaver packs, so it gets no row. */}
+        {/* Only the events this pack has a file for get a row. */}
         {SOUND_EVENTS.filter((e) => hasSoundFile(e)).map((e) => {
           const pack = packFor(e, prefs);
           const own = prefs.packs[e] !== undefined;
@@ -113,7 +119,7 @@ export default function SoundsSettings() {
                   accessibilityLabel={LABEL[e].title}
                 />
               }
-             icon="alarm"/>
+             icon={EVENT_ICON[e]}/>
           );
         })}
       </Card>
