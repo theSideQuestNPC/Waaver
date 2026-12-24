@@ -6,6 +6,7 @@ import { useSettings } from '../../context/SettingsContext';
 import { useTheme } from '../../context/ThemeContext';
 import { ThemeColors, accents, radius, spacing, touch, type } from '../../constants/theme';
 import { PixelIcon } from '../../components/PixelIcon';
+import { SettingHead } from '../../components/settings/SettingBadge';
 import { IconButton, ListRow, PressableScale, RadioCard, SegmentedControl, Toggle } from '../../components/ui';
 import { Card, Caption, ChipGroup, SettingsPage } from '../../components/settings/SettingsParts';
 import { setHeroTiles, useHeroTiles, type HeroTileId } from '../../utils/prefs/heroTiles';
@@ -18,7 +19,7 @@ import { FontStyle, TelemetryDensity } from 'maglev-engine';
 import { fontFamilies, resolveFontStyle } from '../../constants/fontStyles';
 import { fontStyleCopy, tabsCopy } from '../../constants/copy';
 import { useThemeM3 } from '../../context/ThemeM3Provider';
-import { presetSeeds, type ExpressivePreset, type ContrastLevel } from '../../constants/themeM3';
+import { PALETTE_PRESETS, presetSeeds, type ExpressivePreset, type ContrastLevel } from '../../constants/themeM3';
 import { haptic, setHapticsEnabled } from '../../constants/haptics';
 import { DensityThumb } from '../../components/settings/DensityThumb';
 import { DensitySheet } from '../../components/settings/DensitySheet';
@@ -73,7 +74,7 @@ const boldnessWord = (v: number) => BOLDNESS_LABELS[BOLDNESS_STOPS.indexOf(v as 
 
 const CONTRAST_LABELS = ['Soft', 'Standard', 'Clear', 'High', 'Max'] as const;
 const contrastWord = (v: number) => CONTRAST_LABELS[BOLDNESS_STOPS.indexOf(v as (typeof BOLDNESS_STOPS)[number])] ?? `${v}%`;
-const PALETTE_NAMES: Record<ContrastPalette, string> = { violet: 'Violet', mono: 'Mono', ocean: 'Ocean', lime: 'Lime', sunset: 'Sunset', rose: 'Rose', mint: 'Mint', amber: 'Amber', berry: 'Berry', custom: 'your own colours' };
+const PALETTE_NAMES: Partial<Record<string, string>> = { ...Object.fromEntries(PALETTE_PRESETS.map((p) => [p.id, p.label])), custom: 'your own colours' };
 
 const EXPRESSIVE_MODES = [
   { value: 'dark', label: 'Dark' },
@@ -81,17 +82,7 @@ const EXPRESSIVE_MODES = [
   { value: 'system', label: 'System' },
 ] as const;
 
-const EXPRESSIVE_PRESETS: { value: ExpressivePreset; label: string }[] = [
-  { value: 'violet', label: 'Violet' },
-  { value: 'mono', label: 'Mono' },
-  { value: 'ocean', label: 'Ocean' },
-  { value: 'lime', label: 'Lime' },
-  { value: 'sunset', label: 'Sunset' },
-  { value: 'rose', label: 'Rose' },
-  { value: 'mint', label: 'Mint' },
-  { value: 'amber', label: 'Amber' },
-  { value: 'berry', label: 'Berry' },
-];
+const EXPRESSIVE_PRESETS: { value: ExpressivePreset; label: string }[] = PALETTE_PRESETS.map((p) => ({ value: p.id, label: p.label }));
 
 const SPEED_UNIT_OPTIONS: { value: SpeedUnit; label: string }[] = [
   { value: 'bytes', label: 'MB/s' },
@@ -125,11 +116,11 @@ const makeSectStyles = (c: ThemeColors) =>
     title: { ...type.heading, fontSize: 24, lineHeight: 30, color: c.text, paddingHorizontal: spacing.sm }, // design-exception: section title 24
   });
 
-const TILE_LABEL: Record<HeroTileId, string> = { speed: 'Wave speed', storage: 'Storage', overview: 'Overview', speedtest: 'Speed test', today: 'Today' };
+const TILE_ICON = { speed: 'bandwidth', storage: 'storage', speedtest: 'network', today: 'calendar' } as const;
+const TILE_LABEL: Record<HeroTileId, string> = { speed: 'Wave speed', storage: 'Storage', speedtest: 'Speed test', today: 'Today' };
 const TILE_SUB: Record<HeroTileId, string> = {
   speed: 'Current speed and the last minute. Always on.',
   storage: 'Free and used space on this device.',
-  overview: 'How many waves are in each state.',
   speedtest: 'Ping, jitter, download and upload. Runs only when you tap Run.',
   today: 'Downloaded today, finished and your streak.',
 };
@@ -169,7 +160,7 @@ export default function InterfaceSettings() {
       <Wrap>
         <Sect title="Look">
         <View style={s.block}>
-          <Text style={s.label}>Theme</Text>
+          <SettingHead title="Theme" plain={s.label} />
           <SegmentedControl
             options={THEME_SYSTEMS}
             value={m3.themeSystem}
@@ -185,7 +176,7 @@ export default function InterfaceSettings() {
         {m3.themeSystem === 'expressive' ? (
           <>
             <View style={s.block}>
-              <Text style={s.label}>Mode</Text>
+              <SettingHead title="Mode" plain={s.label} />
               <SegmentedControl
                 options={EXPRESSIVE_MODES}
                 value={m3.expressiveTheme.mode}
@@ -214,14 +205,12 @@ export default function InterfaceSettings() {
               stopLabels={CONTRAST_LABELS}
               exactPosition
             />
-            <View style={s.block}>
               <ChipGroup
                 label="Contrast"
                 options={CONTRAST_LEVELS}
                 value={m3.expressiveTheme.contrast}
                 onChange={(contrast) => m3.setExpressiveTheme({ contrast })}
               />
-            </View>
             <ListRow
               title="Pure black"
               subtitle="Uses true black for the darkest surfaces in dark mode."
@@ -237,7 +226,7 @@ export default function InterfaceSettings() {
         ) : null}
         {m3.themeSystem === 'classic' ? (<>
         <View style={s.block}>
-          <Text style={s.label}>Mode</Text>
+          <SettingHead title="Mode" plain={s.label} />
           <SegmentedControl<AppearanceMode>
             options={MODES}
             value={a.mode}
@@ -247,7 +236,7 @@ export default function InterfaceSettings() {
           <Caption>System follows your phone's dark or light setting.</Caption>
         </View>
         <View style={s.block}>
-          <Text style={s.label}>Accent</Text>
+          <SettingHead title="Accent" plain={s.label} />
           <View style={s.swatches} accessibilityRole="radiogroup" accessibilityLabel="Accent">
             {ACCENTS.map(({ name, label }) => {
               const selected = a.accent === name;
@@ -273,7 +262,7 @@ export default function InterfaceSettings() {
           </View>
         </View>
         <View style={s.block} accessibilityRole="radiogroup" accessibilityLabel={fontStyleCopy.label}>
-          <Text style={s.label}>{fontStyleCopy.label}</Text>
+          <SettingHead title={fontStyleCopy.label} plain={s.label} />
           {fontStyleCopy.options.map((o) => {
             const fonts = fontFamilies[o.value];
             return (
@@ -359,11 +348,14 @@ export default function InterfaceSettings() {
         </Sect>
         {expressiveTheme ? (
           <Sect title="Wave tiles">
-            <Caption>Swipe the top of Waves left and right to move between these tiles. Move them up or down to set the order.</Caption>
+            <View style={s.block}>
+              <SettingHead title="Top tiles" icon="forward" />
+              <Caption>Swipe the top of Waves left and right to move between these tiles. Move them up or down to set the order.</Caption>
+            </View>
             {heroTiles.order.map((id, i) => (
               <ListRow
                 key={id}
-                icon="grid"
+                icon={TILE_ICON[id]}
                 title={TILE_LABEL[id]}
                 subtitle={TILE_SUB[id]}
                 accessory={
@@ -466,7 +458,7 @@ export default function InterfaceSettings() {
           }
         />
         <View style={s.block}>
-          <Text style={s.label}>Speed units</Text>
+          <SettingHead title="Speed units" plain={s.label} />
           <SegmentedControl<SpeedUnit> options={SPEED_UNIT_OPTIONS} value={speedUnit} onChange={setUnit} accessibilityLabel="Speed units" />
           <Caption>Bytes count in megabytes, bits in megabits, and binary in mebibytes. Every speed in the app follows this.</Caption>
         </View>
@@ -493,7 +485,7 @@ export default function InterfaceSettings() {
       />
       <Card>
         <View style={s.block}>
-          <Text style={s.label}>{tabsCopy.label}</Text>
+          <SettingHead title={tabsCopy.label} plain={s.label} />
         </View>
         <TabsSection />
       </Card>

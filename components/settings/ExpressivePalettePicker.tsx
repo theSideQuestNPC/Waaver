@@ -2,10 +2,10 @@ import { getSystemAccents } from '../../utils/systemAccents';
 import { DISPLAY_FONT } from '../../constants/fontStyles';
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '../../context/ThemeContext';
+import { useBaseTheme } from '../../context/ThemeContext';
 import { useThemeM3 } from '../../context/ThemeM3Provider';
 import { ThemeColors, spacing, touch, type } from '../../constants/theme';
-import { SEED_SWATCHES, isHexColor, presetSeeds, type ExpressivePreset } from '../../constants/themeM3';
+import { SEED_SWATCHES, isHexColor, presetSeeds, type ExpressivePreset, PALETTE_PRESETS } from '../../constants/themeM3';
 import { PressableScale } from '../ui/PressableScale';
 import { Button, Sheet, TextField } from '../ui';
 import { SoftShape } from '../expressive/SoftShape';
@@ -13,8 +13,10 @@ import { WavyProgress } from '../expressive/WavyProgress';
 import { PixelIcon } from '../PixelIcon';
 import { WaaverIcon } from '../WaaverIcon';
 import { ColorWheel } from './ColorWheel';
+import { SettingBadge, SettingHead } from './SettingBadge';
 import { deleteColorPreset, saveColorPreset, useColorPresets } from '../../utils/prefs/colorPresets';
 import { haptic } from '../../constants/haptics';
+import { TILE_INNER_RADIUS } from './SettingsParts';
 
 type Slot = 'primary' | 'secondary' | 'tertiary';
 const SLOTS: readonly { id: Slot; label: string }[] = [
@@ -28,21 +30,11 @@ const SLOT_CORNERS = {
   secondary: { borderTopLeftRadius: 12 }, // design-exception: one square corner
   tertiary: { borderBottomRightRadius: 12 }, // design-exception: one square corner
 } as const;
-const PRESETS: readonly { id: Exclude<ExpressivePreset, 'custom'>; label: string }[] = [
-  { id: 'violet', label: 'Violet' },
-  { id: 'mono', label: 'Mono' },
-  { id: 'ocean', label: 'Ocean' },
-  { id: 'lime', label: 'Lime' },
-  { id: 'sunset', label: 'Sunset' },
-  { id: 'rose', label: 'Rose' },
-  { id: 'mint', label: 'Mint' },
-  { id: 'amber', label: 'Amber' },
-  { id: 'berry', label: 'Berry' },
-];
+const PRESETS = PALETTE_PRESETS;
 
 /** Live preview, three source colours, a swatch row and the presets: the sheet's Appearance screen. */
 export function ExpressivePalettePicker() {
-  const { colors, roles } = useTheme();
+  const { colors, roles } = useBaseTheme();
   const m3 = useThemeM3();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const [slot, setSlot] = useState<Slot>('primary');
@@ -62,8 +54,9 @@ export function ExpressivePalettePicker() {
   const setSeed = (color: string) => m3.setExpressiveTheme({ preset: 'custom', seeds: { ...seeds, [slot]: color } });
 
   return (
-    <View style={styles.wrap}>
-      <Text style={styles.sectionTitle}>Live preview</Text>
+    <>
+    <View style={styles.tile}>
+      <SettingHead title="Live preview" icon="interface" plain={styles.sectionTitle} />
       <View style={styles.preview} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <SoftShape kind="burst" size={44} fill={roles.pill}><WaaverIcon name="download" size={22} color={roles.pillOn} /></SoftShape>
         <View style={styles.previewBody}>
@@ -72,8 +65,10 @@ export function ExpressivePalettePicker() {
         </View>
         <Text style={styles.previewPct}>68<Text style={styles.previewSign}>%</Text></Text>
       </View>
+    </View>
 
-      <Text style={styles.sectionTitle}>Your three colors</Text>
+    <View style={styles.tile}>
+      <SettingHead title="Your three colors" icon="sun" plain={styles.sectionTitle} />
       <Text style={styles.sectionHint}>Pick a slot, then a colour. Everything else in the app is built from these three.</Text>
       <View style={styles.slots} accessibilityRole="radiogroup" accessibilityLabel="Source colour">
         {SLOTS.map((s) => {
@@ -117,8 +112,10 @@ export function ExpressivePalettePicker() {
           <View style={[styles.swatch, styles.custom]}><WaaverIcon name="plus" size={20} color={colors.textMuted} /></View>
         </PressableScale>
       </View>
+    </View>
 
-      <Text style={styles.sectionTitle}>Presets</Text>
+    <View style={styles.tile}>
+      <SettingHead title="Presets" icon="grid" plain={styles.sectionTitle} />
       <View style={styles.presets} accessibilityRole="radiogroup" accessibilityLabel="Preset">
         {PRESETS.map((p) => {
           const on = m3.expressiveTheme.preset === p.id;
@@ -143,8 +140,10 @@ export function ExpressivePalettePicker() {
           );
         })}
       </View>
+    </View>
 
-      <Text style={styles.sectionTitle}>Your presets</Text>
+    <View style={styles.tile}>
+      <SettingHead title="Your presets" icon="bookmark" plain={styles.sectionTitle} />
       <View style={styles.savedGrid}>
         {saved.map((p) => {
           const on = seeds.primary.toUpperCase() === p.primary && seeds.secondary.toUpperCase() === p.secondary && seeds.tertiary.toUpperCase() === p.tertiary;
@@ -188,7 +187,9 @@ export function ExpressivePalettePicker() {
           </PressableScale>
         </View>
       </View>
+    </View>
 
+    <View style={styles.tile}>
       <PressableScale
         onPress={() => {
           if (wallpaper) m3.setExpressiveTheme({ preset: 'custom', seeds: { ...wallpaper } });
@@ -199,6 +200,7 @@ export function ExpressivePalettePicker() {
         accessibilityState={{ disabled: !wallpaper }}
         style={[styles.wallpaper, !wallpaper && styles.wallpaperOff]}
       >
+        <SettingBadge title="Wallpaper colours" icon="file-image" />
         <View style={styles.mark}>
           <View style={[styles.dot, { backgroundColor: wallpaper?.primary ?? roles.s2 }]} />
           <View style={[styles.pill, { backgroundColor: wallpaper?.secondary ?? roles.s2 }]} />
@@ -235,13 +237,17 @@ export function ExpressivePalettePicker() {
         </View>
       </Sheet>
     </View>
+    </>
   );
 }
 
+// Each topic here is its own tile in the settings group around it.
+ExpressivePalettePicker.ownTiles = true;
+
 const makeStyles = (c: ThemeColors) =>
   StyleSheet.create({
-    wrap: { gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
-    sectionTitle: { ...type.heading, fontSize: 20, lineHeight: 26, color: c.text, marginTop: spacing.lg }, // design-exception: section title 20
+    tile: { gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.lg, backgroundColor: c.surface, borderRadius: TILE_INNER_RADIUS },
+    sectionTitle: { ...type.heading, fontSize: 20, lineHeight: 26, color: c.text }, // design-exception: section title 20
     sectionHint: { ...type.body, fontSize: type.size.base, color: c.textMuted, marginTop: -spacing.sm },
     preview: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: 32, borderBottomLeftRadius: 12, padding: spacing.lg, backgroundColor: c.accentText }, // design-exception: sheet preview card 32 / 12
     previewBody: { flex: 1, gap: 6 }, // design-exception: tight stack in the preview
@@ -261,19 +267,19 @@ const makeStyles = (c: ThemeColors) =>
     custom: { borderWidth: 2, borderStyle: 'dashed', borderColor: c.textMuted },
     presets: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
     presetOuter: { flexBasis: '30%', flexGrow: 1 }, // design-exception: three presets to a row
-    wallpaper: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: 32, borderTopRightRadius: 12, padding: spacing.lg, backgroundColor: c.surface }, // design-exception: sheet tile 32 / 12
+    wallpaper: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: 32, borderTopRightRadius: 12, padding: spacing.lg, backgroundColor: c.surfaceRaised }, // design-exception: sheet tile 32 / 12
     wallpaperOff: { opacity: 0.6 },
     wallpaperText: { flex: 1, gap: 2 }, // design-exception: tight text stack
     wallpaperLabel: { ...type.heading, fontSize: type.size.md, lineHeight: 22, color: c.text }, // design-exception: bolder label
     wallpaperHint: { ...type.body, fontSize: type.size.sm, lineHeight: 18, color: c.textMuted }, // design-exception: compact hint
-    preset: { borderRadius: 32, paddingVertical: spacing.lg, alignItems: 'center', gap: spacing.md, backgroundColor: c.surface }, // design-exception: sheet preset tile 32
+    preset: { borderRadius: 32, paddingVertical: spacing.lg, alignItems: 'center', gap: spacing.md, backgroundColor: c.surfaceRaised }, // design-exception: sheet preset tile 32
     mark: { flexDirection: 'row', gap: 3 }, // design-exception: sheet three-colour mark
     dot: { width: 22, height: 22, borderRadius: 11 },
     pill: { width: 12, height: 22, borderRadius: 7 },
     leaf: { width: 16, height: 22, borderTopLeftRadius: 5, borderBottomRightRadius: 5, borderTopRightRadius: 10, borderBottomLeftRadius: 10 },
     savedGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
     savedOuter: { width: '31%', flexGrow: 1 }, // design-exception: three to a row
-    saved: { borderRadius: 28, paddingVertical: spacing.lg, paddingHorizontal: spacing.sm, alignItems: 'center', gap: spacing.sm, backgroundColor: c.surface }, // design-exception: saved preset tile 28
+    saved: { borderRadius: 28, paddingVertical: spacing.lg, paddingHorizontal: spacing.sm, alignItems: 'center', gap: spacing.sm, backgroundColor: c.surfaceRaised }, // design-exception: saved preset tile 28
     savedAdd: { backgroundColor: c.bg },
     savedDelete: { position: 'absolute', top: 2, right: 2 }, // design-exception: delete sits on the tile corner
     savedDeleteInner: { width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center' },

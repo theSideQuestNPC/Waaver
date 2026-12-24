@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { TelemetryDensity } from 'maglev-engine';
-import { useTheme } from '../../context/ThemeContext';
+import { useTheme, OwnColors } from '../../context/ThemeContext';
 import { ThemeColors, spacing, type, radius } from '../../constants/theme';
 import { PixelIcon, type PixelIconName } from '../PixelIcon';
 import { PressableScale, SegmentedControl, Sheet } from '../ui';
@@ -66,7 +66,7 @@ export function DensitySheet({ visible, onClose, value, onChange }: DensitySheet
                 containerStyle={s.cardOuter}
                 testID={`density-card-${o.value}`}
               >
-                <DensityPreview kind={kind} density={o.value} />
+                <OwnColors><DensityPreview kind={kind} density={o.value} /></OwnColors>
                 <View style={s.titleRow}>
                   <PixelIcon name={o.icon} size={16} color={selected ? colors.accentText : colors.textMuted} />
                   <Text style={s.name} numberOfLines={1}>
