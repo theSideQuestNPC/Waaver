@@ -79,7 +79,7 @@ import { MoveSheet } from '../../components/detail/MoveSheet';
 import { useTorrentDetail } from '../../components/detail/useTorrentDetail';
 import { buildMagnet, clockTime, isStreamable, limitText, moveFailure } from '../../components/detail/torrentLabels';
 import { actionsFor, type ErrorAction } from '../../components/detail/errorActions';
-import { addTorrentFilterCopy, banners, empty, folderViewCopy, existingFilesCopy, notices, playCopy, sortByTypeCopy, trackerListCopy } from '../../constants/copy';
+import { rowActionCopy, addTorrentFilterCopy, banners, empty, folderViewCopy, existingFilesCopy, notices, playCopy, sortByTypeCopy, trackerListCopy } from '../../constants/copy';
 import { FolderRow, folderDoneLine, folderSpoken } from '../../components/files/FolderRow';
 import { UpRow } from '../../components/files/UpRow';
 import { FilesBar } from '../../components/files/FilesBar';
@@ -1175,25 +1175,49 @@ export default function TorrentDetailScreen() {
     }
   };
 
+  const subtitlesNode = subtitleRow.show ? (
+    <SubtitlesRow
+      inCard={expressive}
+      requestKey={`t:${id.toLowerCase()}`}
+      stateKey={`t:${id}`}
+      started={subtitleRow.started}
+      canOpenSheet={subtitleRow.canOpenSheet}
+      onOpenSheet={(start) => {
+        if (!subtitleRow.file) return;
+        setSubtitleStart(start);
+        setSubtitleTarget(torrentTarget(id, snap.outputFolder, subtitleRow.file, downloadedFiles));
+      }}
+      onSeeAll={() => setSubtitlesAll(true)}
+      onAskPack={() => {
+        // A pack page row with no request asks for the whole pack.
+        const videos = pickMainFile(files).videos.length;
+        askSubtitles([buildAsk({ infoHash: id, name: snap.name, sizeBytes: snap.totalBytes, videoCount: videos })], { auto: false });
+      }}
+    />
+  ) : null;
+
   const facts = (
     <InfoRows>
+      {expressive ? subtitlesNode : null}
       {snap.outputFolder ? (
         <InfoRow
           label="Saved to"
+          icon="folder"
+          action={rowActionCopy.open}
           value={friendlyPath(snap.outputFolder)}
           onPress={() => void openSavedFolder()}
           accessibilityLabel={`Saved to ${friendlyPath(snap.outputFolder)}. Opens the folder.`}
         />
       ) : null}
       <TimeRows addedAt={snap.addedAt} finishedAt={snap.finishedAt} />
-      {expressive ? <M3Divider style={styles.factDivider} /> : null}
       <InfoRow
         label="Speed"
+        icon="download"
         valueNode={
           <Text style={styles.speedValue} numberOfLines={1}>
-            <Text style={{ color: colors.download }}>{`↓ ${formatSpeed(snap.downBps)}`}</Text>
+            <Text style={expressive ? undefined : { color: colors.download }}>{`↓ ${formatSpeed(snap.downBps)}`}</Text>
             {' · '}
-            <Text style={{ color: colors.upload }}>{`↑ ${formatSpeed(snap.upBps)}`}</Text>
+            <Text style={expressive ? undefined : { color: colors.upload }}>{`↑ ${formatSpeed(snap.upBps)}`}</Text>
           </Text>
         }
         expanded={speedOpen}
@@ -1342,25 +1366,7 @@ export default function TorrentDetailScreen() {
       {/* Only while connecting or waiting, in Compact and Detailed; gone once data flows. */}
       {whyModel ? <WhyStuck model={whyModel} onAskTrackers={() => void handleReannounce()} retryInSecs={retryInSecs} /> : null}
 
-      {subtitleRow.show ? (
-        <SubtitlesRow
-          requestKey={`t:${id.toLowerCase()}`}
-          stateKey={`t:${id}`}
-          started={subtitleRow.started}
-          canOpenSheet={subtitleRow.canOpenSheet}
-          onOpenSheet={(start) => {
-            if (!subtitleRow.file) return;
-            setSubtitleStart(start);
-            setSubtitleTarget(torrentTarget(id, snap.outputFolder, subtitleRow.file, downloadedFiles));
-          }}
-          onSeeAll={() => setSubtitlesAll(true)}
-          onAskPack={() => {
-            // A pack page row with no request asks for the whole pack.
-            const videos = pickMainFile(files).videos.length;
-            askSubtitles([buildAsk({ infoHash: id, name: snap.name, sizeBytes: snap.totalBytes, videoCount: videos })], { auto: false });
-          }}
-        />
-      ) : null}
+      {!expressive ? subtitlesNode : null}
 
       {!compact && expressive ? stats : null}
 
@@ -1860,7 +1866,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean) => {
     bleed: { marginHorizontal: -spacing.xl, marginBottom: spacing.lg },
     heroHead: { height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: -8 }, // design-exception: hero header 56 high
     heroActions: { flexDirection: 'row', alignItems: 'center' },
-    nameRow: { paddingTop: expressive ? spacing.md : spacing.xs, marginBottom: expressive ? spacing.xxl : spacing.md },
+    nameRow: { paddingTop: expressive ? 0 : spacing.xs, marginBottom: expressive ? spacing.lg : spacing.md },
     factCard: { width: '100%' },
     factDivider: { marginVertical: spacing.xs },
     statsSurface: { borderRadius: M3Radius.extraLarge, padding: spacing.md },
@@ -1871,6 +1877,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean) => {
       ...(m3Type ? {} : { fontSize: type.size.sm }),
       color: c.textMuted,
       textAlign: 'right',
+      ...(expressive ? { textAlign: 'left' as const, color: c.text, fontFamily: type.bodyStrong.fontFamily } : null),
     },
     speedChart: { marginBottom: spacing.xs },
     hidden: { display: 'none' },

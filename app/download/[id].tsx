@@ -14,7 +14,7 @@ import { formatBytes, formatSpeed } from '../../constants/format';
 import { SpeedChart } from '../../components/SpeedChart';
 import { InfoRow, InfoRows } from '../../components/detail/InfoRow';
 import { haptic } from '../../constants/haptics';
-import { empty, notices, sortByTypeCopy } from '../../constants/copy';
+import { rowActionCopy, empty, notices, sortByTypeCopy } from '../../constants/copy';
 import { friendlySavePath, rootFolderLeaf } from '../../utils/sortDestination';
 import {
   CANT_RESUME_HINT,
@@ -491,9 +491,12 @@ export default function DownloadScreen() {
   );
   const headerActions = renderHeaderActions();
   // Expressive: the main action and More live in the floating toolbar; the hero header keeps only Back.
+  // Expressive: the floating toolbar is the one place for these, so the page does not draw them a second time.
+  const folderInToolbar = expressive && !fileThere && !noFile;
   const toolbarActions: ToolbarAction[] = expressive
     ? [
         ...(headerAction ? [{ key: 'main', icon: headerAction.icon as ToolbarAction['icon'], label: headerAction.label, primary: true, onPress: () => actions.run(d, headerAction), testID: 'download-header-action' }] : []),
+        ...(folderInToolbar ? [{ key: 'folder', icon: 'folder' as const, label: 'Open folder', onPress: () => actions.openFolder(d.id) }] : []),
         { key: 'more', icon: 'more' as const, label: 'More options', anchorRef: moreRef, onPress: () => setMoreOpen(true), testID: 'download-more' },
       ]
     : [];
@@ -533,18 +536,41 @@ export default function DownloadScreen() {
       </View>
     </>
   );
+  const subtitlesNode = subtitleRow.show ? (
+    <SubtitlesRow
+      inCard={expressive}
+      requestKey={`d:${d.id}`}
+      started={subtitleRow.started}
+      canOpenSheet={subtitleRow.canOpenSheet}
+      onOpenSheet={(start) => {
+        const t = actions.findSubtitles(d);
+        if (!t) return;
+        setSubtitleStart(start);
+        setSubtitleTarget(t);
+      }}
+      onSeeAll={() => undefined}
+    />
+  ) : null;
+
   const facts = (
     <InfoRows>
+      {expressive ? subtitlesNode : null}
       {problem ? (
-        <InfoRow label={RELINK.rowTitle} value={rowHost} testID="download-link" />
+        <InfoRow label={RELINK.rowTitle} value={rowHost} icon="link" testID="download-link" />
       ) : (
         <InfoRow
           label={RELINK.rowTitle}
+          icon="link"
+          action={canChange ? RELINK.change : RELINK.copy}
+          // Expressive shows the word as a pill; Classic keeps it after the host.
+          value={expressive ? rowHost : undefined}
           valueNode={
-            <Text style={styles.linkValue} numberOfLines={2}>
-              {rowHost}
-              <Text style={{ color: colors.accentText }}>{`  ${canChange ? RELINK.change : RELINK.copy}`}</Text>
-            </Text>
+            expressive ? undefined : (
+              <Text style={styles.linkValue} numberOfLines={2}>
+                {rowHost}
+                <Text style={{ color: colors.accentText }}>{`  ${canChange ? RELINK.change : RELINK.copy}`}</Text>
+              </Text>
+            )
           }
           disabled={canChange && heldReason != null}
           onPress={canChange ? () => void startChangeLink() : () => void copyLink()}
@@ -559,10 +585,11 @@ export default function DownloadScreen() {
         />
       )}
       {canChange && heldReason ? <Text style={styles.heldReason}>{heldReason}</Text> : null}
-      {expressive ? <M3Divider style={styles.factDivider} /> : null}
       {d.folder ? (
         <InfoRow
           label="Saved to"
+          icon="folder"
+          action={rowActionCopy.open}
           value={friendlyPath(d.folder)}
           onPress={() => actions.openFolder(d.id)}
           accessibilityLabel={`Saved to ${friendlyPath(d.folder)}. Opens the folder.`}
@@ -571,12 +598,12 @@ export default function DownloadScreen() {
       <TimeRows addedAt={d.addedAt} finishedAt={d.finishedAt} />
       {d.state === 'downloading' ? (
         <>
-          {expressive ? <M3Divider style={styles.factDivider} /> : null}
-          <InfoRow
+              <InfoRow
             label="Speed"
+            icon="download"
             valueNode={
               <Text style={styles.speedValue} numberOfLines={1}>
-                <Text style={{ color: colors.download }}>{`↓ ${formatSpeed(d.downBps)}`}</Text>
+                <Text style={expressive ? undefined : { color: colors.download }}>{`↓ ${formatSpeed(d.downBps)}`}</Text>
               </Text>
             }
             expanded={speedOpen}
@@ -595,9 +622,10 @@ export default function DownloadScreen() {
       {/* In Compact the Speed limit row moves into the ⋮ menu. Detailed keeps the row. */}
       {!compact ? (
         <>
-          {expressive ? <M3Divider style={styles.factDivider} /> : null}
-          <InfoRow
+              <InfoRow
             label="Speed limit"
+            icon="speed-limit"
+            action={rowActionCopy.set}
             value={limitText}
             onPress={() => setLimitOpen(true)}
             accessibilityLabel={`Speed limit, ${limitText}. Opens the speed limit options.`}
@@ -651,26 +679,16 @@ export default function DownloadScreen() {
 
       {!expressive ? progressCard : null}
 
-      {isVideoName(d.name) ? <CompatNote facts={{ name: d.name, container: extOf(d.name) }} compact={false} /> : null}
+      {isVideoName(d.name) ? (
+        <View style={expressive ? styles.block : null}>
+          <CompatNote facts={{ name: d.name, container: extOf(d.name) }} compact={false} />
+        </View>
+      ) : null}
 
       {/* Only while connecting or waiting; includes cannot-resume guidance when needed. */}
       {whyModel ? <WhyStuck model={whyModel} /> : null}
 
-      {/* The Subtitles row, right under the why block. */}
-      {subtitleRow.show ? (
-        <SubtitlesRow
-          requestKey={`d:${d.id}`}
-          started={subtitleRow.started}
-          canOpenSheet={subtitleRow.canOpenSheet}
-          onOpenSheet={(start) => {
-            const t = actions.findSubtitles(d);
-            if (!t) return;
-            setSubtitleStart(start);
-            setSubtitleTarget(t);
-          }}
-          onSeeAll={() => undefined}
-        />
-      ) : null}
+      {!expressive ? subtitlesNode : null}
       {d.state === 'downloading' && !d.resumable && !whyModel?.note ? <Text style={[styles.hint, styles.hintTight]}>{CANT_RESUME_HINT}</Text> : null}
 
       {d.sortFallback && d.sortedInto ? (
@@ -702,8 +720,9 @@ export default function DownloadScreen() {
       ) : null}
 
       {/* Main buttons: downloadActions in the sheet's order, first primary; a finished file reads like the torrent's DoneActions. */}
+      {!expressive || fileThere || !(noFile || folderInToolbar) || mainActions.some((a) => a !== headerAction) ? (
       <View style={[styles.block, styles.stack]}>
-        {mainActions.map((a, i) => (
+        {(expressive ? mainActions.filter((a) => a !== headerAction) : mainActions).map((a, i) => (
           <Button
             key={a.kind}
             label={a.label}
@@ -720,10 +739,11 @@ export default function DownloadScreen() {
             <Button label="Share" icon="share" variant="secondary" fullWidth onPress={() => actions.share(d.id)} />
             <Button label="Open folder" icon="folder" variant="secondary" fullWidth onPress={() => actions.openFolder(d.id)} />
           </ButtonPair>
-        ) : noFile ? null : (
+        ) : noFile || folderInToolbar ? null : (
           <Button label="Open folder" icon="folder" variant="secondary" fullWidth onPress={() => actions.openFolder(d.id)} />
         )}
       </View>
+      ) : null}
 
       {/* Stats. Compact leaves the boxes and the Timing row out; Detailed shows them. */}
       {!compact ? (
@@ -736,14 +756,14 @@ export default function DownloadScreen() {
             <DownloadStats download={d} />
           )}
         </View>
-      ) : (
+      ) : d.boostOff ? (
         <View style={styles.block}>
           <OneConnectionNote boostOff={d.boostOff} />
         </View>
-      )}
+      ) : null}
 
       {/* Facts: plain rows on the page, spaced and with no divider. Speed folds open the chart like the torrent page's. */}
-      <View style={styles.block}>{expressive ? <M3Card variant="outlined" style={styles.factCard}>{facts}</M3Card> : facts}</View>
+      <View style={styles.block}>{expressive ? <M3Card variant="tonal" style={styles.factCard}>{facts}</M3Card> : facts}</View>
 
       {/* A file already in the folder: the answer comes before anything is fetched. */}
       {d.existing ? <ExistingDownloadSheet download={d} /> : null}
@@ -855,7 +875,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean) => {
     bleed: { marginHorizontal: -spacing.xl, marginBottom: spacing.lg },
     heroHead: { height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: -8 }, // design-exception: hero header 56 tall, as on the torrent page
     heroActions: { flexDirection: 'row', alignItems: 'center' },
-    nameRow: { paddingTop: expressive ? spacing.md : spacing.xs, marginBottom: expressive ? spacing.xxl : spacing.md },
+    nameRow: { paddingTop: expressive ? 0 : spacing.xs, marginBottom: expressive ? spacing.lg : spacing.md },
     factCard: { width: '100%' },
     factDivider: { marginVertical: spacing.xs },
     problemCard: { gap: spacing.md },
@@ -905,6 +925,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean) => {
       ...(m3Type ? {} : { fontSize: type.size.sm }),
       color: c.textMuted,
       textAlign: 'right',
+      ...(expressive ? { textAlign: 'left' as const, color: c.text, fontFamily: type.bodyStrong.fontFamily } : null),
     },
     speedChart: { marginBottom: spacing.xs },
     hidden: { display: 'none' },
