@@ -144,12 +144,14 @@ export default function AutoDownloadSettings() {
         />
       </Card>
 
-      <ChipGroup
-        label="Check every"
-        options={INTERVALS.map((m) => ({ value: m, label: `${m} min` }))}
-        value={auto.intervalMins}
-        onChange={(intervalMins) => updateFeedAutomation({ intervalMins })}
-      />
+      <Card>
+        <ChipGroup
+          label="Check every"
+          options={INTERVALS.map((m) => ({ value: m, label: `${m} min` }))}
+          value={auto.intervalMins}
+          onChange={(intervalMins) => updateFeedAutomation({ intervalMins })}
+        />
+      </Card>
 
       <View style={styles.section}>
         <SectionHeader title="Rules" />

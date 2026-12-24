@@ -10,6 +10,7 @@ import { Button, IconButton, ListRow, RadioCard, StepSlider, Toggle } from '../.
 import { SearchEngineSheet } from '../../components/settings/SearchEngineSheet';
 import { useEngineActions } from '../../context/EngineContext';
 import { Caption, Card, Section, SettingsPage } from '../../components/settings/SettingsParts';
+import { SettingBadge } from '../../components/settings/SettingBadge';
 import { FocusAnchor, rowKey } from '../../components/settings/settingsFocus';
 import { TEXT_ZOOM_DEFAULT, TEXT_ZOOM_MAX, TEXT_ZOOM_MIN, TEXT_ZOOM_STEP, useBrowserPrefs } from '../../utils/prefs/browser';
 import { MAX_CUSTOM_ENGINES, SEARCH_ENGINES, SEARCH_TEMPLATES, customEngineId, hostOf, resolveEngine, type CustomEngine } from '../../utils/browserUrl';
@@ -138,8 +139,10 @@ export default function BrowserGeneralSettings() {
 
       <Section title={h.textSize}>
         <Card>
+          <View>
           <View style={s.sizeBlock}>
             <View style={s.sizeHead}>
+              <SettingBadge title={textSizeCopy.settingsLabel} icon="text-size" />
               <Text style={s.sizeLabel}>{textSizeCopy.settingsLabel}</Text>
               <Text style={s.sizeValue} accessibilityLiveRegion="polite">{textSizeCopy.value(prefs.browserTextZoom)}</Text>
               <Button
@@ -159,6 +162,7 @@ export default function BrowserGeneralSettings() {
           </View>
           <View style={s.preview}>
             <Text style={[s.previewText, { fontSize: Math.round((type.size.base * prefs.browserTextZoom) / 100) }]}>{browserSettingsCopy.textPreview}</Text>
+          </View>
           </View>
         </Card>
       </Section>
