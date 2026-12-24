@@ -29,7 +29,7 @@ import { useSettings } from "../context/SettingsContext";
 import { friendlySavePath, rootFolderLeaf } from "../utils/sortDestination";
 import { ThemeM3Context } from "../context/ThemeM3Provider";
 import { cardIconPalette } from "./transfers/cardPalette";
-import { ExpressiveCardFace, STACK_CARD_HEIGHT, cardRadius, stackCorners, type StackPosition } from './transfers/ExpressiveCardFace';
+import { ExpressiveCardFace, STACK_CARD_HEIGHT, DONE_CARD_HEIGHT, cardRadius, stackCorners, type StackPosition } from './transfers/ExpressiveCardFace';
 import { SoftShape } from './expressive/SoftShape';
 import { WavyProgress } from './expressive/WavyProgress';
 import { ExpressiveWaveProgress } from "./transfers/ExpressiveWaveProgress";
@@ -134,7 +134,9 @@ function TransferCardImpl({
   const rootName = rootFolderLeaf(settings.downloadFolder?.displayName ?? friendlySavePath(t.outputFolder ?? ''));
   const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
   const cardGlyph = torrentCardGlyph(t.name, t.mainFile ? [{ path: t.mainFile, length: 1 }] : null);
-  const tilePalette = expressive && m3?.themeSystem === 'expressive' ? cardIconPalette(cardGlyph, m3.colors, roles, tone) : null;
+  // A finished card always wears the preset's primary (tone 0).
+  const doneCard = expressive && t.state === "COMPLETED";
+  const tilePalette = expressive && m3?.themeSystem === 'expressive' ? cardIconPalette(cardGlyph, m3.colors, roles, doneCard ? 0 : tone) : null;
   const m = useMotion();
   // The time left only changes label when it moves more than 10% or crosses a step.
   // Keyed by id: FlashList recycles cards, and the hysteresis must not carry one torrent's label to another.
@@ -147,7 +149,7 @@ function TransferCardImpl({
   // already shows the row as paused, with Resume).
   const action = t.pendingAction === "resume" ? PAUSE_ACTION : torrentCardAction(t, blockCtx);
   // Expressive cards pause and resume by swipe, so they carry no button for it; Open, Retry and the fixes keep theirs.
-  const showActionChip = !!action && !(expressive && (action.icon === "pause" || action.icon === "play"));
+  const showActionChip = !!action && !doneCard && !(expressive && (action.icon === "pause" || action.icon === "play"));
   // Play sits left of the state button; the card has no file list, so it needs a media file name (cardCanPlay).
   const showPlay = !!onPlay && !selectionMode && cardCanPlay(t);
   const statusOpts = useStatusOpts(t.id, t.state === "DOWNLOADING" && !t.lastKnown ? t.downloadSpeedBytes : 0, {
@@ -236,7 +238,7 @@ function TransferCardImpl({
       style={[
         styles.card,
         expressive && tilePalette && { backgroundColor: tilePalette.background },
-        expressive ? { height: STACK_CARD_HEIGHT, ...stackCorners(stack, cardRadius(t.state === 'COMPLETED' ? 'done' : t.state === 'PAUSED' ? 'paused' : 'live')) } : { minHeight: heights.card },
+        expressive ? { height: doneCard ? DONE_CARD_HEIGHT : STACK_CARD_HEIGHT, ...stackCorners(stack, cardRadius(t.state === 'COMPLETED' ? 'done' : t.state === 'PAUSED' ? 'paused' : 'live')) } : { minHeight: heights.card },
         selected && (expressive ? { borderWidth: 2, borderColor: tilePalette?.foreground ?? colors.accent } : styles.cardSelected),
       ]}
     >
@@ -295,7 +297,9 @@ function TransferCardImpl({
             selectionMode={selectionMode}
             selected={selected}
             name={t.name}
-            meta={expressiveMeta}
+            meta={doneCard ? (t.totalSizeBytes > 0 ? formatBytes(t.totalSizeBytes) : "") : expressiveMeta}
+            done={doneCard}
+            waiting={t.state === "PAUSED"}
             pct={pct}
             indeterminate={indeterminate}
             active={action?.kind === 'pause'}

@@ -15,6 +15,8 @@ import { badgeShapeFor, type TransferCardPalette } from './cardPalette';
  * wave and status.
  */
 export const STACK_CARD_HEIGHT = 132;
+/** A finished card holds only a tick, a name and a size, so it sits lower. */
+export const DONE_CARD_HEIGHT = 84;
 
 export type StackPosition = 'first' | 'middle' | 'last' | 'only';
 
@@ -51,15 +53,32 @@ export interface ExpressiveCardFaceProps {
   speed?: number;
   /** A torrent wears its own badge shape; anything else takes the shape of its file type. */
   torrent?: boolean;
+  /** Finished: tick, name and size only. No percent, bar or status line. */
+  done?: boolean;
+  /** Paused or queued: the badge rests as a circle. Only a running transfer wears a star-like shape. */
+  waiting?: boolean;
 }
 
 /** What a stacked transfer card shows: badge, name, percent, the wave and the status line. */
-export function ExpressiveCardFace({ palette, glyph, siteUrl, showFileIcon, selectionMode, selected, name, meta, pct, indeterminate, active, status, actionSlot = true, speed, torrent }: ExpressiveCardFaceProps) {
+export function ExpressiveCardFace({ palette, glyph, siteUrl, showFileIcon, selectionMode, selected, name, meta, pct, indeterminate, active, status, actionSlot = true, speed, torrent, done, waiting }: ExpressiveCardFaceProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const fg = palette?.foreground ?? colors.text;
   // 10 KB/s reads as calm, about 20 MB/s as flat out; the log scale keeps the middle of the range useful.
   const energy = active && speed && speed > 0 ? Math.max(0, Math.min(1, (Math.log10(speed + 1) - 4) / 3.3)) : undefined;
+  if (done) {
+    return (
+      <View style={styles.doneFace}>
+        <View style={[styles.tick, { backgroundColor: palette?.iconBackground ?? colors.accentText }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          <PixelIcon name={selectionMode ? (selected ? 'select' : 'checkbox-empty') : 'check'} size={24} color={palette?.iconForeground ?? colors.surface} />
+        </View>
+        <View style={styles.titles}>
+          <Text style={[styles.name, { color: fg }]} numberOfLines={1} ellipsizeMode="middle">{name}</Text>
+          {meta ? <Text style={[styles.meta, { color: fg }]} numberOfLines={1}>{meta}</Text> : null}
+        </View>
+      </View>
+    );
+  }
   return (
     <View style={styles.face}>
       <View style={styles.top}>
@@ -69,7 +88,7 @@ export function ExpressiveCardFace({ palette, glyph, siteUrl, showFileIcon, sele
           </View>
         ) : showFileIcon ? (
           <View style={styles.badge} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-            <SoftShape spin={active} kind={palette ? badgeShapeFor(glyph, torrent) : 'burst'} size={48} fill={palette?.iconBackground ?? colors.accentText}>
+            <SoftShape spin={active} kind={waiting ? 'circle' : palette ? badgeShapeFor(glyph, torrent) : 'burst'} size={48} fill={palette?.iconBackground ?? colors.accentText}>
               {siteMarkFor(siteUrl) ? (
                 <SiteMarkForUrl url={siteUrl} size={30} />
               ) : (
@@ -107,6 +126,8 @@ const makeStyles = (c: ThemeColors) =>
   StyleSheet.create({
     face: { flex: 1, paddingTop: 14, paddingLeft: 20 }, // design-exception: card padding 12 / 18
     top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingRight: 18, height: 48 },
+    doneFace: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18 }, // design-exception: finished card row
+    tick: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' }, // design-exception: soft square tick badge
     badge: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
     titles: { flex: 1, minWidth: 0 },
     name: { ...type.heading, fontSize: 17, lineHeight: 22 }, // design-exception: card title 17

@@ -26,7 +26,7 @@ import { useSettings } from '../../context/SettingsContext';
 import { friendlySavePath, rootFolderLeaf } from '../../utils/sortDestination';
 import { ThemeM3Context } from '../../context/ThemeM3Provider';
 import { cardIconPalette } from './cardPalette';
-import { ExpressiveCardFace, STACK_CARD_HEIGHT, cardRadius, stackCorners, type StackPosition } from './ExpressiveCardFace';
+import { ExpressiveCardFace, STACK_CARD_HEIGHT, DONE_CARD_HEIGHT, cardRadius, stackCorners, type StackPosition } from './ExpressiveCardFace';
 import { SoftShape } from '../expressive/SoftShape';
 import { WavyProgress } from '../expressive/WavyProgress';
 
@@ -90,7 +90,9 @@ function DownloadCardImpl({ download: d, onPress, onAction: onActionProp, select
   };
   const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
   const cardGlyph = downloadCardGlyph(d.name, !!d.stream);
-  const tilePalette = expressive && m3?.themeSystem === 'expressive' ? cardIconPalette(cardGlyph, m3.colors, roles, tone) : null;
+  // A finished card always wears the preset's primary (tone 0).
+  const doneCard = expressive && d.state === 'finished' && !d.copyPending && !d.copyFailed && !d.fileMissing;
+  const tilePalette = expressive && m3?.themeSystem === 'expressive' ? cardIconPalette(cardGlyph, m3.colors, roles, doneCard ? 0 : tone) : null;
   const heights = useMemo(() => cardMinHeights(nameLines), [nameLines]);
   const etaRef = useRef<string | null>(null);
   const etaLabel = formatEta(d.state === 'downloading' ? d.eta : -1, etaRef.current);
@@ -98,7 +100,7 @@ function DownloadCardImpl({ download: d, onPress, onAction: onActionProp, select
   const blockCtx = useBlockContext();
   const action = downloadAction(d, blockCtx);
   // Expressive cards pause and resume by swipe, so they carry no button for it; Open, Retry and the fixes keep theirs.
-  const showActionChip = !!action && !(expressive && (action.icon === 'pause' || action.icon === 'play'));
+  const showActionChip = !!action && !doneCard && !(expressive && (action.icon === 'pause' || action.icon === 'play'));
   const statusOpts = useStatusOpts(d.id, d.state === 'downloading' ? d.downBps : 0, { hasRail: selectionMode || showFileIcon, hasPlay: false, hasAction: !!action && !selectionMode }, d.state === 'downloading');
   // Boosting right now: bytes are arriving and part of the file runs over mobile data.
   const boosting = d.state === 'downloading' && d.downBps > 0 && (d.segmentsMobile ?? 0) > 0;
@@ -128,7 +130,7 @@ function DownloadCardImpl({ download: d, onPress, onAction: onActionProp, select
       style={[
         styles.card,
         expressive && tilePalette && { backgroundColor: tilePalette.background },
-        expressive ? { height: STACK_CARD_HEIGHT, ...stackCorners(stack, cardRadius(d.state === 'finished' ? 'done' : d.state === 'paused' ? 'paused' : 'live')) } : { minHeight: heights.card },
+        expressive ? { height: doneCard ? DONE_CARD_HEIGHT : STACK_CARD_HEIGHT, ...stackCorners(stack, cardRadius(d.state === 'finished' ? 'done' : d.state === 'paused' ? 'paused' : 'live')) } : { minHeight: heights.card },
         selected && (expressive ? { borderWidth: 2, borderColor: tilePalette?.foreground ?? colors.accent } : styles.cardSelected),
       ]}
     >
@@ -163,7 +165,9 @@ function DownloadCardImpl({ download: d, onPress, onAction: onActionProp, select
             selectionMode={selectionMode}
             selected={selected}
             name={d.name}
-            meta={expressiveMeta}
+            meta={doneCard ? (typeof d.size === 'number' && d.size > 0 ? formatBytes(d.size) : '') : expressiveMeta}
+            done={doneCard}
+            waiting={d.state === 'paused' || d.state === 'queued'}
             pct={pct}
             indeterminate={indeterminate}
             active={action?.kind === 'pause'}
