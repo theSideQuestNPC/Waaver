@@ -76,6 +76,13 @@ function Dock(props: BarProps) {
   const metrics = useResponsive();
   const compact = useDockCompact() && motionPrefs.dockShrink;
   const [width, setWidth] = useState(0);
+  const [kicks, setKicks] = useState<Record<string, number>>({});
+  const tap = (name: string) => {
+    setKicks((k) => ({ ...k, [name]: (k[name] ?? 0) + 1 }));
+    // Settings takes the dock off screen, so it waits a beat for the cog to be seen turning.
+    if (name === 'settings' && !reduce) setTimeout(() => press(props, name), 220); // design-exception: the cog's turn
+    else press(props, name);
+  };
   const activeName = props.state.routes[props.state.index]?.name;
   const activeIndex = items.findIndex((i) => i.name === activeName);
   const n = items.length;
@@ -124,13 +131,15 @@ function Dock(props: BarProps) {
               <PressableScale
                 containerStyle={styles.fill}
                 style={[styles.item, selected && styles.itemOn]}
-                onPress={() => press(props, item.name)}
+                onPress={() => tap(item.name)}
                 accessibilityRole="tab"
                 accessibilityLabel={badgeText ? `${item.title}, ${item.badge} new` : item.dot ? `${item.title}, new reply` : item.title}
                 accessibilityState={{ selected }}
               >
                 <View>
-                  <WaaverIcon name={item.icon} size={n <= 4 && !metrics.narrow ? 30 : 24} color={color} selected={selected} />
+                  <LiveIcon route={item.name} kick={kicks[item.name] ?? 0}>
+                    <WaaverIcon name={item.icon} size={n <= 4 && !metrics.narrow ? 30 : 24} color={color} selected={selected} />
+                  </LiveIcon>
                   {badgeText ? (
                     <View style={styles.badge}><Text style={styles.badgeText}>{badgeText}</Text></View>
                   ) : item.dot && !selected ? (
@@ -160,6 +169,32 @@ function Dock(props: BarProps) {
       </PressableScale>
     </Animated.View>
   );
+}
+
+/**
+ * Each dock icon has its own little move when tapped: Settings turns, Waves (the download arrow) hops,
+ * Search wiggles, the browser globe spins, anything else pops.
+ */
+function LiveIcon({ route, kick, children }: { route: string; kick: number; children: React.ReactNode }) {
+  const reduce = useReduceMotion();
+  const t = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!kick || reduce) return;
+    t.setValue(0);
+    Animated.spring(t, { toValue: 1, useNativeDriver: true, damping: 9, stiffness: 180, mass: 0.7 }).start();
+  }, [kick, reduce, t]);
+  const move = (inputRange: number[], outputRange: number[] | string[]) => t.interpolate({ inputRange, outputRange: outputRange as number[] });
+  const transform =
+    route === 'settings'
+      ? [{ rotate: move([0, 1], ['0deg', '180deg']) }]
+      : route === 'index'
+        ? [{ translateY: move([0, 0.35, 0.7, 1], [0, -9, 3, 0]) }]
+        : route === 'search'
+          ? [{ rotate: move([0, 0.25, 0.6, 1], ['0deg', '-24deg', '18deg', '0deg']) }]
+          : route === 'browse'
+            ? [{ rotate: move([0, 1], ['0deg', '360deg']) }]
+            : [{ scale: move([0, 0.4, 1], [1, 1.25, 1]) }];
+  return <Animated.View style={{ transform: transform as never }}>{children}</Animated.View>;
 }
 
 const DOCK_PAD = 6; // design-exception: dock inner padding
