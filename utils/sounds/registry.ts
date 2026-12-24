@@ -5,7 +5,7 @@
  * The seven packs are rendered from `assets/sounds/Waaver-sounds.html` by `scripts/render-sounds.js`. To add a pack: add its
  * synth settings there, render, list the files in `packFiles.ts`, and add the pack to SOUND_PACKS here.
  */
-export const SOUND_EVENTS = ['touch', 'start', 'finished', 'removed', 'error', 'pause', 'resume'] as const;
+export const SOUND_EVENTS = ['touch', 'toggle', 'start', 'finished', 'removed', 'error', 'pause', 'resume'] as const;
 export type SoundEvent = (typeof SOUND_EVENTS)[number];
 
 export const SOUND_PACKS = [
@@ -31,6 +31,7 @@ export function soundPackName(id: SoundPackId): string {
 /** The file name every pack uses for an event, shown to anyone adding a pack. */
 export const SOUND_FILE_HINT: Record<SoundEvent, string> = {
   touch: 'touch.wav',
+  toggle: 'toggle.wav',
   start: 'start.wav',
   finished: 'finished.wav',
   removed: 'removed.wav',

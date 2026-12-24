@@ -142,7 +142,15 @@ const FOR_VERB: Record<HapticVerb, SoundEvent> = {
   fail: 'error',
 };
 
+let nextEvent: SoundEvent | null = null;
+/** Makes the next haptic sound as `event` instead: a switch buzzes like a selection but has its own sound. */
+export function soundNext(event: SoundEvent): void {
+  nextEvent = event;
+}
+
 /** The sound that goes with a haptic verb: every place that already buzzes gets its sound with no extra call. */
 export function playSoundForVerb(verb: HapticVerb): void {
-  playSound(FOR_VERB[verb]);
+  const event = nextEvent ?? FOR_VERB[verb];
+  nextEvent = null;
+  playSound(event);
 }

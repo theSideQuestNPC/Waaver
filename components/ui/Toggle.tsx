@@ -5,6 +5,7 @@ import { ThemeColors, alpha, motion } from '../../constants/theme';
 import { WaaverIcon } from '../WaaverIcon';
 import { animateTo, useReduceMotion } from '../motion';
 import { haptic } from '../../constants/haptics';
+import { playSound, soundNext } from '../../utils/sounds';
 import { useDebugSwitch } from '../../utils/debug/debugControls';
 import { useFocusRing } from './useFocusRing';
 
@@ -44,7 +45,11 @@ export function Toggle({ value, onValueChange, accessibilityLabel, disabled = fa
   return (
     <Pressable
       onPress={() => {
-        if (!silent) haptic('select');
+        if (silent) playSound('toggle');
+        else {
+          soundNext('toggle');
+          haptic('select');
+        }
         onValueChange(!value);
       }}
       disabled={disabled}
