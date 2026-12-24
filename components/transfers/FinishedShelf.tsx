@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import Animated, { Extrapolation, FadeInRight, type SharedValue, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useDerivedValue, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useTheme } from '../../context/ThemeContext';
@@ -67,15 +67,18 @@ class ComposeGuard extends React.Component<{ fallback: React.ReactNode; children
  * transfer and a hold opens the same menu as on a card.
  */
 export function FinishedShelf({ entries, title }: { entries: ShelfEntry[]; title: string }) {
-  const { roles, dark } = useTheme();
+  const { colors, roles, dark } = useTheme();
   const r = roles as ExpressiveRoles;
   const [width, setWidth] = useState(0);
   const fallback = <ReanimatedCarousel entries={entries} width={width} />;
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-      <WaveSectionHeader title={title} count={entries.length} color={r.aon} animate />
+      <WaveSectionHeader title={title} count={entries.length} color={colors.text} animate />
       {width <= 0 ? (
         <View style={{ height: HEIGHT + spacing.sm * 2 }} />
+      ) : entries.length < 3 ? (
+        // A carousel of one or two cannot scroll to its second card, so they sit side by side at full size instead.
+        <StillRow entries={entries} width={width} />
       ) : compose && modifiers ? (
         <ComposeGuard fallback={fallback}>
           <ComposeCarousel entries={entries} width={width} dark={dark} compose={compose} modifiers={modifiers} />
@@ -83,6 +86,33 @@ export function FinishedShelf({ entries, title }: { entries: ShelfEntry[]; title
       ) : (
         fallback
       )}
+    </View>
+  );
+}
+
+function StillRow({ entries, width }: { entries: ShelfEntry[]; width: number }) {
+  const { roles } = useTheme();
+  const r = roles as ExpressiveRoles;
+  const s = useMemo(() => makeStyles(), []);
+  const each = Math.floor((width - spacing.lg * 2 - GAP * (entries.length - 1)) / entries.length);
+  return (
+    <View style={s.still}>
+      {entries.map((e, i) => (
+        <StillItem key={e.key} entry={e} bg={roleCycle(r, i + 1)} width={each} />
+      ))}
+    </View>
+  );
+}
+
+function StillItem({ entry, bg, width }: { entry: ShelfEntry; bg: { bg: string; fg: string }; width: number }) {
+  const s = useMemo(() => makeStyles(), []);
+  const w = useSharedValue(width);
+  useEffect(() => {
+    w.value = width;
+  }, [w, width]);
+  return (
+    <View style={[s.stillItem, { width, backgroundColor: bg.bg }]}>
+      <ItemPress entry={entry} bg={bg} w={w} large={width} />
     </View>
   );
 }
@@ -211,9 +241,14 @@ function ReanimatedCarousel({ entries, width }: { entries: ShelfEntry[]; width: 
           snapToAlignment="start"
           disableIntervalMomentum
           scrollEventThrottle={16}
+          style={Platform.OS === 'web' ? ({ scrollSnapType: 'x mandatory' } as object) : undefined}
           onScroll={onScroll}
           contentContainerStyle={{ width: width + step * (entries.length - 1), height: HEIGHT + spacing.sm * 2 }}
         >
+          {/* The browser has no snapToInterval, so it snaps to these invisible marks, one card per swipe. */}
+          {Platform.OS === 'web'
+            ? entries.map((e, i) => <View key={`snap-${e.key}`} pointerEvents="none" style={{ position: 'absolute', left: i * step, width: 1, height: 1, scrollSnapAlign: 'start', scrollSnapStop: 'always' } as object} />)
+            : null}
           {entries.map((e, i) => (
             <CarouselItem key={e.key} entry={e} index={i} scrollX={scrollX} step={step} large={large} medium={medium} left={spacing.lg} bg={roleCycle(r, i + 1)} reduce={reduce} />
           ))}
@@ -288,6 +323,8 @@ const makeStyles = () =>
     // A fixed-size box that never shrinks with the item, so the icon and words are placed by exact numbers and clipped by the item.
     composeInner: { height: HEIGHT, flexShrink: 0 },
     face: { height: HEIGHT },
+    still: { flexDirection: 'row', gap: GAP, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
+    stillItem: { height: HEIGHT, borderRadius: RADIUS, overflow: 'hidden' },
     content: { width: '100%', height: HEIGHT },
     shapeSlot: { position: 'absolute', left: 16, top: 16 }, // design-exception: carousel item padding 16
     words: { position: 'absolute', left: 16, right: 16, bottom: 16, gap: 2 }, // design-exception: carousel item padding 16

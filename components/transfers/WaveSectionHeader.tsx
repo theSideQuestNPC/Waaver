@@ -1,12 +1,14 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
+import { useTheme } from '../../context/ThemeContext';
 import { alpha, spacing, type } from '../../constants/theme';
 import { useReduceMotion } from '../motion/useReduceMotion';
 
 /** A list subheader: the group name and how many waves are in it. It pops in with a quick, swingy spring. */
 export function WaveSectionHeader({ title, count, color, animate }: { title: string; count: number; color: string; animate: boolean }) {
   const reduce = useReduceMotion();
+  const { roles } = useTheme();
   const s = useMemo(() => makeStyles(), []);
   return (
     <Animated.View
@@ -15,8 +17,8 @@ export function WaveSectionHeader({ title, count, color, animate }: { title: str
       entering={animate && !reduce ? ZoomIn.springify().damping(8).stiffness(420).mass(0.6) : undefined}
     >
       <Text style={[s.title, { color }]} numberOfLines={1}>{title}</Text>
-      <View style={[s.badge, { backgroundColor: alpha(color, 0.18) }]}>
-        <Text style={[s.count, { color }]}>{count}</Text>
+      <View style={[s.badge, { backgroundColor: roles?.c ?? alpha(color, 0.18) }]}>
+        <Text style={[s.count, { color: roles?.con ?? color }]}>{count}</Text>
       </View>
     </Animated.View>
   );
