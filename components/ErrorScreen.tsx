@@ -11,6 +11,7 @@ import { WaaverIcon } from './WaaverIcon';
 import { SoftShape } from './expressive/SoftShape';
 import { buildExpressiveRoles, type ExpressiveRoles } from '../constants/expressivePalette';
 import { M3_PREF_KEYS, type ExpressivePreset } from '../constants/themeM3';
+import { PALETTE_PRESETS } from '../constants/themeM3';
 import { DISPLAY_FONT } from '../constants/fontStyles';
 import { kvGet } from '../utils/prefs/kv';
 
@@ -26,7 +27,7 @@ function savedLook(scheme: 'light' | 'dark'): ExpressiveRoles | null {
   try {
     if (kvGet(M3_PREF_KEYS.themeSystem) === 'classic') return null;
     const p = kvGet(M3_PREF_KEYS.expressivePreset);
-    const preset: ExpressivePreset = p === 'violet' || p === 'mono' || p === 'ocean' || p === 'lime' || p === 'sunset' || p === 'rose' || p === 'mint' || p === 'amber' || p === 'berry' ? p : 'violet';
+    const preset: ExpressivePreset = PALETTE_PRESETS.find((x) => x.id === p)?.id ?? 'ocean';
     const m = kvGet(M3_PREF_KEYS.expressiveMode);
     const dark = m === 'dark' ? true : m === 'light' ? false : m === 'system' ? scheme === 'dark' : false;
     return buildExpressiveRoles({ preset, dark, contrast: 'standard', pureBlack: false, scheme: undefined as never, seeds: undefined as never });
