@@ -7,6 +7,7 @@ import { M3Radius } from '../../constants/shapesM3';
 import { ThemeColors, radius, spacing, type, touch } from '../../constants/theme';
 import { PixelIcon } from '../PixelIcon';
 import { PressableScale } from '../ui';
+import { FactArrow, FactBadge } from '../detail/factRow';
 import { useEngineActions } from '../../context/EngineContext';
 import { useSeasonBulk } from './bulkSave';
 import { ROW_LABEL } from '../../utils/subtitles/copy';
@@ -34,15 +35,19 @@ interface Props {
   onSeeAll: () => void;
   /** A pack with no request: asks for the whole pack. The row asks for the one-time OK first. */
   onAskPack?: () => void;
+  /** Expressive: the row sits in the facts card and looks like the rows around it. */
+  inCard?: boolean;
 }
 
 /**
  * One plain row (no box) under the progress card and the "why" block. The icon, the label with the state
  * line, and one text button. Tapping anywhere does what the button does. The page decides whether it shows.
  */
-function SubtitlesRowImpl({ requestKey, stateKey = requestKey, started, canOpenSheet, onOpenSheet, onSeeAll, onAskPack }: Props) {
+function SubtitlesRowImpl({ requestKey, stateKey = requestKey, started, canOpenSheet, onOpenSheet, onSeeAll, onAskPack, inCard = false }: Props) {
   const { colors, expressive } = useTheme();
   const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
+  // On a page painted in the primary, the row's text takes the page's ink; the usual text colours vanish there.
+  // Inside a card the card's own text colours apply, not the page's.
   const phases = useRequestPhases([requestKey]);
   const stateVersion = useSubtitleStateVersion();
   const consent = useSubtitleConsent();
@@ -87,7 +92,22 @@ function SubtitlesRowImpl({ requestKey, stateKey = requestKey, started, canOpenS
 
   const glyph = m.glyph === 'saved' ? colors.accentText : m.glyph === 'needs-look' ? colors.text : colors.textMuted;
   const badge = m.glyph === 'saved' ? 'saved' : m.glyph === 'needs-look' ? 'needs-look' : null;
-  const body = (
+  const body = inCard ? (
+    <>
+      <FactBadge icon="subtitles" />
+      <View style={styles.text}>
+        <Text style={styles.cardLabel}>{ROW_LABEL}</Text>
+        <Text style={styles.cardLine} numberOfLines={2}>
+          {m.line}
+        </Text>
+      </View>
+      {m.button ? (
+        <View importantForAccessibility="no-hide-descendants">
+          <FactArrow />
+        </View>
+      ) : null}
+    </>
+  ) : (
     <>
       <View style={styles.icon} importantForAccessibility="no-hide-descendants">
         {m.glyph === 'getting' ? <View style={[styles.ring, { borderColor: colors.textMuted }]} /> : null}
@@ -95,14 +115,14 @@ function SubtitlesRowImpl({ requestKey, stateKey = requestKey, started, canOpenS
         {badge ? <SubtitleBadge state={badge} color={m.glyph === 'saved' ? colors.accentText : colors.text} /> : null}
       </View>
       <View style={styles.text}>
-        <Text style={styles.label}>{ROW_LABEL}</Text>
+        <Text style={[styles.label]}>{ROW_LABEL}</Text>
         <Text style={[styles.line, m.muted ? { color: colors.textMuted } : null]} numberOfLines={2}>
           {m.line}
         </Text>
       </View>
       {m.button ? (
         <View style={styles.button} importantForAccessibility="no-hide-descendants">
-          <Text style={styles.buttonText}>{m.button.label}</Text>
+          <Text style={[styles.buttonText]}>{m.button.label}</Text>
         </View>
       ) : null}
     </>
@@ -112,7 +132,7 @@ function SubtitlesRowImpl({ requestKey, stateKey = requestKey, started, canOpenS
   if (m.extra) {
     return (
       <>
-        <View style={styles.cardColumn} testID="subtitles-row">
+        <View style={[styles.cardColumn, inCard && styles.flat]} testID="subtitles-row">
           {m.button ? (
             <PressableScale onPress={act} scaleTo={0.99} accessibilityRole="button" accessibilityLabel={m.a11y} style={styles.cardRow}>
               {body}
@@ -123,7 +143,7 @@ function SubtitlesRowImpl({ requestKey, stateKey = requestKey, started, canOpenS
             </View>
           )}
           <PressableScale onPress={extraAct} accessibilityRole="button" accessibilityLabel={m.extra.label} style={styles.moreButton} testID={m.extra.action === 'see-all' ? 'subtitles-row-see-all' : m.extra.action === 'cancel' ? 'subtitles-row-cancel' : 'subtitles-row-more-sources'}>
-            <Text style={styles.buttonText}>{m.extra.label}</Text>
+            <Text style={[styles.buttonText]}>{m.extra.label}</Text>
           </PressableScale>
         </View>
         {consent.node}
@@ -132,14 +152,14 @@ function SubtitlesRowImpl({ requestKey, stateKey = requestKey, started, canOpenS
   }
   if (!m.button) {
     return (
-      <View style={styles.card} accessible accessibilityLabel={m.a11y} testID="subtitles-row">
+      <View style={[styles.card, inCard && styles.flat]} accessible accessibilityLabel={m.a11y} testID="subtitles-row">
         {body}
       </View>
     );
   }
   return (
     <>
-      <PressableScale onPress={act} scaleTo={0.99} accessibilityRole="button" accessibilityLabel={m.a11y} style={styles.card} testID="subtitles-row">
+      <PressableScale onPress={act} scaleTo={0.99} accessibilityRole="button" accessibilityLabel={m.a11y} style={[styles.card, inCard && styles.flat]} testID="subtitles-row">
         {body}
       </PressableScale>
       {consent.node}
@@ -162,6 +182,9 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
       marginBottom: spacing.md,
     },
     cardColumn: { marginBottom: spacing.md },
+    flat: { marginBottom: 0, paddingRight: 0 },
+    cardLabel: { ...type.body, fontSize: type.size.sm, color: c.textMuted },
+    cardLine: { ...type.bodyStrong, fontSize: type.size.md, color: c.text },
     cardRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm, paddingRight: spacing.sm, minHeight: 56 },
     moreButton: { minHeight: touch.min, paddingLeft: 28 + spacing.md, paddingRight: spacing.md, justifyContent: 'center', alignSelf: 'flex-start' },
     icon: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },

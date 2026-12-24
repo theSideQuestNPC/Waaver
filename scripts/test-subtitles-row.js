@@ -115,8 +115,11 @@ function check(name, cond) {
   check('card icon exports the badge the row reuses', /export function SubtitleBadge/.test(read('components/subtitles/SubtitleCardIcon.tsx')));
   const tp = read('app/torrent/[id].tsx');
   const dp = read('app/download/[id].tsx');
-  check('torrent page: row sits right after WhyStuck, before the next block', /<WhyStuck[^\n]*\n\n\s*\{subtitleRow\.show \? \(\s*<SubtitlesRow/.test(tp));
-  check('link page: row sits right after WhyStuck', /<WhyStuck model=\{whyModel\} \/> : null\}\n\n\s*\{\/\*[^\n]*\*\/\}\n\s*\{subtitleRow\.show \? \(\s*<SubtitlesRow/.test(dp));
+  // Classic keeps the row under WhyStuck; Expressive puts it first in the facts card, with the other rows.
+  for (const [name, page] of [['torrent', tp], ['link', dp]]) {
+    check(`${name} page: one row, in the facts card (Expressive) or after WhyStuck (Classic)`,
+      (page.match(/<SubtitlesRow/g) || []).length === 1 && /<InfoRows>\s*\{expressive \? subtitlesNode : null\}/.test(page) && /<WhyStuck[^\n]*\n\n\s*\{!expressive \? subtitlesNode : null\}/.test(page));
+  }
   check('both pages reuse their one SubtitleSheet, passing `initial`', (tp.match(/<SubtitleSheet/g) || []).length === 1 && (dp.match(/<SubtitleSheet/g) || []).length === 1 && /initial=\{subtitleStart\}/.test(tp) && /initial=\{subtitleStart\}/.test(dp));
   check('torrent page: "See all" opens MultiSubtitleSheet in status mode', /<MultiSubtitleSheet[\s\S]*mode="status"/.test(tp));
   const sheet = read('components/subtitles/SubtitleSheet.tsx');
