@@ -1,7 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { LayoutChangeEvent, StyleSheet, Text, TextLayoutEvent, View, useWindowDimensions } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
-import { usePageInk } from './pageInk';
 import { ThemeColors, spacing, touch, type } from '../../constants/theme';
 import { longNameCopy } from '../../constants/copy';
 import { PressableScale } from './PressableScale';
@@ -24,10 +23,7 @@ export interface LongNameProps {
  * "Show less" folds it back. A name that fits shows no button.
  */
 export function LongName({ name, maxLines = 3, size = 'title', heading = false, accessibilityLabel, testID }: LongNameProps) {
-  const { colors: base } = useTheme();
-  const ink = usePageInk();
-  // On a tinted page the name takes the colour that reads on the page.
-  const colors = useMemo(() => (ink ? { ...base, text: ink.text, textMuted: ink.muted } : base), [base, ink]);
+  const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const { fontScale } = useWindowDimensions();
   const [width, setWidth] = useState(0);

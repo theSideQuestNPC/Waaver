@@ -3,11 +3,7 @@ import React, { useMemo } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View, ViewStyle, StyleProp } from 'react-native';
 import { useKeyboardInset } from '../assistant/useKeyboardInset';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useSegments } from 'expo-router';
 import { PageTint, useTheme } from '../../context/ThemeContext';
-import { waveBackground, mixHex, settingsPageColor, type ExpressiveRoles } from '../../constants/expressivePalette';
-import { ensureContrast } from '../../utils/color';
-import { PageInkContext, type PageInk } from './pageInk';
 import { ThemeColors, spacing, type } from '../../constants/theme';
 import { IconButton } from './IconButton';
 import { PopIn } from '../motion/PopIn';
@@ -64,32 +60,20 @@ export function Screen({
   testID,
 }: ScreenProps) {
   const { colors, expressive, roles, dark } = useTheme();
-  const seg = useSegments() as string[];
-  // Settings: no drifting shapes, and a grey page (neither near-black nor near-white) behind the tiles.
-  const inSettings = seg[0] === 'settings' || (seg[0] === '(tabs)' && seg[1] === 'settings');
-  const settingsBg = inSettings && expressive && roles ? settingsPageColor(roles as ExpressiveRoles, dark) : undefined;
-  const pageColor = tinted && expressive && roles ? waveBackground(roles as ExpressiveRoles) : undefined;
-  // Text straight on the page colour is held to a strong ratio against that colour, not against the usual background.
-  const pageInk = useMemo<PageInk | null>(() => {
-    if (!pageColor || !roles) return null;
-    const text = ensureContrast(roles.aon, pageColor, 7);
-    return { text, muted: ensureContrast(mixHex(text, pageColor, 0.2), pageColor, 4.5) };
-  }, [pageColor, roles]);
   const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
   const hasHeader = !!title || !!onBack || !!actions;
   const onDockScroll = useDockScroll();
   const { ref: kbRef, inset: kbInset } = useKeyboardInset();
   const kb = Platform.OS === 'android' ? kbInset : 0;
   return (
-    <PageInkContext.Provider value={pageInk}>
-    <TintWrap on={!!pageColor}>
-    <SafeAreaView style={[styles.root, pageColor ? { backgroundColor: pageColor } : settingsBg ? { backgroundColor: settingsBg } : null]} edges={edges} testID={testID}>
+    <TintWrap on={tinted}>
+    <SafeAreaView style={styles.root} edges={edges} testID={testID}>
       {uiTraceOn() ? <ScreenTitleTrace title={title} /> : null}
       {hasHeader ? (
         <View style={[styles.header, expressive && roles ? { backgroundColor: 'transparent' } : null]}>
           {onBack ? <IconButton icon="back" bare onPress={onBack} accessibilityLabel="Go back" /> : null}
           {title ? (
-            <Text style={[styles.title, !onBack && styles.titleNoBack, pageInk && { color: pageInk.text }]} numberOfLines={1} accessibilityRole="header" accessibilityLabel={titleAccessibilityLabel}>
+            <Text style={[styles.title, !onBack && styles.titleNoBack, !onBack && expressive && styles.titleTop]} numberOfLines={1} accessibilityRole="header" accessibilityLabel={titleAccessibilityLabel}>
               {title}
             </Text>
           ) : (
@@ -117,11 +101,10 @@ export function Screen({
       )}
     </SafeAreaView>
     </TintWrap>
-    </PageInkContext.Provider>
   );
 }
 
-/** Lighter containers on pages painted in the primary colour; a plain pass-through everywhere else. */
+/** Tinted pages wear tertiary buttons; a plain pass-through everywhere else. */
 function TintWrap({ on, children }: { on: boolean; children: React.ReactNode }) {
   return on ? <PageTint>{children}</PageTint> : <>{children}</>;
 }
@@ -141,6 +124,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
     title: { ...type.heading, fontSize: expressive ? 30 : type.size.xl, letterSpacing: expressive ? -0.5 : 0, // design-exception: sheet screen title
        color: c.text, flex: 1, marginLeft: spacing.xs },
     titleNoBack: { marginLeft: spacing.sm },
+    titleTop: { fontSize: 34, lineHeight: 42 }, // design-exception: a main page's title, the same size as Settings
     spacer: { flex: 1 },
     actions: { flexDirection: 'row', alignItems: 'center' },
   });

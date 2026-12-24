@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
-import { usePageInk } from './pageInk';
 import { ThemeColors, spacing, type, touch } from '../../constants/theme';
 import { FocusAnchor, sectionKey } from '../settings/settingsFocus';
 
@@ -14,9 +13,7 @@ export interface SectionHeaderProps {
 }
 
 export function SectionHeader({ title, actionLabel, onAction, trailing }: SectionHeaderProps) {
-  const { colors: base, expressive } = useTheme();
-  const ink = usePageInk();
-  const colors = useMemo(() => (ink ? { ...base, textMuted: ink.muted } : base), [base, ink]);
+  const { colors, expressive } = useTheme();
   const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
   return (
     <FocusAnchor anchorKey={sectionKey(title)}>

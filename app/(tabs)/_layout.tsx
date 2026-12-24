@@ -16,7 +16,6 @@ import { useTheme } from '../../context/ThemeContext';
 import { useAssistantPrefs } from '../../utils/prefs/assistantApp';
 import { ThemeColors, fontFamily, motion, spacing, type, withAlpha } from '../../constants/theme';
 import { M3Radius } from '../../constants/shapesM3';
-import { waveBackground, type ExpressiveRoles } from '../../constants/expressivePalette';
 import { M3Navigation } from '../../constants/layoutM3';
 import { useResponsive } from '../../hooks/useResponsive';
 import { ContentColumn } from '../../components/layout/ContentColumn';
@@ -182,7 +181,7 @@ export default function TabLayout() {
           : {
               title,
               // The expressive dock floats over the screen, so every tab but the Waves list (which scrolls under it) stops above it. Settings has no dock on a phone, so it runs to the bottom edge.
-              sceneStyle: expressive ? { backgroundColor: name === 'index' && roles ? waveBackground(roles as ExpressiveRoles) : colors.bg, ...(name !== 'index' && !(name === 'settings' && !tabletRail) ? { paddingBottom: dockClearance } : null) } : undefined,
+              sceneStyle: expressive ? { backgroundColor: colors.bg, ...(name !== 'index' && !(name === 'settings' && !tabletRail) ? { paddingBottom: dockClearance } : null) } : undefined,
               tabBarAccessibilityLabel: title,
               // TabButton draws the icon and label itself (see the note on TabButton).
               tabBarButton: (props) => <TabButton {...props} icon={icon} title={title} badge={badge} dot={dot} />,

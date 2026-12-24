@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useMemo, useRef } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
-import { usePageInk } from './pageInk';
 import { M3Radius } from '../../constants/shapesM3';
 import { ThemeColors, motion, radius, spacing, touch, type } from '../../constants/theme';
 import { PixelIcon, PixelIconName, PixelIconSize } from '../PixelIcon';
@@ -57,7 +56,6 @@ export function IconButton({
   pressableRef,
 }: IconButtonProps) {
   const { colors, expressive, roles } = useTheme();
-  const pageInk = usePageInk();
   const plain = useContext(PlainIconButtons);
   const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
   const reduce = useReduceMotion();
@@ -91,7 +89,7 @@ export function IconButton({
       <Animated.View style={{ transform: [{ scale: snap }] }}>
         {expressive ? (
           // Sheet icon button: a 48 circle on surface 2, tertiary while in use.
-          <PixelIcon name={icon} size={plain ? 36 : 24} color={on ? colors.onAccent : color ?? (plain && pageInk ? pageInk.text : colors.text)} />
+          <PixelIcon name={icon} size={plain ? 36 : 24} color={on ? colors.onAccent : color ?? colors.text} />
         ) : on ? (
           // Already accent, so there is nothing to crossfade.
           <PixelIcon name={icon} size={iconSize} color={colors.accentText} />
