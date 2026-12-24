@@ -2890,3 +2890,7 @@ export const todayTileCopy = {
   offHint: 'Turn on Keep stats in Settings to see today here.',
   unavailable: 'Waaver could not read your stats',
 } as const;
+
+/** The detail page: the hero's small tiles and the buttons on its fact rows. */
+export const detailStatsCopy = { left: 'Left', average: 'Average', doneBy: 'Done by' } as const;
+export const rowActionCopy = { open: 'Open', set: 'Set' } as const;
