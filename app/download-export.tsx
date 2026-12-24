@@ -77,7 +77,7 @@ export default function DownloadExportScreen() {
   return (
     <SettingsPage title="Export downloads">
       <Stack.Screen options={{ headerShown: false }} />
-      <Card>
+      <Card pad>
         <SegmentedControl
           options={[{ value: 'json', label: 'JSON' }, { value: 'csv', label: 'CSV' }]}
           value={format}

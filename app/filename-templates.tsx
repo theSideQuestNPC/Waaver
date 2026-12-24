@@ -46,7 +46,7 @@ export default function FilenameTemplatesScreen() {
   return (
     <SettingsPage title="Filename templates">
       <Stack.Screen options={{ headerShown: false }} />
-      <Card>
+      <Card pad>
         <TextField label="Name" value={name} onChangeText={setName} />
         <TextField label="Pattern" value={pattern} onChangeText={setPattern} />
         <Text style={s.hint}>Tokens: {TEMPLATE_TOKENS.join(' ')}</Text>
@@ -60,7 +60,7 @@ export default function FilenameTemplatesScreen() {
         data={templates}
         keyExtractor={(t) => t.id}
         renderItem={({ item }) => (
-          <Card>
+          <Card pad>
             <View style={s.item}>
               <View style={{ flex: 1 }}>
                 <Text style={s.title}>{item.name}{item.id === defaultId ? ' (default)' : ''}</Text>

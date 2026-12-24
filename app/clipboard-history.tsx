@@ -68,7 +68,7 @@ export default function ClipboardHistoryScreen() {
           data={entries}
           keyExtractor={(e) => e.id}
           renderItem={({ item }) => (
-            <Card>
+            <Card pad>
               <View style={s.row}>
                 <View style={s.textWrap}>
                   <Text style={s.kind}>{item.kind.toUpperCase()}</Text>

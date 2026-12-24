@@ -59,7 +59,7 @@ export default function QueueProfilesScreen() {
   return (
     <SettingsPage title="Queue profiles">
       <Stack.Screen options={{ headerShown: false }} />
-      <Card>
+      <Card pad>
         <TextField label="Name" value={name} onChangeText={setName} />
         <TextField label="Max concurrent" value={max} onChangeText={setMax} keyboardType="numeric" />
         <View style={s.toggleRow}>
@@ -79,7 +79,7 @@ export default function QueueProfilesScreen() {
         data={profiles}
         keyExtractor={(p) => p.id}
         renderItem={({ item }) => (
-          <Card>
+          <Card pad>
             <View style={s.item}>
               <View style={{ flex: 1 }}>
                 <Text style={s.title}>{item.name}{item.id === activeId ? ' (active)' : ''}</Text>

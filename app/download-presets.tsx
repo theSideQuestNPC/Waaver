@@ -71,7 +71,7 @@ export default function DownloadPresetsScreen() {
         <Button label="New preset" onPress={startCreate} />
       </View>
       {(editing || name) && (
-        <Card>
+        <Card pad>
           <TextField label="Name" value={name} onChangeText={setName} />
           <TextField label="Parts" value={parts} onChangeText={setParts} keyboardType="numeric" />
           <TextField label="Download limit (bytes/s, 0 = unlimited)" value={downLimit} onChangeText={setDownLimit} keyboardType="numeric" />
@@ -89,7 +89,7 @@ export default function DownloadPresetsScreen() {
           data={presets}
           keyExtractor={(p) => p.id}
           renderItem={({ item }) => (
-            <Card>
+            <Card pad>
               <View style={s.item}>
                 <View style={{ flex: 1 }}>
                   <Text style={s.title}>{item.name}{item.id === activeId ? ' (active)' : ''}</Text>

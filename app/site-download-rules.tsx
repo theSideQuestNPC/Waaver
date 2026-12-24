@@ -39,7 +39,7 @@ export default function SiteDownloadRulesScreen() {
   return (
     <SettingsPage title="Site download rules">
       <Stack.Screen options={{ headerShown: false }} />
-      <Card>
+      <Card pad>
         <TextField label="Site origin" value={host} onChangeText={setHost} placeholder="example.com" />
         <TextField label="Parts (optional)" value={parts} onChangeText={setParts} keyboardType="numeric" />
         <Button label="Add rule" onPress={add} />
@@ -51,7 +51,7 @@ export default function SiteDownloadRulesScreen() {
           data={rules}
           keyExtractor={(r) => r.id}
           renderItem={({ item }) => (
-            <Card>
+            <Card pad>
               <View style={s.row}>
                 <View style={{ flex: 1 }}>
                   <Text style={s.title}>{item.origin}</Text>

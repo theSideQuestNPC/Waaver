@@ -118,9 +118,10 @@ const makePageStyle = (expressive: boolean, wide: boolean): StyleProp<ViewStyle>
  * A group of related controls. Classic draws it as a bordered card. Expressive draws a rounded surface with a hairline
  * between each row, like the grouped lists of the reference sheet; ListRows inside lose their own corner.
  */
-export function Card({ children }: { children: React.ReactNode }) {
+export function Card({ children, pad = false }: { children: React.ReactNode; /** For your own content (text, fields, buttons) instead of rows: keeps it clear of the rounded corners. */ pad?: boolean }) {
   const { colors, expressive, roles } = useTheme();
   const s = useMemo(() => makeStyles(colors, expressive, roles), [colors, expressive, roles]);
+  if (pad) return <View style={[s.card, s.padded]}>{children}</View>;
   if (!expressive) return <View style={s.card}>{children}</View>;
   const rows = padCaptions(flattenRows(children), s.captionBlock);
   return (
@@ -356,6 +357,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean, r: ExpressiveRoles | nu
       paddingVertical: expressive ? 0 : spacing.xs,
       overflow: 'hidden',
     },
+    padded: { padding: spacing.lg, paddingVertical: spacing.lg, gap: spacing.sm },
     divider: {
       height: StyleSheet.hairlineWidth,
       marginHorizontal: spacing.lg,
