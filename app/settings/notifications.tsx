@@ -1,3 +1,4 @@
+import { OwnColors } from '../../context/ThemeContext';
 import React from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { Stack } from 'expo-router';
@@ -43,7 +44,7 @@ export default function NotificationSettings() {
               caption={notices.downloads === 'each' ? copy.eachBody : copy.summaryBody}
               control={
                 <View style={s.pick}>
-                  <NotificationPreview kind={notices.downloads === 'each' ? 'each' : 'summary'} bigOwn={notices.downloads !== 'each' && notices.bigOwn} />
+                  <OwnColors><NotificationPreview kind={notices.downloads === 'each' ? 'each' : 'summary'} bigOwn={notices.downloads !== 'each' && notices.bigOwn} /></OwnColors>
                   <SegmentedControl<DownloadNoticeMode>
                     options={CHOICES}
                     value={notices.downloads === 'each' ? 'each' : 'summary'}

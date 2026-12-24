@@ -6,6 +6,7 @@ import { ThemeColors, spacing, type } from '../../constants/theme';
 import { haptic } from '../../constants/haptics';
 import { Banner, Button, ListRow, ProgressBar, SectionHeader, SegmentedControl, TextField, Toggle } from '../../components/ui';
 import { Caption, Card, SettingsPage } from '../../components/settings/SettingsParts';
+import { SettingHead } from '../../components/settings/SettingBadge';
 import { useSubtitleSettings } from '../../components/subtitles-settings/useSubtitleSettings';
 import { useListsVersion } from '../../utils/lists/hooks';
 import { listSubtitleEntries } from '../../utils/lists/store';
@@ -28,7 +29,7 @@ interface StatusBanner {
 }
 
 export default function OpenSubtitlesSettings() {
-  const { colors } = useTheme();
+  const { colors, expressive } = useTheme();
   const s = useMemo(() => makeStyles(colors), [colors]);
   const [sub, patchSub] = useSubtitleSettings();
   const osPrefs = useOpenSubtitlesPrefs();
@@ -242,8 +243,10 @@ export default function OpenSubtitlesSettings() {
           <View style={s.cardBody}>
             {activeBanner ? <Banner tone={activeBanner.tone} title={activeBanner.title} body={activeBanner.body} /> : null}
 
+            <SettingHead title={copy.keySection} icon="lock" />
             <TextField
-              label={copy.keySection}
+              label={expressive ? undefined : copy.keySection}
+              accessibilityLabel={copy.keySection}
               value={keyDraft}
               onChangeText={(t) => {
                 setKeyDraft(t);
@@ -288,6 +291,7 @@ export default function OpenSubtitlesSettings() {
         <SectionHeader title={copy.accountSection} />
         <Card>
           <View style={s.cardBody}>
+            <SettingHead title={copy.accountSection} icon="lock" />
             <SegmentedControl
               options={[
                 { value: 'anon', label: copy.modeKeyOnly },
@@ -358,6 +362,7 @@ export default function OpenSubtitlesSettings() {
           <SectionHeader title={copy.quotaSection} />
           <Card>
             <View style={s.quotaBody}>
+              <SettingHead title={copy.quotaSection} icon="download" />
               <View style={s.quotaHeader}>
                 <Text style={s.quotaCount}>
                   {allowance.remaining !== null || allowance.state === 'exhausted'

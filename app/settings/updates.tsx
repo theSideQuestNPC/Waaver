@@ -45,6 +45,7 @@ import { newestUpdate, useFilterStatus } from '../../utils/filters';
 import { adBusy, sourcesBusy, type AdState, type SourcesState } from '../../utils/lists/machine';
 import { relativeTime } from '../../utils/feeds';
 import type { PixelIconName } from '../../components/PixelIcon';
+import { SettingHead } from '../../components/settings/SettingBadge';
 
 const WHEN_FOUND = 'When an update is found';
 const LISTS_CAPTION = 'Ad block list, search sources and trackers.';
@@ -261,7 +262,7 @@ export default function UpdatesSettings() {
           <>
             <FocusAnchor anchorKey={rowKey(WHEN_FOUND)}>
               <View style={s.block} accessibilityRole="radiogroup" accessibilityLabel={updateCopy.updatesRow.title}>
-                <Text style={s.label}>{WHEN_FOUND}</Text>
+                <SettingHead title={WHEN_FOUND} icon="bell" plain={s.label} />
                 {updateCopy.modes.map((m) => (
                   <RadioCard
                     key={m.value}
