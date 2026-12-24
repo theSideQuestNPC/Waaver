@@ -5,6 +5,7 @@ import { ThemeColors, spacing, type } from '../../constants/theme';
 import { PressableScale, StepSlider } from '../ui';
 import { FocusAnchor, rowKey } from './settingsFocus';
 import { Caption, InputSheet } from './SettingsParts';
+import { SettingBadge } from './SettingBadge';
 import { nearestStop, stopPosition } from '../../utils/sliderStops';
 
 export { nearestStop };
@@ -73,7 +74,8 @@ export function SliderSetting({
     <FocusAnchor anchorKey={rowKey(label)}>
       <View style={s.group}>
         <View style={s.head}>
-          <Text style={s.label}>{label}</Text>
+          <SettingBadge title={label} />
+          <Text style={[s.label, s.grow]}>{label}</Text>
           <View style={s.valueRow}>
             {typing && !customLabel ? (
               <PressableScale
@@ -146,6 +148,7 @@ const makeStyles = (c: ThemeColors) =>
     group: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm, gap: spacing.xs },
     head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
     label: { ...type.bodyStrong, fontSize: type.size.base, color: c.text, flexShrink: 1 },
+    grow: { flex: 1 },
     valueRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     dot: { ...type.mono, fontSize: type.size.base, color: c.textMuted },
     customText: { ...type.bodyStrong, fontSize: type.size.base, color: c.accentText },

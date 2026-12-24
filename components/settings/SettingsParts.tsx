@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View, StyleProp, ViewStyle, useWindowDimensions } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, usePathname, useRouter } from 'expo-router';
 import { SETTINGS_INDEX } from '../../utils/settingsIndex';
 import { FocusAnchor, SettingsFocusProvider, rowKey } from './settingsFocus';
 import { PopIn } from '../motion/PopIn';
-import { useTheme } from '../../context/ThemeContext';
+import { SettingsTheme, useTheme } from '../../context/ThemeContext';
 import { ThemeColors, radius, spacing, type } from '../../constants/theme';
 import { M3Radius } from '../../constants/shapesM3';
 import { Button, Chip, Screen, SectionHeader, Sheet, TextField } from '../ui';
@@ -13,6 +13,7 @@ import { mixHex, type ExpressiveRoles } from '../../constants/expressivePalette'
 import { SoftShape, type SoftShapeKind } from '../expressive/SoftShape';
 import { WaaverIcon, type WaaverIconName } from '../WaaverIcon';
 import { ListGroupContext } from '../ui/ListRow';
+import { SettingHead, SettingTone, groupColor, useSettingAccent } from './SettingBadge';
 
 /** Sub-screen shell: header with back, scrolling body, instant-apply content. */
 export function SettingsPage({
@@ -38,6 +39,8 @@ export function SettingsPage({
     return entry ? { title: entry.title, section: entry.section } : null;
   }, [focus]);
   const { expressive } = useTheme();
+  // The page's own route names its colour, such as `browser-privacy`.
+  const tone = usePathname().split('/').filter(Boolean).pop() ?? null;
   const { width } = useWindowDimensions();
   const pageStyle = useMemo(() => makePageStyle(expressive, width >= 840), [expressive, width]);
   const scrollTo = useCallback((y: number, animated: boolean) => scrollRef.current?.scrollTo({ y, animated }), []);
@@ -60,6 +63,8 @@ export function SettingsPage({
     }
   }, [router]);
   return (
+    <SettingTone.Provider value={tone}>
+    <SettingsTheme accent={tone ? groupColor(tone) : null}>
     <Screen title={expressive ? undefined : title} onBack={() => router.back()} edges={['top', 'left', 'right', 'bottom']}>
       <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} overScrollMode="always" bounces ref={scrollRef} style={pageFill} keyboardShouldPersistTaps="handled" onScrollBeginDrag={onScrollBeginDrag}>
         <View ref={contentRef} collapsable={false} style={pageStyle}>
@@ -72,11 +77,13 @@ export function SettingsPage({
         </View>
       </ScrollView>
     </Screen>
+    </SettingsTheme>
+    </SettingTone.Provider>
   );
 }
 
 const HERO_ICONS: [RegExp, WaaverIconName][] = [
-  [/appearance/i, 'interface'], [/download|adding|finishing/i, 'download'], [/browser|pop-?up|ad /i, 'browser'], [/network|wi-?fi/i, 'wifi'],
+  [/appearance/i, 'interface'], [/sound|haptic/i, 'alarm'], [/download|adding|finishing/i, 'download'], [/browser|pop-?up|ad /i, 'browser'], [/network|wi-?fi/i, 'wifi'],
   [/notif|alert/i, 'bell'], [/speed|bandwidth|limit/i, 'bandwidth'], [/power|battery/i, 'power'], [/search/i, 'search'], [/assistant/i, 'assistant'],
   [/about/i, 'about'], [/update/i, 'download'], [/backup|restore/i, 'upload'], [/storage|folder/i, 'folder'], [/schedul/i, 'schedule'],
   [/subtitle/i, 'subtitles'], [/video/i, 'file-video'], [/feed|auto/i, 'feeds'], [/watch|radar/i, 'radar'], [/debrid/i, 'cloud'],
@@ -86,14 +93,15 @@ const HERO_SHAPES: SoftShapeKind[] = ['burst', 'c9', 'c7', 'c8'];
 /** The big header of an Expressive settings page: a soft badge with the page's icon, then the page's name large. */
 function SettingsHero({ title }: { title: string }) {
   const { roles, colors } = useTheme();
+  const accent = useSettingAccent();
   const r = roles as ExpressiveRoles | null;
   if (!r) return null;
   const icon = HERO_ICONS.find(([re]) => re.test(title))?.[1] ?? 'settings';
   const shape = HERO_SHAPES[title.length % HERO_SHAPES.length];
   return (
     <View style={{ gap: spacing.md, paddingTop: spacing.xs }}>
-      <SoftShape spin kind={shape} size={76} fill={r.a}>
-        <WaaverIcon name={icon} size={34} color={r.aon} />
+      <SoftShape spin kind={shape} size={76} fill={accent?.hex ?? r.a}>
+        <WaaverIcon name={icon} size={34} color={accent?.onHex ?? r.aon} />
       </SoftShape>
       <Text accessibilityRole="header" style={{ ...type.heading, fontSize: 34, // design-exception: sheet page title 34
         lineHeight: 38, letterSpacing: -0.6, color: colors.text }}>
@@ -114,9 +122,13 @@ const makePageStyle = (expressive: boolean, wide: boolean): StyleProp<ViewStyle>
   paddingBottom: spacing.xxxl,
 });
 
+/** The corner a tile keeps where it meets its neighbour; the group's own two ends are round. */
+export const TILE_INNER_RADIUS = 6; // design-exception: grouped tiles meet with a small corner
+
 /**
- * A group of related controls. Classic draws it as a bordered card. Expressive draws a rounded surface with a hairline
- * between each row, like the grouped lists of the reference sheet; ListRows inside lose their own corner.
+ * A group of related controls. Classic draws it as a bordered card. Expressive gives every row its own tile, 3 apart,
+ * with the group's first and last corners round and no lines between; ListRows inside lose their own corner. A
+ * component with `ownTiles = true` draws several tiles itself and is left unwrapped.
  */
 export function Card({ children, pad = false }: { children: React.ReactNode; /** For your own content (text, fields, buttons) instead of rows: keeps it clear of the rounded corners. */ pad?: boolean }) {
   const { colors, expressive, roles } = useTheme();
@@ -126,16 +138,23 @@ export function Card({ children, pad = false }: { children: React.ReactNode; /**
   const rows = padCaptions(flattenRows(children), s.captionBlock);
   return (
     <ListGroupContext.Provider value={true}>
-      <View style={s.card}>
-        {rows.map((child, i) => (
-          <React.Fragment key={i}>
-            {i > 0 ? <View style={s.divider} /> : null}
-            {child}
-          </React.Fragment>
-        ))}
+      <View style={s.tiles}>
+        {rows.map((child, i) =>
+          ownTiles(child) ? (
+            <React.Fragment key={i}>{child}</React.Fragment>
+          ) : (
+            <View key={i} style={s.tile} testID="setting-tile">
+              {child}
+            </View>
+          ),
+        )}
       </View>
     </ListGroupContext.Provider>
   );
+}
+
+function ownTiles(n: React.ReactNode): boolean {
+  return React.isValidElement(n) && !!(n.type as { ownTiles?: boolean }).ownTiles;
 }
 
 /**
@@ -151,7 +170,10 @@ function padCaptions(rows: React.ReactNode[], style: ViewStyle): React.ReactNode
     if (isCaption(row)) {
       const group: React.ReactNode[] = [];
       while (i < rows.length && isCaption(rows[i])) group.push(rows[i++]);
-      out.push(<View key={`caption-${out.length}`} style={style}>{group}</View>);
+      const box = <View key={`caption-${out.length}`} style={style}>{group}</View>;
+      const above = out[out.length - 1];
+      if (above && !ownTiles(above)) out[out.length - 1] = <View key={`with-caption-${out.length}`}>{above}{box}</View>;
+      else out.push(box);
     } else {
       out.push(row);
       i++;
@@ -160,7 +182,7 @@ function padCaptions(rows: React.ReactNode[], style: ViewStyle): React.ReactNode
   return out;
 }
 
-/** Opens fragments so every row inside a group gets its own hairline. */
+/** Opens fragments so every row inside a group gets its own tile. */
 function flattenRows(node: React.ReactNode): React.ReactNode[] {
   const out: React.ReactNode[] = [];
   React.Children.forEach(node, (child) => {
@@ -177,7 +199,9 @@ function flattenRows(node: React.ReactNode): React.ReactNode[] {
 export function Caption({ children, tone }: { children: React.ReactNode; tone?: 'warning' }) {
   const { colors, expressive } = useTheme();
   const s = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
-  return <Text style={[s.caption, tone === 'warning' && { color: colors.warning }]}>{children}</Text>;
+  const group = useSettingAccent();
+  const inGroup = React.useContext(ListGroupContext);
+  return <Text style={[s.caption, group && inGroup ? { color: group.ink } : null, tone === 'warning' && { color: colors.warning }]}>{children}</Text>;
 }
 
 /** SectionHeader, then one or more cards, then an optional caption directly under them. Same spacing as the Settings root. */
@@ -218,7 +242,7 @@ export function ChipGroup<T extends string | number>({
   return (
     <FocusAnchor anchorKey={rowKey(label)}>
       <View style={s.group} accessibilityRole={control ? undefined : "radiogroup"} accessibilityLabel={control ? undefined : label}>
-        <Text style={s.groupLabel}>{label}</Text>
+        <SettingHead title={label} plain={s.groupLabel} />
         {control ?? (
           <View style={s.chips}>
           {options.map((o) => {
@@ -358,11 +382,8 @@ const makeStyles = (c: ThemeColors, expressive: boolean, r: ExpressiveRoles | nu
       overflow: 'hidden',
     },
     padded: { padding: spacing.lg, paddingVertical: spacing.lg, gap: spacing.sm },
-    divider: {
-      height: StyleSheet.hairlineWidth,
-      marginHorizontal: spacing.lg,
-      backgroundColor: c.surfaceRaised,
-    },
+    tiles: { borderRadius: 28, overflow: 'hidden', gap: 3 }, // design-exception: grouped tiles, round ends, 3 apart
+    tile: { backgroundColor: r?.s1 ?? c.surface, borderRadius: TILE_INNER_RADIUS, overflow: 'hidden' },
     caption: { ...type.body, fontSize: type.size.sm, lineHeight: 17, color: c.textMuted },
     captionBlock: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm, gap: spacing.xs },
     group: { padding: spacing.lg, gap: spacing.sm },
