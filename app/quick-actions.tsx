@@ -50,7 +50,7 @@ export default function QuickActionsScreen() {
   return (
     <SettingsPage title="Quick actions">
       <Stack.Screen options={{ headerShown: false }} />
-      <Card>
+      <Card pad>
         <Text style={s.title}>Selected</Text>
         {selected.length === 0 ? <EmptyBlock icon="download" title={emptyCopy.title} body={emptyCopy.body} /> : null}
         <FlatList showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} overScrollMode="always" bounces
@@ -72,7 +72,7 @@ export default function QuickActionsScreen() {
           ItemSeparatorComponent={() => <View style={{ height: spacing.xs }} />}
         />
       </Card>
-      <Card>
+      <Card pad>
         <Text style={s.title}>Available</Text>
         {available.length === 0 ? <Text style={s.sub}>All actions selected.</Text> : null}
         <FlatList showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} overScrollMode="always" bounces
@@ -81,7 +81,7 @@ export default function QuickActionsScreen() {
           renderItem={({ item }) => (
             <View style={s.row}>
               <Text style={s.label}>{item.label}</Text>
-              <Button label="Add" variant="ghost" onPress={() => add(item.id)} />
+              <IconButton icon="plus" accessibilityLabel={`Add ${item.label}`} onPress={() => add(item.id)} />
             </View>
           )}
           ItemSeparatorComponent={() => <View style={{ height: spacing.xs }} />}
