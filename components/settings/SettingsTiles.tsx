@@ -8,6 +8,7 @@ import { alpha, spacing, type } from '../../constants/theme';
 import { haptic } from '../../constants/haptics';
 import { WaaverIcon, type WaaverIconName } from '../WaaverIcon';
 import { SoftShape, type SoftShapeKind } from '../expressive/SoftShape';
+import { useSettingAccent } from './SettingBadge';
 import { SETTINGS_ACCENTS, CATEGORY_ACCENTS, SETTINGS_WHITE } from '../../constants/settingsAccents';
 import { mixHex, tonalTile } from '../../constants/expressivePalette';
 import { contrastRatio, ensureContrast } from '../../utils/color';
@@ -151,6 +152,17 @@ export interface QuickToggle {
   value?: string;
 }
 
+/** A quick toggle's icon in its group's circle. */
+function QuickIcon({ icon, selected }: { icon: WaaverIconName; selected?: boolean }) {
+  const accent = useSettingAccent();
+  if (!accent) return null;
+  return (
+    <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: accent.bg }}>
+      <WaaverIcon name={icon} size={20} color={accent.fg} selected={selected} />
+    </View>
+  );
+}
+
 /** The sheet's quick toggles: a tile each for the settings people flip most. On is a tertiary pill, off is quiet. */
 export function QuickToggles({ items }: { items: QuickToggle[] }) {
   const { roles, dark } = useTheme();
@@ -177,9 +189,9 @@ export function QuickToggles({ items }: { items: QuickToggle[] }) {
             accessibilityRole="button"
             accessibilityLabel={t.title}
           >
-            <WaaverIcon name={t.icon} size={26} color={openTone.fg} />
+            <QuickIcon icon={t.icon} />
             <View style={styles.toggleText}>
-              <Text style={[styles.toggleTitle, { color: openTone.fg }]} numberOfLines={1}>{t.title}</Text>
+              <Text style={[styles.toggleTitle, { color: openTone.fg }]} numberOfLines={2}>{t.title}</Text>
               <Text style={[styles.toggleState, { color: openTone.fg }]} numberOfLines={1}>{t.value ?? 'Open'}</Text>
             </View>
           </PressableScale>
@@ -196,9 +208,9 @@ export function QuickToggles({ items }: { items: QuickToggle[] }) {
           accessibilityLabel={t.title}
           accessibilityState={{ checked: t.on }}
         >
-          <WaaverIcon name={t.icon} size={26} color={t.on ? onTone.fg : r.ink} selected={t.on} />
+          <QuickIcon icon={t.icon} selected={t.on} />
           <View style={styles.toggleText}>
-            <Text style={[styles.toggleTitle, { color: t.on ? onTone.fg : r.ink }]} numberOfLines={1}>{t.title}</Text>
+            <Text style={[styles.toggleTitle, { color: t.on ? onTone.fg : r.ink }]} numberOfLines={2}>{t.title}</Text>
             <Text style={[styles.toggleState, { color: t.on ? onTone.fg : r.ink2 }]}>{t.on ? 'On' : 'Off'}</Text>
           </View>
         </PressableScale>
@@ -234,7 +246,7 @@ const makeStyles = (r: ExpressiveRoles | null) =>
     title: { ...type.heading, fontSize: 22, lineHeight: 26 }, // design-exception: tile title 22, like the reference cards
     titleRow: { fontSize: 18, lineHeight: 22 }, // design-exception: compact tile title 18
     sub: { ...type.body, fontSize: 13, lineHeight: 17, marginTop: 2, opacity: 0.8 }, // design-exception: tile caption 13
-    toggle: { height: 76, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 12 }, // design-exception: quick toggle 104 high, radius 32
+    toggle: { height: 76, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }, // design-exception: quick toggle 104 high, radius 32
     toggleText: { flex: 1, minWidth: 0 },
     toggleTitle: { ...type.bodyStrong, fontSize: 16, lineHeight: 20 }, // design-exception: toggle title 16
     toggleState: { ...type.body, fontSize: 13, lineHeight: 17, marginTop: 1 }, // design-exception: toggle state 13

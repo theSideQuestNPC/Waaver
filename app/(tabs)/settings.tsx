@@ -12,7 +12,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { maglevEngine } from 'maglev-engine';
 import { useSettings } from '../../context/SettingsContext';
-import { useTheme } from '../../context/ThemeContext';
+import { useTheme, SettingsTheme } from '../../context/ThemeContext';
 import { useMaglevEngine as useEngine } from '../../context/EngineContext';
 import { Banner, EDGES_NO_BOTTOM, IconButton, ListRow, Screen, SectionHeader, Toggle } from '../../components/ui';
 import { PixelIconName } from '../../components/PixelIcon';
@@ -38,6 +38,7 @@ import { debridOn } from '../../utils/debridAdd';
 import { SettingsFocusProvider } from '../../components/settings/settingsFocus';
 import { SETTINGS_INDEX } from '../../utils/settingsIndex';
 import { StopWaaverDialog, StopWaaverRow } from '../../components/settings/StopWaaver';
+import { SettingTone } from '../../components/settings/SettingBadge';
 import { SettingsSearchField, SettingsSearchResults } from '../../components/settings/SettingsSearch';
 
 const ACCENT_LABEL = {
@@ -317,6 +318,8 @@ export default function SettingsIndex() {
   const scrollToY = useCallback((y: number, animated: boolean) => scrollRef.current?.scrollTo({ y, animated }), []);
 
   return (
+    <SettingTone.Provider value="settings">
+    <SettingsTheme accent={null}>
     <Screen title={expressive ? undefined : 'SETTINGS'} edges={EDGES_NO_BOTTOM} contentStyle={styles.body}>
       <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} overScrollMode="always" bounces
         ref={scrollRef}
@@ -418,6 +421,8 @@ export default function SettingsIndex() {
       </ScrollView>
       <StopWaaverDialog visible={stopOpen} onClose={() => setStopOpen(false)} />
     </Screen>
+    </SettingsTheme>
+    </SettingTone.Provider>
   );
 }
 
