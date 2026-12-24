@@ -5,13 +5,13 @@ import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { useTheme } from '../context/ThemeContext';
 import { M3Radius } from '../constants/shapesM3';
 import { ThemeColors, radius, spacing, type } from '../constants/theme';
-import { formatSpeed } from '../constants/format';
+import { formatBytes, formatSpeed } from '../constants/format';
 import { DISPLAY_FONT } from '../constants/fontStyles';
-import { useEngineTelemetryTick } from '../context/EngineContext';
+import { useEngineTelemetry, useEngineTelemetryTick } from '../context/EngineContext';
+import { useFreeSpace } from './expressive/HeroTiles';
 import { shouldRecordSpeedSample } from '../utils/speedTelemetry';
 import { Button } from './ui';
 import { WaveSpeedCard, type WaveSpeedAction } from './expressive/WaveSpeedCard';
-import { setAddMenuOpen } from './add/addMenuStore';
 import { WaaverIcon, type WaaverIconName } from './WaaverIcon';
 import type { ExpressiveRoles } from '../constants/expressivePalette';
 
@@ -144,10 +144,21 @@ function ExpressiveSpeedTelemetryHeader({
     ]);
   }, [downloadBytes, uploadBytes, isActive, telemetryTick]);
 
+  // Nothing moving: a big 0 says nothing, so show the room left and the newest finished file.
+  const fs = useFreeSpace();
+  const { downloads } = useEngineTelemetry();
+  const idle = useMemo(() => {
+    if (downloadBytes > 0 || uploadBytes > 0 || progress) return undefined;
+    const done = downloads.filter((d) => d.state === 'finished').sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0))[0];
+    const [value, unit] = fs ? formatBytes(fs.free).split(' ') : [];
+    return {
+      free: value ? { value, unit: `${unit} free` } : undefined,
+      last: done ? { name: done.name, size: done.size ? formatBytes(done.size) : '' } : undefined,
+    };
+  }, [downloadBytes, uploadBytes, progress, downloads, fs]);
   const points = useMemo(() => history.map((h) => ({ at: h.at, value: h.download })), [history]);
   const actions: WaveSpeedAction[] = [
     ...(actionFn ? [{ label: actionFn.label, icon: actionFn.icon, onPress: actionFn.run }] : []),
-    { label: 'Add', icon: 'plus' as const, onPress: () => setAddMenuOpen(true) },
   ];
   return (
     <View style={bleed ? undefined : hs.wrap}>
@@ -160,6 +171,7 @@ function ExpressiveSpeedTelemetryHeader({
         progressText={progress ? progress.text : undefined}
         actions={actions}
         running={isActive}
+        idle={idle}
       />
     </View>
   );

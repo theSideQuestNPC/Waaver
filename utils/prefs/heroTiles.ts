@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from 'react';
 import { kvGet, kvSet } from './kv.ts';
 
-export const HERO_TILES = ['speed', 'storage', 'overview', 'speedtest', 'today'] as const;
+export const HERO_TILES = ['speed', 'storage', 'speedtest', 'today'] as const;
 export type HeroTileId = (typeof HERO_TILES)[number];
 
 export interface HeroTilePrefs {

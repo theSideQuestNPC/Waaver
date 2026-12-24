@@ -22,15 +22,15 @@ require('node:module').registerHooks({
 });
 async function main() {
   const t = await import('../utils/prefs/heroTiles.ts');
-  check('default order is every tile, none hidden', t.getHeroTiles().order.join() === 'speed,storage,overview,speedtest,today' && t.getHeroTiles().hidden.length === 0);
-  const fixed = t.normaliseHeroTiles({ order: ['overview', 'bogus', 'overview', 'speed'], hidden: ['speed', 'storage', 'nope'] });
-  check('unknown and repeated ids are dropped, missing ones appended', fixed.order.join() === 'overview,speed,storage,speedtest,today', fixed.order.join());
+  check('default order is every tile, none hidden', t.getHeroTiles().order.join() === 'speed,storage,speedtest,today' && t.getHeroTiles().hidden.length === 0);
+  const fixed = t.normaliseHeroTiles({ order: ['today', 'overview', 'today', 'speed'], hidden: ['speed', 'storage', 'nope'] });
+  check('unknown and repeated ids are dropped, missing ones appended', fixed.order.join() === 'today,speed,storage,speedtest', fixed.order.join());
   check('the speed tile can never be hidden', !fixed.hidden.includes('speed') && fixed.hidden.join() === 'storage');
-  check('visible tiles keep order and skip hidden', t.visibleHeroTiles(fixed).join() === 'overview,speed,speedtest,today');
+  check('visible tiles keep order and skip hidden', t.visibleHeroTiles(fixed).join() === 'today,speed,speedtest');
   check('speed is always visible', t.visibleHeroTiles({ order: ['storage'], hidden: [] }).includes('speed'));
-  t.setHeroTiles({ order: ['storage', 'speed', 'overview', 'speedtest'], hidden: ['overview'] });
+  t.setHeroTiles({ order: ['storage', 'speed', 'today', 'speedtest'], hidden: ['today'] });
   t.resetHeroTilesCache();
-  check('the order is saved and read back', t.getHeroTiles().order.join() === 'storage,speed,overview,speedtest,today' && t.getHeroTiles().hidden.join() === 'overview');
+  check('the order is saved and read back', t.getHeroTiles().order.join() === 'storage,speed,today,speedtest' && t.getHeroTiles().hidden.join() === 'today');
 
   const st = await import('../utils/speedTest.ts');
   check('ping is the median, jitter the mean change', JSON.stringify(st.summarisePings([20, 30, 25, 100, 22])) === JSON.stringify({ pingMs: 25, jitterMs: 42 }), JSON.stringify(st.summarisePings([20, 30, 25, 100, 22])));

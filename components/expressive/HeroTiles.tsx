@@ -9,13 +9,13 @@ import { DISPLAY_FONT } from '../../constants/fontStyles';
 import { formatBytes } from '../../constants/format';
 import { useEngineActions, useMaglevEngine as useEngine } from '../../context/EngineContext';
 import { friendlyPath } from '../settings/SettingsParts';
-import { FILTERS } from '../transfers/model';
-import type { TransferFilter } from '../transfers/model';
 import { SoftShape } from './SoftShape';
 import { PopIn } from '../motion/PopIn';
 import { WaaverIcon, type WaaverIconName } from '../WaaverIcon';
 import { useReduceMotion } from '../motion/useReduceMotion';
 import { PressableScale } from '../ui/PressableScale';
+import { LoadingDots } from '../ui';
+import { WavyProgress } from './WavyProgress';
 import { formatSpeed } from '../../constants/format';
 import { useSpeedUnit } from '../../utils/prefs/speedUnit';
 import { todayTileCopy } from '../../constants/copy';
@@ -51,14 +51,9 @@ function TileShell({ topInset, header, icon, title, spin = true, children }: { t
   );
 }
 
-/** Real free and total space on the device, from the same call the dock rail uses. Unavailable says so instead of guessing. */
-export function StorageTile({ topInset, header }: { topInset: number; header: React.ReactNode }) {
-  const { roles } = useTheme();
-  const r = useMemo(() => heroTileRoles(roles as ExpressiveRoles), [roles]);
-  const { short } = useResponsive();
-  const styles = useMemo(() => makeStyles(r, short), [r, short]);
+/** Free and total room on the phone: undefined while reading, null when it can't be read. */
+export function useFreeSpace() {
   const { getFreeSpace } = useEngineActions();
-  const { storageStatus, defaultStoragePath } = useEngine();
   const [fs, setFs] = useState<{ free: number; total: number } | null | undefined>(undefined);
   useEffect(() => {
     let alive = true;
@@ -76,6 +71,17 @@ export function StorageTile({ topInset, header }: { topInset: number; header: Re
       clearInterval(id);
     };
   }, [getFreeSpace]);
+  return fs;
+}
+
+/** Real free and total space on the device, from the same call the dock rail uses. Unavailable says so instead of guessing. */
+export function StorageTile({ topInset, header }: { topInset: number; header: React.ReactNode }) {
+  const { roles } = useTheme();
+  const r = useMemo(() => heroTileRoles(roles as ExpressiveRoles), [roles]);
+  const { short } = useResponsive();
+  const styles = useMemo(() => makeStyles(r, short), [r, short]);
+  const { storageStatus, defaultStoragePath } = useEngine();
+  const fs = useFreeSpace();
   const used = fs ? Math.max(0, fs.total - fs.free) : 0;
   const frac = fs ? Math.min(1, used / fs.total) : 0;
   const folder = friendlyPath(storageStatus?.path || defaultStoragePath || '');
@@ -167,33 +173,6 @@ export function TodayTile({ topInset, header }: { topInset: number; header: Reac
   );
 }
 
-/** How many waves are in each state, from the same counts the filter pills use. */
-export function OverviewTile({ topInset, header, counts }: { topInset: number; header: React.ReactNode; counts: Record<TransferFilter, number> }) {
-  const { roles } = useTheme();
-  const r = useMemo(() => heroTileRoles(roles as ExpressiveRoles), [roles]);
-  const { short } = useResponsive();
-  const styles = useMemo(() => makeStyles(r, short), [r, short]);
-  const states = FILTERS.filter((f) => f.id !== 'all');
-  return (
-    <TileShell topInset={topInset} header={header} icon="queue" title="Overview">
-      <View style={styles.mid}>
-        <Text style={styles.num}>{String(counts.all ?? 0)}</Text>
-        <Text style={styles.unitText}>{(counts.all ?? 0) === 1 ? 'wave' : 'waves'}</Text>
-      </View>
-      <View style={styles.chips}>
-        {states.map((f, i) => (
-          <PopIn key={f.id} index={3 + i}>
-            <View style={styles.chip}>
-              <Text style={styles.chipCount}>{String(counts[f.id] ?? 0)}</Text>
-              <Text style={styles.chipLabel}>{f.label}</Text>
-            </View>
-          </PopIn>
-        ))}
-      </View>
-    </TileShell>
-  );
-}
-
 /** A real speed test: ping, jitter, download and upload. It runs only when the person taps Run. */
 export function SpeedTestTile({ topInset, header }: { topInset: number; header: React.ReactNode }) {
   const { roles } = useTheme();
@@ -208,7 +187,7 @@ export function SpeedTestTile({ topInset, header }: { topInset: number; header: 
   const label: Record<string, string> = { ping: 'Checking ping…', down: 'Testing download…', up: 'Testing upload…' };
   const stat = (name: string, value: string | null, unit: string) => (
     <View style={styles.chip} key={name}>
-      <Text style={styles.chipCount}>{value ?? '–'}</Text>
+      {value == null && busy ? <LoadingDots color={r.heron} /> : <Text style={styles.chipCount}>{value ?? '–'}</Text>}
       <Text style={styles.chipLabel}>{unit ? `${name} · ${unit}` : name}</Text>
     </View>
   );
@@ -216,9 +195,14 @@ export function SpeedTestTile({ topInset, header }: { topInset: number; header: 
   return (
     <TileShell topInset={topInset} header={header} icon="bandwidth" title="Speed test" spin={busy}>
       <View style={styles.mid}>
-        <Text style={styles.num} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-          {down ? down[0] : busy ? '…' : '–'}
-        </Text>
+        {!down && busy ? (
+          // A flowing wave where the number will be, until there is one.
+          <View style={{ flex: 1, alignSelf: 'center' }}><WavyProgress progress={1} active color={r.heron} /></View>
+        ) : (
+          <Text style={styles.num} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+            {down ? down[0] : '–'}
+          </Text>
+        )}
         <Text style={styles.unitText}>{down ? down[1] : 'download'}</Text>
       </View>
       <View style={styles.chips}>
