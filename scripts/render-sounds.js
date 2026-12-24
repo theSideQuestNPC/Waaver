@@ -17,7 +17,7 @@ const PACKS = {
   spark: { name: 'Spark', wave: 'sine', root: 698.46, notes: [0, 7], sp: 0.075, dur: 0.25, att: 0.002, lp: 5200, from: 0.9, gt: 0.035, verb: 0.07 },
 };
 // The app's events and the HTML's: finished = complete, removed = delete = dismiss. Resume reuses the start sound in packFiles.ts.
-const EVENTS = { finished: 'complete', start: 'start', pause: 'pause', removed: 'delete', error: 'error' };
+const EVENTS = { finished: 'complete', start: 'start', pause: 'pause', removed: 'delete', error: 'error', touch: 'touch', toggle: 'toggle' };
 
 /** Exponential ramp between two positive values; clamps outside [t0, t1]. */
 function expRamp(v0, v1, t0, t1, t) {
@@ -123,15 +123,19 @@ function render(st, ev) {
   else if (ev === 'pause') { notes = [notes[1] || notes[0], notes[0]]; sp = Math.max(0.07, sp * 0.92); v = 0.15; dur = Math.min(dur * 0.55, 0.22); }
   else if (ev === 'delete' || ev === 'dismiss') { notes = [notes[0]]; sp = 0.08; v = 0.12; dur = Math.min(dur * 0.42, 0.14); }
   else if (ev === 'error') { notes = [0, notes.length > 1 ? notes[1] : 3]; root *= 0.72; sp = 0.085; v = 0.17; dur = Math.min(dur * 0.55, 0.22); o = { att: Math.max(0.002, st.att), lp: Math.min(st.lp, 3200) }; }
+  // The two interface ticks: one very short high note for a tap, a quick two-note rise for a switch. Both stay dry.
+  else if (ev === 'touch') { notes = [notes[notes.length - 1]]; v = 0.09; dur = 0.055; }
+  else if (ev === 'toggle') { notes = [0, 7]; sp = 0.038; v = 0.12; dur = 0.07; }
   notes.forEach((n, k) => note(dry, t + k * sp, root * Math.pow(2, n / 12), dur, st, v * (1 - k * 0.05), o));
 
   const mix = new Float32Array(LEN);
   for (let i = 0; i < LEN; i++) mix[i] = dry[i];
   const send = new Float32Array(LEN);
-  const verbVal = Math.min(0.16, st.verb);
+  const tick = ev === 'touch' || ev === 'toggle';
+  const verbVal = tick ? 0 : Math.min(0.16, st.verb);
   for (let i = 0; i < LEN; i++) send[i] += dry[i] * verbVal;
   const echoMix = Math.min(0.12, st.echo ? st.echo[2] : 0);
-  if (echoMix > 0.005 && ev !== 'error') {
+  if (echoMix > 0.005 && ev !== 'error' && !tick) {
     const d = Math.round((st.echo ? st.echo[0] : 0.22) * SR);
     const fb = st.echo ? st.echo[1] : 0.32;
     const line = new Float32Array(LEN);

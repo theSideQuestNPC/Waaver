@@ -12,6 +12,7 @@ hand: change the pack in the script and render again.
 | `pause` | `pause.wav` | A transfer is paused |
 | `removed` | `removed.wav` | Something is deleted or dismissed (one sound for both) |
 | `error` | `error.wav` | An action fails or is refused |
-| `touch` | none | A tap stays silent |
+| `touch` | `touch.wav` | A tap or a selection |
+| `toggle` | `toggle.wav` | A switch turns on or off |
 
 `utils/sounds/packFiles.ts` lists the files (Metro needs static `require`s); `registry.ts` lists the packs.
