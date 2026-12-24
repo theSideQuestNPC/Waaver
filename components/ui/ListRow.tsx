@@ -7,6 +7,7 @@ import { PixelIcon, PixelIconName } from '../PixelIcon';
 import { PressableScale } from './PressableScale';
 import { ExperimentalTag } from './ExperimentalTag';
 import { FocusAnchor, rowKey } from '../settings/settingsFocus';
+import { SettingBadge, useSettingAccent } from '../settings/SettingBadge';
 import { RowTitleScope, useDebugButton } from '../../utils/debug/debugControls';
 
 /** True inside a Settings Card: rows in a group sit edge to edge, without their own rounded corner. */
@@ -68,6 +69,10 @@ function ListRowBody({
   const { fontScale } = useWindowDimensions();
   const inGroup = useContext(ListGroupContext);
   const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
+  // A row inside a settings group wears that group's circle, and its words under the title take the group's colour.
+  const group = useSettingAccent();
+  const accent = inGroup ? group : null;
+  const soft = accent ? { color: accent.ink } : null;
   const rowStyle = [styles.row, inGroup && expressive && styles.rowGrouped];
   // A trailing value (a time, a folder, a summary) is squeezed into 45% of the row. When it would lose its end, it
   // moves under the title and gets the full width. A large font always moves it; otherwise an invisible copy of the
@@ -92,7 +97,9 @@ function ListRowBody({
 
   const body = (
     <>
-      {icon ? (
+      {accent ? (
+        <SettingBadge title={title} icon={icon} />
+      ) : icon ? (
         <View style={styles.tile}>
           <PixelIcon
             name={icon}
@@ -116,12 +123,12 @@ function ListRowBody({
           </Text>
         )}
         {valueBelow ? (
-          <Text style={styles.valueBelow} numberOfLines={3}>
+          <Text style={[styles.valueBelow, soft]} numberOfLines={3}>
             {value}
           </Text>
         ) : null}
         {subtitle ? (
-          <Text style={[styles.subtitle, subtitleTone === 'danger' && { color: colors.danger }]} >
+          <Text style={[styles.subtitle, soft, subtitleTone === 'danger' && { color: colors.danger }]} >
             {subtitle}
           </Text>
         ) : null}
@@ -139,7 +146,7 @@ function ListRowBody({
               {/* Keyed by the measured value so each new value mounts fresh and always reports its width. */}
               <Text
                 key={`shown|${measureKey}`}
-                style={styles.value}
+                style={[styles.value, soft]}
                 numberOfLines={1}
                 onLayout={(e) => report('shown', e.nativeEvent.layout.width)}
               >
