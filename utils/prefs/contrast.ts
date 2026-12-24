@@ -4,13 +4,13 @@ import { kvGet, kvSet } from './kv.ts';
 
 export const CONTRAST_KEY = 'waaver.theme.contrast.v1';
 export const DEFAULT_CONTRAST = 55;
-export const CONTRAST_PALETTES = ['violet', 'mono', 'ocean', 'lime', 'sunset', 'rose', 'mint', 'amber', 'berry', 'custom'] as const;
+export const CONTRAST_PALETTES = ['ocean', 'lagoon', 'fern', 'rose', 'plum', 'coral', 'abyss', 'seaglass', 'pearl', 'custom'] as const;
 export type ContrastPalette = (typeof CONTRAST_PALETTES)[number];
 export type ContrastMap = Record<ContrastPalette, number>;
 
 const listeners = new Set<() => void>();
 let cache: ContrastMap | null = null;
-const FALLBACK: ContrastMap = { violet: DEFAULT_CONTRAST, mono: DEFAULT_CONTRAST, ocean: DEFAULT_CONTRAST, lime: DEFAULT_CONTRAST, sunset: DEFAULT_CONTRAST, rose: DEFAULT_CONTRAST, mint: DEFAULT_CONTRAST, amber: DEFAULT_CONTRAST, berry: DEFAULT_CONTRAST, custom: DEFAULT_CONTRAST };
+const FALLBACK = Object.fromEntries(CONTRAST_PALETTES.map((p) => [p, DEFAULT_CONTRAST])) as ContrastMap;
 
 export function clampContrast(n: unknown): number {
   return typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : DEFAULT_CONTRAST;
@@ -18,7 +18,7 @@ export function clampContrast(n: unknown): number {
 
 export function normaliseContrast(raw: unknown): ContrastMap {
   const o = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
-  return { violet: clampContrast(o.violet), mono: clampContrast(o.mono), ocean: clampContrast(o.ocean), lime: clampContrast(o.lime), sunset: clampContrast(o.sunset), rose: clampContrast(o.rose), mint: clampContrast(o.mint), amber: clampContrast(o.amber), berry: clampContrast(o.berry), custom: clampContrast(o.custom) };
+  return Object.fromEntries(CONTRAST_PALETTES.map((p) => [p, clampContrast(o[p])])) as ContrastMap;
 }
 
 /** The lowest contrast ratio text may have against its colour: 4.5 (the usual floor for reading) at 0, up to 12 at 100. */

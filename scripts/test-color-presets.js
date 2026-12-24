@@ -29,10 +29,10 @@ async function main() {
   const faint = c.ensureContrast('#E37A2E', '#FF8A3A', 7);
   check('faint text is pushed until it reads, and keeps reading when already fine', c.contrastRatio(faint, '#FF8A3A') >= 7 && c.ensureContrast('#000000', '#FF8A3A', 7) === '#000000');
   check('text that cannot reach the ratio goes to the best extreme, not past it', c.ensureContrast('#888888', '#777777', 21) === '#FFFFFF' || c.ensureContrast('#888888', '#777777', 21) === '#000000');
-  check('contrast levels are kept per palette and clamped', k.normaliseContrast({ ocean: 200, violet: -3 }).ocean === 100 && k.normaliseContrast({ ocean: 200, violet: -3 }).violet === 0 && k.normaliseContrast(null).mono === k.DEFAULT_CONTRAST && k.minContrastRatio(0) === 4.5 && k.minContrastRatio(100) === 12);
+  check('contrast levels are kept per palette and clamped', k.normaliseContrast({ ocean: 200, plum: -3 }).ocean === 100 && k.normaliseContrast({ ocean: 200, plum: -3 }).plum === 0 && k.normaliseContrast(null).pearl === k.DEFAULT_CONTRAST && k.minContrastRatio(0) === 4.5 && k.minContrastRatio(100) === 12);
   const pal = await import('../constants/expressivePalette.ts');
   const col = await import('../utils/color.ts');
-  for (const preset of ['violet', 'mono', 'ocean', 'lime', 'sunset', 'rose', 'mint', 'amber', 'berry']) {
+  for (const preset of ['ocean', 'lagoon', 'fern', 'rose', 'plum', 'coral', 'abyss', 'seaglass', 'pearl']) {
     for (const dark of [false, true]) {
       const r = pal.buildExpressiveRoles({ preset, dark, contrast: 'standard', pureBlack: false, scheme: undefined, seeds: undefined });
       const pairs = [[r.aon, r.a], [r.bon, r.b], [r.con, r.c], [r.ink, r.bg], [r.ink, r.s1], [r.pillOn, r.pill]];

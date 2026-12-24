@@ -140,7 +140,9 @@ export function ThemeM3Provider({ children }: ThemeM3ProviderProps) {
     // The default look changed to light + Ocean: once, a look saved by the earlier default (dark Violet) gives way to it.
     const adoptDefault = kvGet(DEFAULTS_V2_KEY) !== '1';
     if (adoptDefault) kvSet(DEFAULTS_V2_KEY, '1');
-    const validPreset = (!adoptDefault && (savedPreset as ExpressivePreset)) || defaultExpressiveTheme.preset;
+    // A palette that no longer exists (Violet, Mono and the others) gives way to Ocean, colours and all.
+    const gone = !!savedPreset && !(savedPreset in presetSeeds) && savedPreset !== 'custom';
+    const validPreset = (!adoptDefault && !gone && (savedPreset as ExpressivePreset)) || defaultExpressiveTheme.preset;
     // The default mode is now light: once, a mode saved by an earlier default gives way to it. The palette stays.
     const adoptLight = kvGet(LIGHT_DEFAULT_KEY) !== '1';
     if (adoptLight) kvSet(LIGHT_DEFAULT_KEY, '1');
@@ -150,9 +152,9 @@ export function ThemeM3Provider({ children }: ThemeM3ProviderProps) {
     
     setExpressiveThemeState({
       seeds: {
-        primary: (!adoptDefault && savedPrimary) || base.primary,
-        secondary: (!adoptDefault && savedSecondary) || base.secondary,
-        tertiary: (!adoptDefault && savedTertiary) || base.tertiary,
+        primary: (!adoptDefault && !gone && savedPrimary) || base.primary,
+        secondary: (!adoptDefault && !gone && savedSecondary) || base.secondary,
+        tertiary: (!adoptDefault && !gone && savedTertiary) || base.tertiary,
       },
       preset: validPreset,
       mode: validMode,

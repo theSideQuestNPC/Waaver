@@ -15,7 +15,20 @@
 import * as material from '@material/material-color-utilities';
 
 export type ThemeSystem = 'classic' | 'expressive';
-export type ExpressivePreset = 'violet' | 'mono' | 'ocean' | 'lime' | 'sunset' | 'rose' | 'mint' | 'amber' | 'berry' | 'custom';
+export type ExpressivePreset = 'ocean' | 'lagoon' | 'fern' | 'rose' | 'plum' | 'coral' | 'abyss' | 'seaglass' | 'pearl' | 'custom';
+
+/** The nine built-in palettes, in the order every picker shows them. Ocean is the default. */
+export const PALETTE_PRESETS: readonly { id: Exclude<ExpressivePreset, 'custom'>; label: string }[] = [
+  { id: 'ocean', label: 'Ocean' },
+  { id: 'lagoon', label: 'Lagoon' },
+  { id: 'fern', label: 'Fern' },
+  { id: 'rose', label: 'Rose' },
+  { id: 'plum', label: 'Plum' },
+  { id: 'coral', label: 'Dried coral' },
+  { id: 'abyss', label: 'Abyss' },
+  { id: 'seaglass', label: 'Sea glass' },
+  { id: 'pearl', label: 'Pearl' },
+];
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type ContrastLevel = 'standard' | 'medium' | 'high';
 
@@ -28,15 +41,15 @@ export interface ColorSeeds {
 
 /** Preset seed configurations */
 export const presetSeeds: Record<ExpressivePreset, ColorSeeds> = {
-  violet: { primary: '#D2B0FF', secondary: '#9D6BFF', tertiary: '#E4F24B' },
-  mono: { primary: '#7A7A7A', secondary: '#7A7A7A', tertiary: '#7A7A7A' },
-  ocean: { primary: '#8FD3FF', secondary: '#FFB784', tertiary: '#F2E06A' },
-  lime: { primary: '#C6F135', secondary: '#FFB4A2', tertiary: '#5FE0C0' },
-  sunset: { primary: '#FFB59A', secondary: '#FFC24D', tertiary: '#D9B8FF' },
-  rose: { primary: '#FFB0CE', secondary: '#8FE3C8', tertiary: '#FFD04D' },
-  mint: { primary: '#6FE3CC', secondary: '#FFB38A', tertiary: '#C9B6FF' },
-  amber: { primary: '#FFC857', secondary: '#7FD0E8', tertiary: '#FF9FB8' },
-  berry: { primary: '#F0B2FF', secondary: '#9FE6C0', tertiary: '#FFD76A' },
+  ocean: { primary: '#8FD3FF', secondary: '#FF9F57', tertiary: '#FFD83D' },
+  lagoon: { primary: '#7FD0C6', secondary: '#FF8F7A', tertiary: '#FFD83D' },
+  fern: { primary: '#9FD6A2', secondary: '#FFB052', tertiary: '#F6DE38' },
+  rose: { primary: '#FFA8CB', secondary: '#5FD6AC', tertiary: '#FFCB42' },
+  plum: { primary: '#D5A6F5', secondary: '#FF9F57', tertiary: '#FFD83D' },
+  coral: { primary: '#F0A28E', secondary: '#E98E73', tertiary: '#F7C0A8' },
+  abyss: { primary: '#7FBBDD', secondary: '#45C2D0', tertiary: '#F0D348' },
+  seaglass: { primary: '#7FD6DD', secondary: '#A78FF5', tertiary: '#FFCB45' },
+  pearl: { primary: '#C5ADEA', secondary: '#EE97C2', tertiary: '#F9D46F' },
   custom: { primary: '#C8B7FF', secondary: '#FFB3DA', tertiary: '#E4F24B' }, // Default custom
 };
 
@@ -238,8 +251,8 @@ export function classicToM3(c: {
 
 /** Default Expressive theme configuration */
 export const defaultExpressiveTheme: ExpressiveTheme = {
-  seeds: presetSeeds.violet,
-  preset: 'violet',
+  seeds: presetSeeds.ocean,
+  preset: 'ocean',
   mode: 'light',
   contrast: 'standard',
   oledMode: false,
