@@ -2769,7 +2769,7 @@ const ALL_SETTINGS: SettingEntry[] = [
     "Wave tiles",
     "interface",
     "Appearance",
-    ["tiles", "storage", "overview", "swipe", "hero", "order", "pager", "wave speed", "reorder"],
+    ["tiles", "storage", "swipe", "hero", "order", "pager", "wave speed", "reorder"],
   ),
   e(
     "appearance-turning-shapes",
