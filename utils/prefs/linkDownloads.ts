@@ -11,10 +11,10 @@ export const PART_CHOICES = [1, 2, 4, 8, 16, 32] as const;
 export type DownloadParts = (typeof PART_CHOICES)[number];
 
 /**
- * Eight for anyone who never picked a count. Only an explicit choice is stored, so an absent value reads as this
- * default and a stored 4 stays 4.
+ * Sixteen for anyone who never picked a count (Maglev uses 8). Only an explicit choice is stored, so an absent value
+ * reads as this default and a stored 4 stays 4.
  */
-export const DEFAULT_DOWNLOAD_PARTS: DownloadParts = 8;
+export const DEFAULT_DOWNLOAD_PARTS: DownloadParts = 16;
 
 /**
  * Why a file gets one connection whatever the Parts value is, or null when the person's choice still counts.
@@ -36,8 +36,8 @@ export function partsDecidedByFile(probe: { size: number | null; resumable: bool
 export const STREAM_CHUNK_CHOICES = [3, 6, 9, 12] as const;
 export type StreamChunks = (typeof STREAM_CHUNK_CHOICES)[number];
 
-/** Six is what streams always used, so anyone who never picked keeps today's behaviour. */
-export const DEFAULT_STREAM_CHUNKS: StreamChunks = 6;
+/** Nine for anyone who never picked (Maglev uses 6). */
+export const DEFAULT_STREAM_CHUNKS: StreamChunks = 9;
 
 export interface LinkDownloadPrefs {
   /** Parts per download (links, video sites, the browser, playlists): 1, 2, 4, 8, 16 or 32. */

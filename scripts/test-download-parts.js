@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Feature 5: parts per link download. The pref (1, 2, 4 or 8, default 4) lives in utils/prefs/linkDownloads.ts,
+// Feature 5: parts per link download. The pref (1 to 32, default 16) lives in utils/prefs/linkDownloads.ts,
 // PartsSection renders it on Settings > Downloads, and add-download passes `segments` with every plain-file add.
 // Streams (HLS/DASH) go through StreamSheet and get no parts control.
 // Needs Node 22.18+ (runs the TypeScript source directly via type stripping).
@@ -25,17 +25,17 @@ async function main() {
   console.log('pref');
   const P = await import('../utils/prefs/linkDownloads.ts');
   check('allowed values are 1, 2, 4, 8, 16, 32', JSON.stringify([...P.PART_CHOICES]) === '[1,2,4,8,16,32]', JSON.stringify(P.PART_CHOICES));
-  check('default is 8', P.DEFAULT_DOWNLOAD_PARTS === 8);
-  check('fresh install reads 8', P.getLinkDownloadPrefs().downloadParts === 8);
+  check('default is 16', P.DEFAULT_DOWNLOAD_PARTS === 16);
+  check('fresh install reads 16', P.getLinkDownloadPrefs().downloadParts === 16);
   check('normalize keeps 1, 2, 4, 8, 16 and 32', [1, 2, 4, 8, 16, 32].every((n) => P.normalizeDownloadParts(n) === n));
-  check('normalize rejects 3 and falls back to 8', P.normalizeDownloadParts(3) === 8);
-  check('normalize rejects 17 and falls back to 8', P.normalizeDownloadParts(17) === 8);
-  check('normalize rejects 33 and falls back to 8', P.normalizeDownloadParts(33) === 8);
-  check('normalize rejects a string and falls back to 8', P.normalizeDownloadParts('8') === 8);
-  check('normalize rejects null and falls back to 8', P.normalizeDownloadParts(null) === 8);
-  check('normalize rejects 0 and falls back to 8', P.normalizeDownloadParts(0) === 8);
+  check('normalize rejects 3 and falls back to 16', P.normalizeDownloadParts(3) === 16);
+  check('normalize rejects 17 and falls back to 16', P.normalizeDownloadParts(17) === 16);
+  check('normalize rejects 33 and falls back to 16', P.normalizeDownloadParts(33) === 16);
+  check('normalize rejects a string and falls back to 16', P.normalizeDownloadParts('8') === 16);
+  check('normalize rejects null and falls back to 16', P.normalizeDownloadParts(null) === 16);
+  check('normalize rejects 0 and falls back to 16', P.normalizeDownloadParts(0) === 16);
   check('update stores an allowed value', (P.updateLinkDownloadPrefs({ downloadParts: 16 }), P.getLinkDownloadPrefs().downloadParts === 16));
-  check('update with a bad value is coerced to 8', (P.updateLinkDownloadPrefs({ downloadParts: 5 }), P.getLinkDownloadPrefs().downloadParts === 8));
+  check('update with a bad value is coerced to 16', (P.updateLinkDownloadPrefs({ downloadParts: 5 }), P.getLinkDownloadPrefs().downloadParts === 16));
   check('partsSegments carries the current setting', (P.updateLinkDownloadPrefs({ downloadParts: 2 }), P.partsSegments().segments === 2));
   // A stored explicit 4 stays 4: only an absent value takes the new default.
   const kv = await import('../utils/prefs/kv.ts');
@@ -74,7 +74,7 @@ async function main() {
   // 0.26: the engine splits downloads (#70), so Parts is shown and an add sends the chosen count (reality rule 6).
   console.log('parts reach the engine');
   check('no PARTS_ENABLED flag left', !('PARTS_ENABLED' in P) && !/PARTS_ENABLED/.test(add));
-  check('default is 8 parts', P.DEFAULT_DOWNLOAD_PARTS === 8);
+  check('default is 16 parts', P.DEFAULT_DOWNLOAD_PARTS === 16);
   check('add-download sends the override or the pref', /const parts: DownloadParts = partsOverride \?\? linkPrefs\.downloadParts;/.test(add) && /segments: parts/.test(add));
   check('add-download shows the Parts row', /<PartsRow defaultParts=\{linkPrefs\.downloadParts\} picked=\{partsOverride\}/.test(add));
   check('the file decides: no size, no resume, under 8 MiB', P.partsDecidedByFile({ size: null, resumable: true }) === 'sizeUnknown' && P.partsDecidedByFile({ size: 50e6, resumable: false }) === 'oneServer' && P.partsDecidedByFile({ size: 1e6, resumable: true }) === 'small' && P.partsDecidedByFile({ size: 8 * 1024 * 1024, resumable: true }) === null);
@@ -102,28 +102,28 @@ async function main() {
   check('addDownload body found before its native call', addDl.length > 0 && addDl.startsWith('fun addDownload('));
   check('addTorrent no longer gives the link-download defaults', addTor.length > 0 && !/QuickSharePrefs\.(downloadParts|streamChunks)/.test(addTor));
   check('Kotlin gives every add with no count the setting (Quick card, playlists, feeds)', /!opts\.containsKey\("segments"\)[\s\S]{0,120}QuickSharePrefs\.downloadParts\(c\)/.test(host));
-  check('Kotlin reads 8 before the app has pushed one', /DEFAULT_DOWNLOAD_PARTS = 8/.test(read('modules/maglev-engine/android/src/main/java/com/maglev/engine/share/QuickSharePrefs.kt')));
+  check('Kotlin reads 16 before the app has pushed one', /DEFAULT_DOWNLOAD_PARTS = 16/.test(read('modules/maglev-engine/android/src/main/java/com/maglev/engine/share/QuickSharePrefs.kt')));
   check('the mock engine accepts 32 and refuses 33', /o\.segments > 32/.test(read('modules/maglev-engine/src/MaglevMockDownloads.ts')));
   const idx = await import('../utils/settingsIndex.ts');
-  check('Kotlin takes 1 to 32 parts and keeps 8 as the default', /DOWNLOAD_PARTS_RANGE = 1\.\.32/.test(read('modules/maglev-engine/android/src/main/java/com/maglev/engine/share/QuickSharePrefs.kt')));
+  check('Kotlin takes 1 to 32 parts and keeps 16 as the default', /DOWNLOAD_PARTS_RANGE = 1\.\.32/.test(read('modules/maglev-engine/android/src/main/java/com/maglev/engine/share/QuickSharePrefs.kt')));
   check('Rust takes 1 to 32 parts', /MAX_PARTS: u32 = 32/.test(read('native/maglev-core/src/http_dl/driver/segments.rs')) && /Use 1 to 32 connections/.test(readRustModule('native/maglev-core/src/http_dl/driver.rs')));
 
   // Video stream chunks: the stream twin of the Parts setting.
   console.log('stream chunks');
   check('stream chunk choices are 3, 6, 9, 12', JSON.stringify([...P.STREAM_CHUNK_CHOICES]) === '[3,6,9,12]');
-  P.updateLinkDownloadPrefs({ downloadParts: 8, streamChunks: 6 });
-  check('stream chunks default to 6', P.DEFAULT_STREAM_CHUNKS === 6 && P.getLinkDownloadPrefs().streamChunks === 6);
+  P.updateLinkDownloadPrefs({ downloadParts: 8, streamChunks: 9 });
+  check('stream chunks default to 9', P.DEFAULT_STREAM_CHUNKS === 9 && P.getLinkDownloadPrefs().streamChunks === 9);
   check('normalize keeps 3, 6, 9 and 12', [3, 6, 9, 12].every((n) => P.normalizeStreamChunks(n) === n));
-  check('normalize rejects 4, 13, 0, a string and null', [4, 13, 0, '6', null].every((v) => P.normalizeStreamChunks(v) === 6));
+  check('normalize rejects 4, 13, 0, a string and null', [4, 13, 0, '6', null].every((v) => P.normalizeStreamChunks(v) === 9));
   check('update stores an allowed chunk count', (P.updateLinkDownloadPrefs({ streamChunks: 12 }), P.getLinkDownloadPrefs().streamChunks === 12));
-  check('update with a bad chunk count is coerced to 6', (P.updateLinkDownloadPrefs({ streamChunks: 5 }), P.getLinkDownloadPrefs().streamChunks === 6));
+  check('update with a bad chunk count is coerced to 9', (P.updateLinkDownloadPrefs({ streamChunks: 5 }), P.getLinkDownloadPrefs().streamChunks === 9));
   check('changing chunks leaves parts alone', (P.updateLinkDownloadPrefs({ downloadParts: 32, streamChunks: 9 }), P.getLinkDownloadPrefs().downloadParts === 32 && P.getLinkDownloadPrefs().streamChunks === 9));
-  P.updateLinkDownloadPrefs({ downloadParts: 8, streamChunks: 6 });
+  P.updateLinkDownloadPrefs({ downloadParts: 8, streamChunks: 9 });
   check('PartsSection offers the chunk choices with a plain label and caption', /stops=\{STREAM_CHUNK_CHOICES\}/.test(parts) && parts.includes('label="Video stream parts at once"') && /update\(\{ streamChunks: v as StreamChunks \}\)/.test(parts) && /Uses more memory/.test(parts));
   check('both settings are sliders', (parts.match(/<SliderSetting/g) || []).length === 2);
   check('the chunk setting is pushed to Kotlin', /setStreamChunks\(p\.streamChunks\)/.test(read('context/SettingsContext.tsx')));
   check('Kotlin gives streams and joined pairs the chunk setting', /containsKey\("stream"\) \|\| opts\.containsKey\("parts"\)[\s\S]{0,160}QuickSharePrefs\.streamChunks\(c\)/.test(host));
-  check('Kotlin reads 6 before the app has pushed one and takes 1 to 12', /DEFAULT_STREAM_CHUNKS = 6/.test(read('modules/maglev-engine/android/src/main/java/com/maglev/engine/share/QuickSharePrefs.kt')) && /STREAM_CHUNKS_RANGE = 1\.\.12/.test(read('modules/maglev-engine/android/src/main/java/com/maglev/engine/share/QuickSharePrefs.kt')));
+  check('Kotlin reads 9 before the app has pushed one and takes 1 to 12', /DEFAULT_STREAM_CHUNKS = 9/.test(read('modules/maglev-engine/android/src/main/java/com/maglev/engine/share/QuickSharePrefs.kt')) && /STREAM_CHUNKS_RANGE = 1\.\.12/.test(read('modules/maglev-engine/android/src/main/java/com/maglev/engine/share/QuickSharePrefs.kt')));
   const sm = read('native/maglev-core/src/http_dl/stream/mod.rs');
   check('Rust: default 6 in flight, at most 12, 192 MiB hard cap', /DEFAULT_IN_FLIGHT: usize = 6/.test(sm) && /MAX_IN_FLIGHT: usize = 12/.test(sm) && /MAX_IN_FLIGHT_BYTES: u64 = 192 \* 1024 \* 1024/.test(sm));
   check('Rust: the byte cap scales by 16 MiB a chunk', /IN_FLIGHT_BYTES_PER_CHUNK: u64 = 16 \* 1024 \* 1024/.test(sm));

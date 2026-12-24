@@ -25,11 +25,11 @@ object QuickSharePrefs {
     const val KEY_EMBED_IN_VIDEO = "embed_in_video"
 
     /** The Parts setting before the app ever pushed one. */
-    const val DEFAULT_DOWNLOAD_PARTS = 8
+    const val DEFAULT_DOWNLOAD_PARTS = 16
     val DOWNLOAD_PARTS_RANGE = 1..32
 
     /** The Video stream chunks setting before the app ever pushed one. */
-    const val DEFAULT_STREAM_CHUNKS = 6
+    const val DEFAULT_STREAM_CHUNKS = 9
     val STREAM_CHUNKS_RANGE = 1..12
 
     /** What the Audio settings say: the format to save, the sound quality to take, and the MP3 bitrate. */
