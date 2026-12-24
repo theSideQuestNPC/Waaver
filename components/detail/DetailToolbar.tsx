@@ -22,7 +22,7 @@ export interface ToolbarAction {
 }
 
 /**
- * Expressive transfer pages: a small floating toolbar at the bottom, on the dock's surface. The primary action carries its
+ * Expressive transfer pages: a small floating toolbar at the bottom, in the tertiary colour. The primary action carries its
  * word; the rest are round icon buttons. It replaces the actions that used to sit in the top bar, so nothing is lost,
  * and lives where the thumb is. Pages leave room for it with `DETAIL_TOOLBAR_SPACE`.
  */
@@ -37,7 +37,7 @@ export function DetailToolbar({ actions }: { actions: ToolbarAction[] }) {
       <Animated.View
         entering={motion.disabled ? undefined : FadeInDown.springify().damping(14).stiffness(220)}
         exiting={motion.disabled ? undefined : FadeOutDown.duration(motion.fast)}
-        style={[styles.bar, { backgroundColor: roles.dock }]}
+        style={[styles.bar, { backgroundColor: roles.c }]}
         accessibilityRole="toolbar"
       >
         {actions.map((a) => (
@@ -53,7 +53,7 @@ export function DetailToolbar({ actions }: { actions: ToolbarAction[] }) {
             onPress={a.onPress}
             style={[a.primary ? styles.primary : styles.round, a.primary && { backgroundColor: roles.a }, a.disabled && styles.off]}
           >
-            <PixelIcon name={a.icon} size={20} color={a.primary ? roles.aon : roles.dockOn} />
+            <PixelIcon name={a.icon} size={20} color={a.primary ? roles.aon : roles.con} />
             {a.primary ? <Text style={[styles.label, { color: roles.aon }]} numberOfLines={1}>{a.label}</Text> : null}
           </PressableScale>
         ))}

@@ -17,6 +17,8 @@ const SHAPES = {
   flower: [5, 33, 14],
   puffy: [9, 39, 5],
   tri: [3, 36, 13],
+  // Resting: a plain circle, for something that is waiting.
+  circle: [1, 46, 0],
 } as const;
 
 export type SoftShapeKind = keyof typeof SHAPES;

@@ -51,13 +51,17 @@ export interface WaveSpeedCardProps {
   dots?: boolean;
   /** Only the content, with no card, header or background of its own: for a page inside a pager that draws them. */
   flush?: boolean;
+  /** A detail page's small fact tiles under the bar. Only values that are really known. */
+  stats?: { label: string; value: string }[];
+  /** Nothing is moving: room left on the phone takes the numeral's place and the last finished file the chart's. */
+  idle?: { free?: { value: string; unit: string }; last?: { name: string; size: string } };
 }
 
 /**
  * The wave speed card: a badge and the state, the speed in big numerals, a row of rounded bars for the last minute,
  * and how far along it is. The home screen shows the sum of everything; a detail page shows one transfer.
  */
-export function WaveSpeedCard({ bps, history, status, progress, progressText, actions, running, bleed, eta, dots, flush }: WaveSpeedCardProps) {
+export function WaveSpeedCard({ bps, history, status, progress, progressText, actions, running, bleed, eta, dots, flush, idle, stats }: WaveSpeedCardProps) {
   const { roles } = useTheme();
   const r = useMemo(() => heroTileRoles(roles as ExpressiveRoles), [roles]);
   const reduce = useReduceMotion();
@@ -96,10 +100,18 @@ export function WaveSpeedCard({ bps, history, status, progress, progressText, ac
       <PopIn index={2} grow={false} enabled={!flush}>
       <View style={dots ? styles.midDots : styles.mid}>
         <View style={dots ? styles.numbersDots : styles.numbers}>
-          <Text style={styles.num} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{value}</Text>
-          <Text style={styles.unit}>{unit}</Text>
+          <Text style={styles.num} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{idle?.free?.value ?? value}</Text>
+          <Text style={styles.unit}>{idle?.free?.unit ?? unit}</Text>
         </View>
         <View style={styles.chart}>
+          {idle?.last ? (
+            <View style={styles.last}>
+              <Text style={styles.axisText}>Last finished</Text>
+              <Text style={styles.lastName} numberOfLines={2} ellipsizeMode="middle">{idle.last.name}</Text>
+              <Text style={styles.axisText}>{idle.last.size}</Text>
+            </View>
+          ) : (
+          <>
           {dots ? (
             <View style={styles.dotField} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
               {bars.map((b, i) => {
@@ -129,6 +141,8 @@ export function WaveSpeedCard({ bps, history, status, progress, progressText, ac
             <Text style={styles.axisText}>60s ago</Text>
             <Text style={styles.axisText}>Now</Text>
           </View>
+          </>
+          )}
         </View>
       </View>
       </PopIn>
@@ -140,6 +154,17 @@ export function WaveSpeedCard({ bps, history, status, progress, progressText, ac
           <Text style={styles.etaText}>{progress == null ? ' ' : eta ?? ' '}</Text>
         </View>
         </PopIn>
+      ) : null}
+
+      {stats && stats.length > 0 ? (
+        <View style={styles.stats}>
+          {stats.map((s) => (
+            <View key={s.label} style={styles.stat} accessible accessibilityLabel={`${s.label}: ${s.value}`}>
+              <Text style={styles.statLabel} numberOfLines={1}>{s.label}</Text>
+              <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{s.value}</Text>
+            </View>
+          ))}
+        </View>
       ) : null}
 
       {actions && actions.length > 0 ? (
@@ -177,13 +202,15 @@ const makeStyles = (r: ExpressiveRoles, short: boolean) =>
     // No fixed height: the field grows to fit all seven dots, so the top row is never clipped.
     dotField: { flexDirection: 'row', gap: 3, minHeight: short ? 72 : 92 }, // design-exception: dot field height floor
     dotCol: { flex: 1, flexDirection: 'column-reverse', justifyContent: 'flex-start', gap: 3 }, // design-exception: dot gap 3
-    dot: { width: '100%', aspectRatio: 1, borderRadius: 99, backgroundColor: alpha(r.heron, 0.14) },
-    // The darker, highlighted dots wear the tertiary colour.
-    dotOn: { backgroundColor: r.c },
+    dot: { width: '100%', aspectRatio: 1, borderRadius: 99, backgroundColor: alpha(r.a, 0.22) },
+    // Lit dots wear the primary; the rest are a soft wash of it.
+    dotOn: { backgroundColor: r.a },
     hidden: { height: 0, overflow: 'hidden' },
     num: { fontFamily: SPEED_FONT, fontSize: 84, lineHeight: 80, letterSpacing: 0, color: r.heron }, // design-exception: card numeral 56 in the display face
     unit: { ...type.bodyStrong, fontSize: 18, lineHeight: 22, color: r.heron }, // design-exception: unit 18
     chart: { flex: 1 },
+    last: { gap: 2, paddingBottom: 4 }, // design-exception: last finished lines
+    lastName: { ...type.bodyStrong, fontSize: 16, lineHeight: 20, color: r.heron }, // design-exception: file name 16
     bars: { height: short ? 56 : 72, flexDirection: 'row', alignItems: 'flex-end', gap: 4 }, // design-exception: bar chart 86 high, 4 gap
     slot: { flex: 1, height: '100%', borderRadius: 99, backgroundColor: alpha(r.heron, 0.14), justifyContent: 'flex-end', overflow: 'hidden' },
     fillBar: { width: '100%', borderRadius: 99, backgroundColor: r.heroAcc },
@@ -192,6 +219,10 @@ const makeStyles = (r: ExpressiveRoles, short: boolean) =>
     progress: { gap: 8 },
     progressText: { ...type.body, fontSize: 13, color: r.heron, opacity: 0.9 }, // design-exception: progress caption 13
     etaText: { ...type.bodyStrong, fontSize: 14, color: r.heron }, // design-exception: time-left sentence 14
+    stats: { flexDirection: 'row', gap: 8 },
+    stat: { flex: 1, borderRadius: 18, padding: 10, gap: 2, backgroundColor: alpha(r.heron, 0.1) }, // design-exception: stat tile 18 corners
+    statLabel: { ...type.body, fontSize: 12, color: r.heron, opacity: 0.8 }, // design-exception: tile caption 12
+    statValue: { ...type.bodyStrong, fontSize: 15, color: r.heron }, // design-exception: tile value 15
     actions: { flexDirection: 'row', gap: 10, marginTop: 2 },
     pill: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 38, paddingHorizontal: 14, borderRadius: 12, backgroundColor: alpha(r.heron, 0.16) }, // design-exception: assist chip 38 high, 12 corners
     pillText: { ...type.bodyStrong, fontSize: 14, color: r.heron }, // design-exception: pill label 15

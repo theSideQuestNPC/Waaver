@@ -4,6 +4,8 @@ import { useTheme } from '../../context/ThemeContext';
 import { M3Radius } from '../../constants/shapesM3';
 
 import { DISPLAY_FONT } from '../../constants/fontStyles';
+import { formatBytes, formatSpeed } from '../../constants/format';
+import { detailStatsCopy } from '../../constants/copy';
 import { ThemeColors, alpha, radius, spacing, type } from '../../constants/theme';
 import { WaveSpeedCard } from '../expressive/WaveSpeedCard';
 import { useEtaPhrase } from '../expressive/useEtaPhrase';
@@ -61,6 +63,16 @@ export function ProgressCard({ badge, percent, percentLabel, progress, indetermi
   const eta = useEtaPhrase(remainingBytes ?? null, speedBps ?? 0, expressive && !!moving);
   const styles = useMemo(() => makeStyles(colors, expressive, roles?.a, roles?.aon), [colors, expressive, roles]);
   if (waveCard) {
+    // Facts for the tiles, each only when it is really known.
+    const moved = history.filter((p) => p.value > 0);
+    const left = remainingBytes ?? 0;
+    const stats: { label: string; value: string }[] = [];
+    if (left > 0) stats.push({ label: detailStatsCopy.left, value: formatBytes(left) });
+    if (moved.length > 0) stats.push({ label: detailStatsCopy.average, value: formatSpeed(moved.reduce((sum, p) => sum + p.value, 0) / moved.length) });
+    if (moving && left > 0 && (speedBps ?? 0) > 0) {
+      const at = new Date(Date.now() + (left / (speedBps as number)) * 1000);
+      stats.push({ label: detailStatsCopy.doneBy, value: at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+    }
     return (
       <View style={styles.waveWrap} accessibilityLabel={accessibilityLabel}>
         <WaveSpeedCard
@@ -71,6 +83,7 @@ export function ProgressCard({ badge, percent, percentLabel, progress, indetermi
           progressText={[percent, sizeText].filter(Boolean).join('  ·  ')}
           running={!!moving}
           eta={eta}
+          stats={stats}
           dots
           bleed={bleed}
         />
@@ -116,7 +129,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean, block?: string, onBlock
     waveWrap: { marginBottom: spacing.md, gap: spacing.md },
     srBar: { height: 0, overflow: 'hidden', opacity: 0 },
     summaryTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md },
-    badge: { flexShrink: 1, alignSelf: 'flex-start', borderRadius: expressive ? M3Radius.full : radius.sm, borderWidth: expressive ? 0 : 1, paddingHorizontal: expressive ? spacing.md : spacing.sm, paddingVertical: expressive ? spacing.xs : 2 },
+    badge: { flexShrink: 1, alignSelf: expressive ? 'center' : 'flex-start', borderRadius: expressive ? M3Radius.full : radius.sm, borderWidth: expressive ? 0 : 1, paddingHorizontal: expressive ? spacing.md : spacing.sm, paddingVertical: expressive ? spacing.xs : 2 },
     badgeText: { ...type.bodyStrong, fontSize: type.size.sm },
     percent: { ...(expressive ? { fontFamily: DISPLAY_FONT } : type.monoBold), fontSize: expressive ? 48 : type.size.xxl, color: expressive ? onBlock ?? c.text : c.text }, // design-exception: sheet big percent
   });
