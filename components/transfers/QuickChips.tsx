@@ -34,7 +34,7 @@ export function QuickChips({ onScan, onOpenFile }: { onScan?: () => void; onOpen
   };
   return (
     <View style={quickChipStyles.row}>
-      <Chip compact={tight} label={note ?? 'Paste'} icon={bare ? undefined : 'clipboard'} selected={false} onPress={() => void paste()} />
+      <Chip compact={tight} tertiary label={note ?? 'Paste'} icon={bare ? undefined : 'clipboard'} selected onPress={() => void paste()} />
       {onScan ? <Chip compact={tight} label="Scan" icon={bare ? undefined : 'qr'} onPress={onScan} /> : null}
       <Chip compact={tight} label="File" icon={bare ? undefined : 'file'} onPress={onOpenFile} />
       <Chip compact={tight} label="Inspect" icon={bare ? undefined : 'search'} onPress={() => router.push('/link-inspector' as never)} />
@@ -44,5 +44,5 @@ export function QuickChips({ onScan, onOpenFile }: { onScan?: () => void; onOpen
 
 const quickChipStyles = StyleSheet.create({
   // Four compact chips share one row; on a very narrow phone they wrap rather than squeeze.
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: spacing.lg, paddingTop: spacing.lg }, // design-exception: chip gap 6
+  row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, paddingHorizontal: spacing.lg, paddingTop: spacing.lg }, // design-exception: chip gap 6
 });

@@ -6,13 +6,13 @@ import { useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from 'e
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HeaderBar } from '../../components/HeaderBar';
 import { SurpriseSheet } from '../../components/add/SurpriseSheet';
-import { HeroPager, OverviewTile, SpeedTestTile, StorageTile, TodayTile } from '../../components/expressive/HeroTiles';
+import { HeroPager, SpeedTestTile, StorageTile, TodayTile } from '../../components/expressive/HeroTiles';
 import { useHeroTiles, visibleHeroTiles } from '../../utils/prefs/heroTiles';
 import { useFinishedShelf } from '../../utils/prefs/finishedShelf';
 import { PopIn } from '../../components/motion/PopIn';
 import { HoldSheet, type HoldAction } from '../../components/transfers/HoldSheet';
 import { PlainIconButtons } from '../../components/ui/IconButton';
-import { waveBackground, type ExpressiveRoles } from '../../constants/expressivePalette';
+import { type ExpressiveRoles } from '../../constants/expressivePalette';
 import { FilterPills } from '../../components/FilterPills';
 import { CARD_GAP, TransferCard } from '../../components/TransferCard';
 import { DownloadCard } from '../../components/transfers/DownloadCard';
@@ -184,9 +184,9 @@ async function openStorageSettings() {
 export default function TransfersScreen() {
   const { colors, expressive, roles } = useTheme();
   // Expressive: the page below the hero wears a tint of the secondary colour.
-  const pageBg = expressive && roles ? waveBackground(roles as ExpressiveRoles) : undefined;
+  const pageBg = expressive ? colors.bg : undefined;
   // Text and icons that sit straight on that page use the secondary colour's own on-colour, so they stay readable.
-  const pageInk = expressive && roles ? (roles as ExpressiveRoles).aon : undefined;
+  const pageInk = expressive ? colors.text : undefined;
   const reduceMotion = useReduceMotion();
   const dockClearance = useDockClearance();
   const styles = useMemo(() => makeStyles(colors, expressive, dockClearance), [colors, expressive, dockClearance]);
@@ -786,11 +786,11 @@ export default function TransfersScreen() {
   const heroTop =
     bleed && heroRoles ? (
       <View style={{ paddingTop: insets.top }}>
-        <WavesTopBar title={wavesHomeCopy.title} status={wavesStatus} color={heroRoles.aon}>
+        <WavesTopBar title={wavesHomeCopy.title} status={wavesStatus} color={colors.text}>
           <PlainIconButtons.Provider value>
-            <IconButton icon="more" accessibilityLabel="More options" color={heroRoles.aon} pressableRef={moreRef} onPress={() => setMoreOpen(true)} />
-            <IconButton icon="sort" accessibilityLabel="Sort transfers" color={heroRoles.aon} onPress={() => setSortOpen(true)} />
-            <IconButton icon="search" accessibilityLabel={searchOpen ? 'Close filter' : 'Filter transfers by name'} color={heroRoles.aon} selected={searchOpen} onPress={() => toggleSearch()} />
+            <IconButton icon="more" accessibilityLabel="More options" color={colors.text} pressableRef={moreRef} onPress={() => setMoreOpen(true)} />
+            <IconButton icon="sort" accessibilityLabel="Sort transfers" color={colors.text} onPress={() => setSortOpen(true)} />
+            <IconButton icon="search" accessibilityLabel={searchOpen ? 'Close filter' : 'Filter transfers by name'} color={colors.text} selected={searchOpen} onPress={() => toggleSearch()} />
           </PlainIconButtons.Provider>
         </WavesTopBar>
       </View>
@@ -848,10 +848,8 @@ export default function TransfersScreen() {
             <StorageTile key={id} topInset={0} header={null} />
           ) : id === 'speedtest' ? (
             <SpeedTestTile key={id} topInset={0} header={null} />
-          ) : id === 'today' ? (
-            <TodayTile key={id} topInset={0} header={null} />
           ) : (
-            <OverviewTile key={id} topInset={0} header={null} counts={counts} />
+            <TodayTile key={id} topInset={0} header={null} />
           ),
         )}
       />
@@ -860,13 +858,14 @@ export default function TransfersScreen() {
     );
   // The quick chips sit above the wave speed tile only when real wave cards are in the list. With no waves, the tips
   // screen shows them itself, above the first tip card. They never sit above the top bar (More, Sort, Search).
-  const quickChips = <QuickChips onScan={() => router.push('/scan-qr' as never)} onOpenFile={() => void openFile()} />;
+  // They step aside while something is downloading: the + button by the dock is the way to add then.
+  const quickChips = counts.downloading > 0 ? null : <QuickChips onScan={() => router.push('/scan-qr' as never)} onOpenFile={() => void openFile()} />;
   // A normal rounded card under the title, with the page showing round it, not a slab that runs to the top.
   const heroBlock = bleed && heroTop ? <View>{heroTop}{headInList ? quickChips : null}<View style={styles.heroCard}>{heroNode}</View></View> : headInList ? <View>{quickChips}{heroNode}</View> : heroNode;
   const clearFinishedRow =
     filter === 'done' && finishedCount > 0 && !selectionMode ? (
       <View style={styles.clearRow}>
-        <Text style={styles.clearCount}>{transfersMenuCopy.finishedCount(finishedCount)}</Text>
+        <Text style={[styles.clearCount, expressive && roles ? { color: colors.text } : null]}>{transfersMenuCopy.finishedCount(finishedCount)}</Text>
         <Button label="Clear finished" icon="trash" variant="secondary" onPress={() => setClearOpen(true)} />
       </View>
     ) : null;
@@ -1046,7 +1045,7 @@ export default function TransfersScreen() {
   const renderItem = useCallback(
     ({ item, index }: { item: WaveEntry<TransferTelemetry>; index: number }) => {
       if (item.kind === 'section') {
-        return <WaveSectionHeader title={wavesHomeCopy.sections[item.group]} count={item.count} color={heroRoles?.aon ?? colors.text} animate={expressive} />;
+        return <WaveSectionHeader title={wavesHomeCopy.sections[item.group]} count={item.count} color={colors.text} animate={expressive} />;
       }
       const stack: StackPosition = entries.length === 1 ? 'only' : index === 0 ? 'first' : index === entries.length - 1 ? 'last' : 'middle';
       // Cards sit one below the other; they never overlap. The colour cycle counts cards only, not headers.
