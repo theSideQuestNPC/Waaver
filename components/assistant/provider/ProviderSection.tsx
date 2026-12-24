@@ -14,6 +14,7 @@ import { useTheme } from '../../../context/ThemeContext';
 import { ThemeColors, spacing, type } from '../../../constants/theme';
 import { Banner, Button } from '../../ui';
 import { Card, Caption } from '../../settings/SettingsParts';
+import { SettingHead } from '../../settings/SettingBadge';
 import { providerName } from '../../../utils/assistant/providerMachine';
 import { presetById } from '../../../utils/prefs/assistant';
 import { modelDisplayName } from '../../../utils/assistant/models';
@@ -70,7 +71,7 @@ export function ProviderSection({ onExpireCards }: { onExpireCards?: () => void 
     return (
       <Card>
         <View style={s.body}>
-          <Text style={s.title}>Add a key to use the Assistant</Text>
+          <SettingHead title="Add a key to use the Assistant" icon="lock" plain={s.title} />
           <OpenRouterSignInButton onPress={p.signIn} />
           <Button label="Use another provider or paste a key" variant="ghost" onPress={p.startEdit} fullWidth testID="assistant-paste-key" />
         </View>

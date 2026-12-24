@@ -4,13 +4,21 @@ import { useTheme } from '../../context/ThemeContext';
 import { ThemeColors, alpha, radius, spacing, type, touch } from '../../constants/theme';
 import { PressableScale, Toggle } from '../ui';
 import type { ProviderInfo } from '../search/meta';
+import { useSettingAccent } from '../settings/SettingBadge';
 
 export function Monogram({ abbr, dashed, tint }: { abbr: string; dashed?: boolean; tint?: boolean }) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  // In a settings group the initials sit in the group's circle, like every other setting's icon.
+  const accent = useSettingAccent();
   return (
-    <View style={[styles.mono, dashed && styles.monoOff]} accessible={false} importantForAccessibility="no-hide-descendants">
-      <Text style={[styles.monoText, { color: dashed ? colors.textMuted : tint ? colors.accentText : colors.text }]}>{abbr}</Text>
+    <View
+      style={[styles.mono, dashed && styles.monoOff, accent && styles.monoRound, accent && !dashed && { backgroundColor: accent.bg }]}
+      testID={accent ? 'setting-badge' : undefined}
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+    >
+      <Text style={[styles.monoText, { color: dashed ? colors.textMuted : accent ? accent.fg : tint ? colors.accentText : colors.text }]}>{abbr}</Text>
     </View>
   );
 }
@@ -42,10 +50,11 @@ export interface ProviderRowProps {
 export function ProviderRow({ provider, enabled, position, note, noteTone = 'normal', first, onOpen, onToggle, onCheck, locked, toggleLabel, rowRef, checkRef }: ProviderRowProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  const noteColor = noteTone === 'accent' ? colors.accentText : noteTone === 'danger' ? colors.danger : noteTone === 'warning' ? colors.warning : colors.textMuted;
+  const accent = useSettingAccent();
+  const noteColor = noteTone === 'accent' ? colors.accentText : noteTone === 'danger' ? colors.danger : noteTone === 'warning' ? colors.warning : accent?.ink ?? colors.textMuted;
   const unsafe = !!provider.unsafeReason;
   return (
-    <View style={[styles.row, !first && styles.divider]}>
+    <View style={[styles.row, !first && !accent && styles.divider]}>
       {position !== undefined ? (
         <Text style={styles.position} accessibilityElementsHidden importantForAccessibility="no">
           {position}
@@ -125,6 +134,7 @@ const makeStyles = (c: ThemeColors) =>
       borderColor: c.border,
       backgroundColor: c.surfaceRaised,
     },
+    monoRound: { width: 40, height: 40, borderRadius: 20, borderWidth: 0 }, // design-exception: setting icon circle 40
     monoOff: { backgroundColor: 'transparent', borderColor: c.borderStrong, borderStyle: 'dashed' },
     monoText: { ...type.monoBold, fontSize: type.size.sm },
   });
