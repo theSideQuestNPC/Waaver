@@ -22,14 +22,16 @@ export interface ChipProps {
   pressableRef?: React.Ref<any>;
   /** Tighter sides, so a short row of chips fits on one line on a small phone. */
   compact?: boolean;
+  /** Expressive: when selected, fill with the tertiary (the home pages' accent). */
+  tertiary?: boolean;
 }
 
-export function Chip({ label, selected = false, onPress, count, icon, disabled = false, testID, role = 'button', pressableRef, compact = false }: ChipProps) {
+export function Chip({ label, selected = false, onPress, count, icon, disabled = false, testID, role = 'button', pressableRef, compact = false, tertiary = false }: ChipProps) {
   const { colors, expressive, roles, dark } = useTheme();
   const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
   // Expressive: a selected chip is the bolder tone of the palette (the vivid secondary in dark mode, the deep primary in
   // light), never a dark neutral; an idle chip stays the lighter, quieter surface. Its ink is checked against it.
-  const on = expressive && roles ? (dark ? { bg: roles.b, fg: ensureContrast(roles.bon, roles.b, 4.5) } : { bg: roles.a, fg: ensureContrast(roles.aon, roles.a, 4.5) }) : null;
+  const on = expressive && roles ? (tertiary ? { bg: roles.c, fg: ensureContrast(roles.con, roles.c, 4.5) } : dark ? { bg: roles.b, fg: ensureContrast(roles.bon, roles.b, 4.5) } : { bg: roles.a, fg: ensureContrast(roles.aon, roles.a, 4.5) }) : null;
   const hasCount = typeof count === 'number';
   return (
     <PressableScale
@@ -57,7 +59,7 @@ export function Chip({ label, selected = false, onPress, count, icon, disabled =
           <Text style={[styles.countText, { color: selected ? (on?.fg ?? (expressive ? colors.onAccent : colors.accentText)) : colors.textMuted }]}>{count}</Text>
         </View>
       ) : null}
-      {expressive && selected ? <WaaverIcon name="check" size={18} color={on?.fg ?? colors.onAccent} /> : expressive && icon ? <WaaverIcon name={icon} size={18} color={colors.textMuted} /> : null}
+      {expressive && selected && !(tertiary && icon) ? <WaaverIcon name="check" size={18} color={on?.fg ?? colors.onAccent} /> : expressive && icon ? <WaaverIcon name={icon} size={18} color={selected ? on?.fg ?? colors.onAccent : colors.textMuted} /> : null}
     </PressableScale>
   );
 }
