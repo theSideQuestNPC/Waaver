@@ -247,8 +247,8 @@ export function AddressSwipe({
 const makeStyles = (c: ThemeColors) =>
   StyleSheet.create({
     bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.xs, minHeight: 56 },
-    slot: { flex: 1, minWidth: touch.min, height: touch.min, overflow: 'hidden', borderRadius: radius.md },
-    fill: { flex: 1, flexDirection: 'row' },
+    slot: { flex: 1, minWidth: touch.min, height: touch.min + spacing.xs, overflow: 'hidden', borderRadius: radius.md },
+    fill: { flex: 1, flexDirection: 'row', alignItems: 'center' },
     hint: {
       ...StyleSheet.absoluteFill,
       justifyContent: 'center',

@@ -1521,10 +1521,13 @@ function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
         <View style={[styles.address, styles.addressEditing]}>
           {prefs.privateBrowsing ? (
             <PixelIcon name="shield" size={16} color={colors.accentText} accessibilityLabel={historyCopy.settings.privateIndicator} />
+          ) : expressive ? (
+            <PixelIcon name="search" size={20} color={colors.text} />
           ) : null}
           <View style={styles.addressInput}>
             <TextField
               bare
+              size={expressive ? 'lg' : 'md'}
               mono
               autoFocus
               ref={inputRef}
@@ -1650,6 +1653,7 @@ function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
               {hasBlockedRedirect ? <Text style={styles.redirectLabel}>{siteSheetCopy.redirectBlocked}</Text> : null}
             </Pressable>
           ) : null}
+          {expressive && !page?.url && !hasBlockedRedirect && !prefs.privateBrowsing ? <PixelIcon name="search" size={20} color={colors.text} /> : null}
           {/* Idle, the address is a plain label that can never take focus. AddressSwipe's tap calls startEditing; a screen
               reader's double tap has no touch to hand it, so the activate action calls it too. The label carries the
               address: TalkBack does not read a value on a button, so a bare "Address" label would hide it. box-none, not none: exploring by touch finds only what a
@@ -2127,11 +2131,12 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
     address: {
       flex: 1,
       minWidth: touch.min,
-      height: touch.min,
+      // Expressive: the same 48 high pill as the Search page's field.
+      height: expressive ? touch.min + spacing.xs : touch.min,
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.sm,
-      paddingHorizontal: spacing.md,
+      paddingHorizontal: expressive ? spacing.lg : spacing.md,
       // Expressive: a clearly tinted field, readable on a white page.
       backgroundColor: expressive ? c.surfaceRaised : c.surface,
       borderWidth: expressive ? 0 : 1,
@@ -2148,8 +2153,8 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
     // While editing the bar is Back arrow, field, Clear: no tab count, no menu.
     editBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.xs, paddingRight: spacing.md, minHeight: 56 },
     clearButton: { width: touch.min, height: touch.min, marginRight: -spacing.md, alignItems: 'center', justifyContent: 'center' },
-    input: { fontSize: type.size.md, paddingVertical: 0 },
-    idleLabel: { ...type.mono, flex: 1, minWidth: 0, color: c.text, fontSize: type.size.md, paddingVertical: 0 },
+    input: { fontSize: expressive ? type.size.lg : type.size.md, paddingVertical: 0 },
+    idleLabel: { ...(expressive ? type.body : type.mono), flex: 1, minWidth: 0, color: c.text, fontSize: expressive ? type.size.lg : type.size.md, paddingVertical: 0 },
     idlePlaceholder: { color: expressive ? c.textMuted : c.textFaint },
     tabButton: { width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center', ...(expressive ? { borderRadius: M3Radius.full, backgroundColor: c.surfaceRaised } : null) },
     tabBox: {
