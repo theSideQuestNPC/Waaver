@@ -59,6 +59,6 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
     heading: { ...type.heading, fontSize: type.size.xl, color: c.text },
     item: { gap: 2 },
     title: { ...type.bodyStrong, fontSize: type.size.base, color: c.text },
-    body: { ...type.body, fontSize: type.size.md, color: c.textMuted, lineHeight: 18 },
+    body: { ...type.body, fontSize: type.size.md, color: c.text, lineHeight: 18 },
     action: { marginTop: spacing.sm, alignSelf: 'flex-start' },
   });
