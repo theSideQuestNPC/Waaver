@@ -4,7 +4,8 @@ import { useTheme } from '../../context/ThemeContext';
 import { M3Radius } from '../../constants/shapesM3';
 
 import { ThemeColors, spacing, touch, type } from '../../constants/theme';
-import { PixelIcon } from '../PixelIcon';
+import { PixelIcon, type PixelIconName } from '../PixelIcon';
+import { FactArrow, FactBadge } from './factRow';
 import { PressableScale } from '../ui';
 
 interface Props {
@@ -21,16 +22,43 @@ interface Props {
   accessibilityHint?: string;
   disabled?: boolean;
   testID?: string;
+  /** Expressive: the row's own shaped badge. With it the label sits above the value. */
+  icon?: PixelIconName;
+  /** Expressive: what a tap does (Change, Open, Copy). The row shows an arrow; a screen reader says the word. */
+  action?: string;
 }
 
 /**
- * One fact on a detail page (Link, Saved to, Started, Speed): a label and its value on the page itself, with no box, no
- * icon tile and no divider. Rows are spaced by their own height so they stay 44 px to tap.
+ * One fact on a detail page (Link, Saved to, Started, Speed): a label and its value, with no box and no divider. In
+ * Expressive a row with an `icon` gets a shaped badge, the value in bold under its label, and an arrow if a tap does
+ * something. Rows are spaced by their own height so they stay 44 px to tap.
  */
-export function InfoRow({ label, value, valueNode, onPress, expanded, accessibilityLabel, accessibilityHint, disabled, testID }: Props) {
+export function InfoRow({ label, value, valueNode, onPress, expanded, accessibilityLabel, accessibilityHint, disabled, testID, icon, action }: Props) {
   const { colors, expressive } = useTheme();
   const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
-  const body = (
+  const rich = expressive && icon;
+  const body = rich ? (
+    <>
+      <FactBadge icon={icon} />
+      <View style={styles.richText}>
+        <Text style={styles.richLabel}>{label}</Text>
+        {valueNode ?? (
+          <Text style={styles.richValue} numberOfLines={2}>
+            {value}
+          </Text>
+        )}
+      </View>
+      {onPress ? (
+        expanded === undefined ? (
+          <FactArrow />
+        ) : (
+          <View style={expanded ? styles.flip : null}>
+            <PixelIcon name="chevron-down" size={24} color={colors.text} />
+          </View>
+        )
+      ) : null}
+    </>
+  ) : (
     <>
       <Text style={styles.label}>{label}</Text>
       <View style={styles.valueBox}>
@@ -49,7 +77,7 @@ export function InfoRow({ label, value, valueNode, onPress, expanded, accessibil
   );
   if (!onPress) {
     return (
-      <View style={styles.row} accessible accessibilityLabel={accessibilityLabel ?? `${label}, ${value ?? ''}`} testID={testID}>
+      <View style={[styles.row, rich && styles.richRow]} accessible accessibilityLabel={accessibilityLabel ?? `${label}, ${value ?? ''}`} testID={testID}>
         {body}
       </View>
     );
@@ -60,10 +88,10 @@ export function InfoRow({ label, value, valueNode, onPress, expanded, accessibil
       disabled={disabled}
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? `${label}, ${value ?? ''}`}
+      accessibilityLabel={accessibilityLabel ?? [label, value, action].filter(Boolean).join(', ')}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: !!disabled, ...(expanded === undefined ? null : { expanded }) }}
-      style={(pressed) => [styles.row, pressed && styles.pressed, disabled && styles.disabled]}
+      style={(pressed) => [styles.row, rich && styles.richRow, pressed && styles.pressed, disabled && styles.disabled]}
     >
       {body}
     </PressableScale>
@@ -87,4 +115,8 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
     valueBox: { flex: 1, alignItems: 'flex-end' },
     value: { ...type.body, fontSize: type.size.md, color: c.textMuted, textAlign: 'right' },
     flip: { transform: [{ scaleY: -1 }] },
+    richRow: { minHeight: 56 }, // design-exception: two-line row
+    richText: { flex: 1, gap: 2 },
+    richLabel: { ...type.body, fontSize: type.size.sm, color: c.textMuted },
+    richValue: { ...type.bodyStrong, fontSize: type.size.md, color: c.text },
   });

@@ -15,8 +15,8 @@ export function TimeRows({ addedAt, finishedAt }: { addedAt?: number; finishedAt
   if (!started && !finished) return null;
   return (
     <>
-      {started ? <InfoRow label={timeRowsCopy.started} value={started} /> : null}
-      {finished ? <InfoRow label={timeRowsCopy.finished} value={finished} /> : null}
+      {started ? <InfoRow label={timeRowsCopy.started} value={started} icon="clock" /> : null}
+      {finished ? <InfoRow label={timeRowsCopy.finished} value={finished} icon="check" /> : null}
     </>
   );
 }
