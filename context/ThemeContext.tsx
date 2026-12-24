@@ -3,8 +3,9 @@ import { useColorScheme } from 'react-native';
 import { useSettings } from './SettingsContext';
 import { ThemeM3Context } from './ThemeM3Provider';
 import { FontStyleName, resolveFontStyle } from '../constants/fontStyles';
-import { ExpressiveRoles, EXPRESSIVE_SCRIM, buildExpressiveRoles, mixHex, pageTintRoles } from '../constants/expressivePalette';
+import { ExpressiveRoles, EXPRESSIVE_SCRIM, buildExpressiveRoles, liftHex, mixHex } from '../constants/expressivePalette';
 import { ensureContrast } from '../utils/color';
+import { PURE_BLACK, SETTINGS_BLACK, SETTINGS_MATTE, SETTINGS_MATTE_RAISED, SETTINGS_MATTE_SURFACE, SETTINGS_WHITE } from '../constants/settingsAccents';
 import { boldnessFactor, useBoldness } from '../utils/prefs/boldness';
 import { minContrastRatio, useContrastLevel } from '../utils/prefs/contrast';
 import { EXPRESSIVE_FONT_STYLE } from '../constants/typographyM3';
@@ -68,7 +69,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const expressiveDark = expressive?.isDark;
   const expressiveConfig = expressive?.expressiveTheme;
   const boldness = useBoldness();
-  const contrastLevel = useContrastLevel(expressiveConfig?.preset ?? 'violet');
+  const contrastLevel = useContrastLevel(expressiveConfig?.preset ?? 'ocean');
   const appearance = settings.appearance as typeof settings.appearance & ExtendedAppearance;
   const legacyTheme = appearance.theme;
   const rawMode = appearance.mode;
@@ -123,8 +124,9 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       colors.textFaint = mixHex(r.ink2, r.bg, 0.3);
       // Primary is the action fill and the text/icon accent, so the palette's main colour (violet by default) carries the
       // app's buttons and selected states. Tertiary stays for highlights that name it (the Add button, refresh).
-      colors.accent = r.a;
-      colors.onAccent = r.aon;
+      // At night the surfaces are shades of the primary too, so the accent is a step lighter to stand out from them.
+      colors.accent = expressiveDark ? liftHex(r.a) : r.a;
+      colors.onAccent = expressiveDark ? ensureContrast(r.aon, colors.accent, 4.5) : r.aon;
       // The accent colour stays the same in both modes. As text on a surface it is lifted only as far as it must be to read.
       colors.accentText = ensureContrast(r.a, r.bg, 4.5);
       colors.download = r.a;
@@ -155,22 +157,66 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 };
 
-/**
- * Inside a page painted in the palette's primary (Waves, the detail pages), dark mode's charcoal containers read as
- * black holes on the light page. Here they become lighter tints of the page colour, with dark ink that is re-checked
- * against them. Light mode already has pale containers on those pages, so it passes through unchanged.
- */
+/** Detail pages and Waves fill their main buttons with the tertiary, so it shows up on the home pages. */
 export function PageTint({ children }: { children: React.ReactNode }) {
   const theme = useTheme();
   const value = useMemo<Theme>(() => {
     const r = theme.roles;
-    if (!theme.expressive || !r || !theme.dark) return theme;
-    const t = pageTintRoles(r, true);
-    if (!t) return theme;
-    const colors = { ...theme.colors, surface: t.s1, surfaceRaised: t.s2, text: t.ink, textMuted: t.ink2, textFaint: mixHex(t.ink2, t.s2, 0.3) };
-    return { ...theme, colors, roles: { ...r, ...t } };
+    if (!theme.expressive || !r) return theme;
+    return { ...theme, colors: { ...theme.colors, accent: r.c, onAccent: r.con } };
   }, [theme]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}
+
+/** The app's own theme, for a preview that must show the palette as it is while inside a settings group's colours. */
+const BaseThemeContext = createContext<Theme | null>(null);
+
+export function useBaseTheme(): Theme {
+  const theme = useTheme();
+  return useContext(BaseThemeContext) ?? theme;
+}
+
+export function OwnColors({ children }: { children: React.ReactNode }) {
+  return <ThemeContext.Provider value={useBaseTheme()}>{children}</ThemeContext.Provider>;
+}
+
+/**
+ * A settings page wears its group's colour (`accent`) on its switches, chips, buttons and sliders. At night, unless Pure
+ * black is on, it also takes a neutral matte black look. The main list passes no accent and takes only the black.
+ */
+export function SettingsTheme({ accent, children }: { accent: string | null; children: React.ReactNode }) {
+  const theme = useTheme();
+  const value = useMemo<Theme>(() => {
+    const r = theme.roles;
+    if (!theme.expressive || !r) return theme;
+    const colors = { ...theme.colors };
+    const roles = { ...r };
+    if (theme.dark && colors.bg !== PURE_BLACK) {
+      colors.bg = roles.bg = SETTINGS_MATTE;
+      colors.surface = roles.s1 = SETTINGS_MATTE_SURFACE;
+      colors.surfaceRaised = roles.s2 = SETTINGS_MATTE_RAISED;
+    }
+    if (accent) {
+      // By day the colour is deepened until white words read on it; at night it is lifted off the black.
+      const fill = theme.dark ? liftHex(accent) : ensureContrast(accent, SETTINGS_WHITE, 4.5);
+      const on = ensureContrast(SETTINGS_WHITE, fill, 4.5);
+      const soft = mixHex(accent, theme.dark ? SETTINGS_BLACK : SETTINGS_WHITE, theme.dark ? 0.55 : 0.8);
+      roles.a = roles.c = roles.pill = fill;
+      roles.aon = roles.con = roles.pillOn = on;
+      roles.b = soft;
+      roles.bon = ensureContrast(accent, soft, 4.5);
+      colors.accent = colors.focus = colors.selBorder = colors.firstBorder = fill;
+      colors.onAccent = on;
+      colors.accentText = colors.firstFg = ensureContrast(accent, colors.surface, 4.5);
+      colors.selBg = colors.firstBg = alpha(fill, 0.1);
+    }
+    return { ...theme, colors, roles };
+  }, [theme, accent]);
+  return (
+    <BaseThemeContext.Provider value={theme}>
+      <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
+    </BaseThemeContext.Provider>
+  );
 }
 
 export function useTheme(): Theme {
