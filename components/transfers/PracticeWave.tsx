@@ -3,14 +3,14 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { type } from '../../constants/theme';
 import { DISPLAY_FONT } from '../../constants/fontStyles';
-import { roleCycle, type ExpressiveRoles } from '../../constants/expressivePalette';
+import { type ExpressiveRoles } from '../../constants/expressivePalette';
 import { PressableScale } from '../ui';
 import { SoftShape } from '../expressive/SoftShape';
 import { WavyProgress } from '../expressive/WavyProgress';
 import { WaaverIcon } from '../WaaverIcon';
 import { playSound } from '../../utils/sounds';
 import { SwipeRow } from './SwipeRow';
-import { STACK_CARD_HEIGHT, stackCorners, type StackPosition } from './ExpressiveCardFace';
+import { stackCorners, type StackPosition } from './ExpressiveCardFace';
 
 type Phase = 'down' | 'paused' | 'done' | 'gone';
 /** One tick moves the practice download this far (of 1), every 100 ms: about thirty-five seconds start to finish, so there is time to try the gestures. */
@@ -59,8 +59,8 @@ export function PracticeWave({ index, position, onDismiss }: { index: number; po
   }, [phase]);
 
   if (!r) return null;
-  // The practice card is the second tip, so it wears the secondary colour.
-  const { bg, fg } = roleCycle(r, index);
+  const bg = r.s2;
+  const fg = r.ink;
   const toggle = () => {
     if (phase === 'down') setPhase('paused');
     else if (phase === 'paused') setPhase('down');
@@ -85,8 +85,8 @@ export function PracticeWave({ index, position, onDismiss }: { index: number; po
       <SwipeRow id="practice-gone" right={{ kind: 'remove', label: 'Dismiss' }} left enabled onRight={onDismiss} onLeft={onDismiss}>
       <PressableScale onPress={restart} haptic="tap" accessibilityRole="button" accessibilityLabel="Bring the practice wave back" style={[styles.card, stackCorners(position), { backgroundColor: bg }]}>
         <View style={styles.top}>
-          <SoftShape kind="c8" size={48} fill={r.pill}>
-            <WaaverIcon name="refresh" size={24} color={r.pillOn} />
+          <SoftShape kind="c8" size={48} fill={r.b}>
+            <WaaverIcon name="refresh" size={24} color={r.bon} />
           </SoftShape>
           <View style={styles.titles}>
             <Text style={[styles.name, { color: fg }]} numberOfLines={1}>Removed</Text>
@@ -114,8 +114,8 @@ export function PracticeWave({ index, position, onDismiss }: { index: number; po
     >
       <View style={[styles.card, stackCorners(position), { backgroundColor: bg }]} accessible accessibilityLabel={`Practice wave. ${status}, ${pct} percent. ${hint}`}>
         <View style={styles.top}>
-          <SoftShape kind="burst" size={48} fill={r.pill}>
-            <WaaverIcon name={phase === 'done' ? 'check' : 'download'} size={24} color={r.pillOn} />
+          <SoftShape kind="burst" size={48} fill={r.b}>
+            <WaaverIcon name={phase === 'done' ? 'check' : 'download'} size={24} color={r.bon} />
           </SoftShape>
           <View style={styles.titles}>
             <Text style={[styles.name, { color: fg }]} numberOfLines={1}>Practice wave</Text>
@@ -137,7 +137,7 @@ export function PracticeWave({ index, position, onDismiss }: { index: number; po
 
 const makeStyles = () =>
   StyleSheet.create({
-    card: { height: STACK_CARD_HEIGHT, paddingTop: 10, paddingHorizontal: 18 }, // design-exception: card padding 10 / 18
+    card: { height: 132, paddingTop: 10, paddingHorizontal: 18 }, // design-exception: card padding 10 / 18
     top: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 48 },
     titles: { flex: 1, minWidth: 0 },
     name: { ...type.heading, fontSize: 17, lineHeight: 22 }, // design-exception: card title 17

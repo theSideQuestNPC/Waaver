@@ -7,13 +7,9 @@ import { spacing } from '../../constants/theme';
 import { extractLinks } from '../../utils/linkBatch';
 import { clipboardRoute } from '../../constants/clipboardCopy';
 
-/** Four small chips in one row. Paste reads the clipboard and starts the first link it finds, right away, with the usual defaults. */
-export function QuickChips({ onScan, onOpenFile }: { onScan?: () => void; onOpenFile: () => void }) {
+/** Reads the clipboard and starts the first link it finds, right away, with the usual defaults. `note` says when there is none. */
+export function usePasteLink() {
   const router = useRouter();
-  // Four chips share one row on every phone: tighter below 400 wide, labels only below 340.
-  const { width } = useWindowDimensions();
-  const tight = width < 400; // design-exception: chip row breakpoints
-  const bare = width < 340; // design-exception: chip row breakpoints
   const [note, setNote] = useState<string | null>(null);
   const paste = async () => {
     let text = '';
@@ -32,9 +28,20 @@ export function QuickChips({ onScan, onOpenFile }: { onScan?: () => void; onOpen
     const r = clipboardRoute(url);
     router.push({ pathname: r.pathname, params: { ...r.params, autostart: '1' } } as never);
   };
+  return { paste, note };
+}
+
+/** Small chips in one row. `noPaste` when the ticket above already offers it. */
+export function QuickChips({ onScan, onOpenFile, noPaste }: { onScan?: () => void; onOpenFile: () => void; noPaste?: boolean }) {
+  const router = useRouter();
+  const { paste, note } = usePasteLink();
+  // Four chips share one row on every phone: tighter below 400 wide, labels only below 340.
+  const { width } = useWindowDimensions();
+  const tight = width < 400; // design-exception: chip row breakpoints
+  const bare = width < 340; // design-exception: chip row breakpoints
   return (
     <View style={quickChipStyles.row}>
-      <Chip compact={tight} tertiary label={note ?? 'Paste'} icon={bare ? undefined : 'clipboard'} selected onPress={() => void paste()} />
+      {noPaste ? null : <Chip compact={tight} tertiary label={note ?? 'Paste'} icon={bare ? undefined : 'clipboard'} selected onPress={() => void paste()} />}
       {onScan ? <Chip compact={tight} label="Scan" icon={bare ? undefined : 'qr'} onPress={onScan} /> : null}
       <Chip compact={tight} label="File" icon={bare ? undefined : 'file'} onPress={onOpenFile} />
       <Chip compact={tight} label="Inspect" icon={bare ? undefined : 'search'} onPress={() => router.push('/link-inspector' as never)} />

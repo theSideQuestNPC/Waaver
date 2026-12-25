@@ -47,6 +47,14 @@ export function showAllTips(): void {
   save([]);
 }
 
+/** Hides every tip in `ids` at once (the Clear tips chip), keeping any others already hidden. */
+export function hideAllTips(ids: readonly string[]): void {
+  const cur = getHiddenTips();
+  const next = [...cur];
+  for (const id of ids) if (!next.includes(id)) next.push(id);
+  if (next.length !== cur.length) save(next);
+}
+
 export function useHiddenTips(): string[] {
   return useSyncExternalStore(
     (cb) => {

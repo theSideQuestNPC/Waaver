@@ -5,20 +5,20 @@ import { useTheme } from '../../context/ThemeContext';
 import { M3Radius } from '../../constants/shapesM3';
 import { ThemeColors, radius, spacing, touch, type } from '../../constants/theme';
 import { PixelIcon, type PixelIconName } from '../PixelIcon';
-import { Button, PressableScale } from '../ui';
+import { Button, Chip, PressableScale } from '../ui';
 import { empty } from '../../constants/copy';
 import { PopIn } from '../motion/PopIn';
 import { ExpressiveHero } from '../onboarding/ExpressiveHero';
 import { WaaverIcon, type WaaverIconName } from '../WaaverIcon';
 import { SoftShape } from '../expressive/SoftShape';
-import { stackCorners, STACK_CARD_HEIGHT } from './ExpressiveCardFace';
+import { stackCorners } from './ExpressiveCardFace';
 import { PracticeWave } from './PracticeWave';
 import { SwipeRow } from './SwipeRow';
-import { hideTip as hideTipPref, showAllTips, useHiddenTips } from '../../utils/prefs/tipsHidden';
+import { hideAllTips, hideTip as hideTipPref, showAllTips, useHiddenTips } from '../../utils/prefs/tipsHidden';
 import { playSound } from '../../utils/sounds';
 
 import { DISPLAY_FONT } from '../../constants/fontStyles';
-import { roleCycle, type ExpressiveRoles } from '../../constants/expressivePalette';
+import { type ExpressiveRoles } from '../../constants/expressivePalette';
 
 /** Dismissing a tip makes the same sound as removing a wave. */
 const hideTip = (key: string) => {
@@ -82,7 +82,7 @@ export function TeachingEmptyState({ onAdd, onOpenFile, onSearch, onBrowse, onSc
       { key: 'browse', title: 'Grab a video', meta: 'Tutorial · 2 min', line: 'Open a page in the browser. Waaver finds the videos on it for you.', icon: 'globe', shape: 'c7', onPress: onBrowse },
       { key: 'share', title: 'Share into Waaver', meta: 'Tips and tricks', line: 'In any app, tap Share and pick Waaver to add a link without copying it.', icon: 'share', shape: 'c9' },
     ];
-    const allTips: Tip[] = baseTips.map((t, i) => ({ ...t, ...roleCycle(roles, i) }));
+    const allTips: Tip[] = baseTips.map((t) => ({ ...t, bg: roles.s2, fg: roles.ink }));
     const tips = allTips.filter((t) => !hidden.includes(t.key));
     return (
       <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={styles.xScroll} overScrollMode="always" bounces contentContainerStyle={styles.xContent} testID="transfers-empty">
@@ -90,10 +90,14 @@ export function TeachingEmptyState({ onAdd, onOpenFile, onSearch, onBrowse, onSc
         <QuickChips onScan={onScan} onOpenFile={onOpenFile} />
         <View style={styles.xList}>
           {tips.length === 0 ? (
-            <PressableScale onPress={showAllTips} haptic="tap" accessibilityRole="button" accessibilityLabel="Show the tips again" style={styles.xShow}>
-              <WaaverIcon name="refresh" size={20} color={roles.ink} />
-              <Text style={[styles.xShowText, { color: roles.ink }]}>Show tips</Text>
-            </PressableScale>
+            <View style={styles.xClear}>
+              <Chip
+                label="Show tips"
+                icon="refresh"
+                testID="tips-show-tips"
+                onPress={showAllTips}
+              />
+            </View>
           ) : null}
           {tips.map((t, i) => {
             const position = i === tips.length - 1 ? 'last' : 'middle';
@@ -112,8 +116,8 @@ export function TeachingEmptyState({ onAdd, onOpenFile, onSearch, onBrowse, onSc
                     style={[styles.xCard, stackCorners(position), { backgroundColor: t.bg }]}
                   >
                     <View style={styles.xTop}>
-                      <SoftShape kind={t.shape} size={48} fill={roles.pill}>
-                        <WaaverIcon name={t.icon} size={24} color={roles.pillOn} />
+                      <SoftShape kind={t.shape} size={48} fill={roles.b}>
+                        <WaaverIcon name={t.icon} size={24} color={roles.bon} />
                       </SoftShape>
                       <View style={styles.xTitles}>
                         <Text style={[styles.xName, { color: t.fg }]} numberOfLines={1}>{t.title}</Text>
@@ -128,6 +132,19 @@ export function TeachingEmptyState({ onAdd, onOpenFile, onSearch, onBrowse, onSc
               </PopIn>
             );
           })}
+          {tips.length > 0 ? (
+            <View style={styles.xClear}>
+              <Chip
+                label="Clear tips"
+                icon="trash"
+                testID="tips-clear-tips"
+                onPress={() => {
+                  playSound('removed');
+                  hideAllTips(baseTips.map((t) => t.key));
+                }}
+              />
+            </View>
+          ) : null}
         </View>
       </ScrollView>
     );
@@ -172,10 +189,9 @@ const makeStyles = (c: ThemeColors, expressive: boolean, r?: ExpressiveRoles | n
     xScroll: { flex: 1 },
     xContent: { paddingBottom: 130 }, // design-exception: clears the floating dock
     xList: { paddingHorizontal: spacing.lg, paddingTop: spacing.xl },
-    xShow: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, height: 48, paddingHorizontal: 20, borderRadius: 24, backgroundColor: c.surface }, // design-exception: pill button 48
-    xShowText: { ...type.bodyStrong, fontSize: 15 }, // design-exception: pill label 15
-    xGap: { marginTop: spacing.md },
-    xCard: { height: STACK_CARD_HEIGHT, paddingTop: 10, paddingHorizontal: 18 }, // design-exception: card padding 10 / 18
+    xGap: { marginTop: 3 },
+    xClear: { alignItems: 'center', marginTop: spacing.md },
+    xCard: { height: 132, paddingTop: 10, paddingHorizontal: 18 }, // design-exception: card padding 10 / 18
     xTop: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 48 },
     xTitles: { flex: 1, minWidth: 0 },
     xName: { ...type.heading, fontSize: 17, lineHeight: 22 }, // design-exception: card title 17
