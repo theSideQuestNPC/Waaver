@@ -88,7 +88,7 @@ export default function AboutSettings() {
     <SettingsPage title="About" onScrollBeginDrag={undefined}>
       <Stack.Screen options={{ headerShown: false }} />
       <View style={s.brand}>
-        {expressive ? <WaaverMark size={96} /> : <MaglevMark height={64} cruising tappable />}
+        {expressive ? <WaaverMark size={128} bare /> : <MaglevMark height={64} cruising tappable />}
         {expressive ? <Text style={s.name}>Waaver</Text> : <Wordmark />}
         <Text style={s.tagline}>{aboutExtrasCopy.tagline}</Text>
         {expressive ? <Text style={s.version}>{`Version ${appVersion} · ${engine}`}</Text> : null}
