@@ -33,6 +33,8 @@ import { SpeedChart } from '../../components/SpeedChart';
 import { PiecesMatrix } from '../../components/PiecesMatrix';
 import { StateBadge } from '../../components/detail/StateBadge';
 import { TorrentStats } from '../../components/detail/TorrentStats';
+import { SectionTiles } from '../../components/detail/SectionTiles';
+import { groupShape } from '../../constants/shapesM3';
 import { CompactLine } from '../../components/detail/CompactLine';
 import { TimeRows } from '../../components/detail/TimeRows';
 import { InfoRow, InfoRows } from '../../components/detail/InfoRow';
@@ -1234,51 +1236,26 @@ export default function TorrentDetailScreen() {
 
   const stats = (
     <View style={styles.block}>
-      {expressive ? (
-        <M3Surface level="low" style={styles.statsSurface}>
-          <TorrentStats
-            downBps={snap.downBps}
-            upBps={snap.upBps}
-            etaSecs={snap.etaSecs}
-            ratio={snap.ratio}
-            peersLive={snap.peersLive}
-            peersSeen={snap.peersSeen}
-            peersMobile={snap.peersMobile}
-            totalBytes={snap.totalBytes}
-            timing={{
-              activeSecs: snap.activeSecs,
-              finishedAt: snap.finishedAt,
-              addedAt: snap.addedAt,
-              sessionBytes: snap.sessionBytes,
-              bytesWifi: snap.bytesWifi,
-              bytesMobile: snap.bytesMobile,
-              seedingSecs: snap.seedingSecs,
-              uploaded: snap.uploadedBytes,
-            }}
-          />
-        </M3Surface>
-      ) : (
-        <TorrentStats
-          downBps={snap.downBps}
-          upBps={snap.upBps}
-          etaSecs={snap.etaSecs}
-          ratio={snap.ratio}
-          peersLive={snap.peersLive}
-          peersSeen={snap.peersSeen}
-          peersMobile={snap.peersMobile}
-          totalBytes={snap.totalBytes}
-          timing={{
-            activeSecs: snap.activeSecs,
-            finishedAt: snap.finishedAt,
-            addedAt: snap.addedAt,
-            sessionBytes: snap.sessionBytes,
-            bytesWifi: snap.bytesWifi,
-            bytesMobile: snap.bytesMobile,
-            seedingSecs: snap.seedingSecs,
-            uploaded: snap.uploadedBytes,
-          }}
-        />
-      )}
+      <TorrentStats
+        downBps={snap.downBps}
+        upBps={snap.upBps}
+        etaSecs={snap.etaSecs}
+        ratio={snap.ratio}
+        peersLive={snap.peersLive}
+        peersSeen={snap.peersSeen}
+        peersMobile={snap.peersMobile}
+        totalBytes={snap.totalBytes}
+        timing={{
+          activeSecs: snap.activeSecs,
+          finishedAt: snap.finishedAt,
+          addedAt: snap.addedAt,
+          sessionBytes: snap.sessionBytes,
+          bytesWifi: snap.bytesWifi,
+          bytesMobile: snap.bytesMobile,
+          seedingSecs: snap.seedingSecs,
+          uploaded: snap.uploadedBytes,
+        }}
+      />
     </View>
   );
 
@@ -1368,9 +1345,7 @@ export default function TorrentDetailScreen() {
 
       {!expressive ? subtitlesNode : null}
 
-      {!compact && expressive ? stats : null}
-
-      {checkingRows ? <CheckingFiles page={checkingRows} onCancel={snap.takingOver ? cancelTakeOver : undefined} /> : null}
+            {checkingRows ? <CheckingFiles page={checkingRows} onCancel={snap.takingOver ? cancelTakeOver : undefined} /> : null}
 
       {ruleResume ? (
         <View style={[styles.block, { gap: spacing.sm }]}>
@@ -1407,11 +1382,25 @@ export default function TorrentDetailScreen() {
         </View>
       ) : null}
 
-      {/* Facts: plain rows on the page, spaced and with no divider. */}
-      <View style={styles.block}>{expressive ? <M3Card variant="tonal" style={styles.factCard}>{facts}</M3Card> : facts}</View>
+      {/* Facts: plain rows on the page, spaced and with no divider. Expressive draws them under the section's list. */}
+      {expressive ? null : <View style={styles.block}>{facts}</View>}
 
       <View style={styles.tabs} onLayout={(e) => { tabsY.current = e.nativeEvent.layout.y; }}>
-        <SegmentedControl options={TABS} value={tab} onChange={changeTab} accessibilityLabel="Detail section" />
+        {expressive ? (
+          <SectionTiles
+            options={[
+              { value: 'files', label: 'Files', icon: 'file', count: files.length },
+              { value: 'peers', label: 'Peers', icon: 'peers', count: snap.peersLive },
+              { value: 'trackers', label: 'Trackers', icon: 'tracker', count: trackers.length },
+              { value: 'pieces', label: 'Pieces', icon: 'pieces', count: detail.pieceCount },
+            ]}
+            value={tab}
+            onChange={changeTab}
+            accessibilityLabel="Detail section"
+          />
+        ) : (
+          <SegmentedControl options={TABS} value={tab} onChange={changeTab} accessibilityLabel="Detail section" />
+        )}
       </View>
       {tab === 'files' && files.length > 1 ? (
         <View style={styles.filterBlock} onLayout={(e) => { filterBlockY.current = e.nativeEvent.layout.y; }}>
@@ -1541,9 +1530,10 @@ export default function TorrentDetailScreen() {
         data={data}
         keyExtractor={(item) => (tab === 'files' ? (item as FileRow<DetailFile>).key : (rowKeys.get(item) ?? String(item)))}
         renderItem={({ item, index }) => {
+          const shape = expressive ? groupShape(index, data.length) : undefined;
           if (tab === 'files') {
             const row = item as FileRow<DetailFile>;
-            if (row.kind === 'up') return <UpRow parentName={dirName(row.parent)} onPress={browser.goUp} />;
+            if (row.kind === 'up') return <UpRow shape={shape} parentName={dirName(row.parent)} onPress={browser.goUp} />;
             if (row.kind === 'folder') {
               const node = row.node;
               const wanted = tickTotals(node.all, includedSet);
@@ -1563,6 +1553,7 @@ export default function TorrentDetailScreen() {
               const picked = selection ? tickState(node.all, selection) : tickState(node.all, includedSet);
               return (
                 <FolderRow
+                  shape={shape}
                   name={node.name}
                   line={line}
                   lead={lead}
@@ -1597,6 +1588,8 @@ export default function TorrentDetailScreen() {
             return (
               <ArrivalSlide index={filesArriving ? index : undefined}>
               <FileListRow
+                shape={shape}
+                roomy={files.length === 1}
                 file={file}
                 label={row.label}
                 selecting={!!selection}
@@ -1611,13 +1604,21 @@ export default function TorrentDetailScreen() {
               </ArrivalSlide>
             );
           }
-          if (tab === 'peers') return <PeerRow peer={item as never} />;
-          return <TrackerRow tracker={item as never} onRemove={moving ? undefined : (t) => sendTrk({ type: 'ASK_REMOVE', url: t.url })} />;
+          if (tab === 'peers') return <PeerRow shape={shape} peer={item as never} />;
+          return <TrackerRow shape={shape} tracker={item as never} onRemove={moving ? undefined : (t) => sendTrk({ type: 'ASK_REMOVE', url: t.url })} />;
         }}
         ListHeaderComponent={header}
         ListEmptyComponent={tab === 'pieces' ? undefined : (emptyFor() ?? undefined)}
         ListFooterComponent={
-          tab === 'pieces' ? <PiecesMatrix cells={pieces} totalPieces={detail.pieceCount} /> : undefined
+          <>
+            {tab === 'pieces' ? <PiecesMatrix cells={pieces} totalPieces={detail.pieceCount} /> : null}
+            {expressive ? (
+              <View style={styles.below}>
+                {compact ? null : stats}
+                <View style={styles.block}><M3Card variant="tonal" style={styles.factCard}>{facts}</M3Card></View>
+              </View>
+            ) : null}
+          </>
         }
         // The last rows end above the system navigation: this screen pads the bottom itself (Screen skips that edge here).
         contentContainerStyle={[styles.content, { paddingBottom: spacing.xxxl + barPadding + (expressive && !selection ? DETAIL_TOOLBAR_SPACE : 0) }]}
@@ -1867,9 +1868,9 @@ const makeStyles = (c: ThemeColors, expressive: boolean) => {
     heroHead: { height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: -8 }, // design-exception: hero header 56 high
     heroActions: { flexDirection: 'row', alignItems: 'center' },
     nameRow: { paddingTop: expressive ? 0 : spacing.xs, marginBottom: expressive ? spacing.lg : spacing.md },
+    below: { paddingTop: spacing.md },
     factCard: { width: '100%' },
     factDivider: { marginVertical: spacing.xs },
-    statsSurface: { borderRadius: M3Radius.extraLarge, padding: spacing.md },
     selectionSurface: { borderTopLeftRadius: M3Radius.extraLarge, borderTopRightRadius: M3Radius.extraLarge, overflow: 'hidden' },
     speedValue: {
       ...(m3Type ? m3Type.bodyMedium : type.mono),
@@ -1877,7 +1878,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean) => {
       ...(m3Type ? {} : { fontSize: type.size.sm }),
       color: c.textMuted,
       textAlign: 'right',
-      ...(expressive ? { textAlign: 'left' as const, color: c.text, fontFamily: type.bodyStrong.fontFamily } : null),
+      ...(expressive ? { textAlign: 'left' as const, color: c.text, fontFamily: type.bodyStrong.fontFamily, fontSize: type.size.xl } : null),
     },
     speedChart: { marginBottom: spacing.xs },
     hidden: { display: 'none' },

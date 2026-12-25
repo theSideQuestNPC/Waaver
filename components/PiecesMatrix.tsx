@@ -29,8 +29,8 @@ function PiecesMatrixBase({ cells, totalPieces }: PiecesMatrixProps) {
     return { have, partial, missing: SIDE * SIDE - have - partial };
   }, [cells]);
 
-  // Expressive: round dots like the sheet's piece map. Have is primary, partial is secondary, missing is the quiet surface.
-  const have = expressive && roles ? roles.a : colors.accent;
+  // Expressive: round dots like the sheet's piece map. Have is tertiary, partial is secondary, missing is the quiet surface.
+  const have = expressive && roles ? roles.c : colors.accent;
   const partial = expressive && roles ? roles.b : alpha(colors.accent, 0.5);
   const missing = colors.surfaceRaised;
   const fillFor = (v: number) => (v === 1 ? have : v === 2 ? partial : missing);

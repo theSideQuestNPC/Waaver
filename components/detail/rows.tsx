@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import type { DetailPeer, DetailTracker } from 'maglev-engine';
 import { useTheme } from '../../context/ThemeContext';
 import { M3Radius } from '../../constants/shapesM3';
@@ -9,33 +9,33 @@ import { formatSpeed } from '../../constants/format';
 import { PressableScale } from '../ui/PressableScale';
 import { WaaverIcon } from '../WaaverIcon';
 import { PixelIcon } from '../PixelIcon';
+import { FactBadge } from './factRow';
 
 
-export function PeerRow({ peer }: { peer: DetailPeer }) {
+export function PeerRow({ peer, shape }: { peer: DetailPeer; shape?: ViewStyle }) {
   const { colors, expressive } = useTheme();
   const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
   return (
-    <View style={styles.listItem} accessible accessibilityLabel={`${peer.addr}, ${peer.client || 'unknown client'}`}>
-      <Text style={styles.name} numberOfLines={1}>{peer.addr}</Text>
-      <Text style={styles.meta} numberOfLines={1}>{peer.client || 'Unknown client'}</Text>
-      <View style={styles.speeds}>
-        <Text style={[styles.speed, { color: colors.download }]}>↓ {formatSpeed(peer.downBps)}</Text>
-        <Text style={[styles.speed, { color: colors.upload }]}>↑ {formatSpeed(peer.upBps)}</Text>
+    <View style={[styles.listItem, expressive && styles.peerRich, shape]} accessible accessibilityLabel={`${peer.addr}, ${peer.client || 'unknown client'}`}>
+      {expressive ? <FactBadge icon="peers" /> : null}
+      <View style={styles.body}>
+        <Text style={styles.name} numberOfLines={1}>{peer.addr}</Text>
+        <Text style={styles.meta} numberOfLines={1}>{peer.client || 'Unknown client'}</Text>
+        <View style={styles.speeds}>
+          <Text style={[styles.speed, { color: colors.download }]}>↓ {formatSpeed(peer.downBps)}</Text>
+          <Text style={[styles.speed, { color: colors.upload }]}>↑ {formatSpeed(peer.upBps)}</Text>
+        </View>
       </View>
     </View>
   );
 }
 
-export function TrackerRow({ tracker, onRemove }: { tracker: DetailTracker; onRemove?: (tracker: DetailTracker) => void }) {
+export function TrackerRow({ tracker, onRemove, shape }: { tracker: DetailTracker; onRemove?: (tracker: DetailTracker) => void; shape?: ViewStyle }) {
   const { colors, expressive } = useTheme();
   const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
   return (
-    <View style={styles.trackerItem}>
-      {expressive ? (
-        <View style={styles.trackerIcon} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-          <WaaverIcon name="globe" size={20} color={colors.text} />
-        </View>
-      ) : null}
+    <View style={[styles.trackerItem, shape]}>
+      {expressive ? <FactBadge icon="tracker" /> : null}
       <Text style={styles.trackerUrl} selectable numberOfLines={2} ellipsizeMode="middle">{tracker.url}</Text>
       {onRemove ? (
         <PressableScale
@@ -93,7 +93,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
       paddingRight: spacing.sm,
       minHeight: 60,
     },
-    trackerIcon: { width: 40, height: 40, borderRadius: 14, backgroundColor: c.surfaceRaised, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }, // design-exception: icon square 40, radius 14
+    peerRich: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
     trackerRemoveWrap: { width: 40, height: 40, flexShrink: 0 },
     trackerRemove: { width: 40, height: 40, borderRadius: 20, backgroundColor: alpha(c.danger, 0.12), alignItems: 'center', justifyContent: 'center' }, // design-exception: round remove button 40
     trackerUrl: { ...type.mono, fontSize: type.size.sm, color: c.text, flex: 1, minWidth: 0, paddingVertical: spacing.sm },
