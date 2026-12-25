@@ -4,7 +4,8 @@ import { Animated, StyleSheet, Text, View } from 'react-native';
 import { useResponsive } from '../../hooks/useResponsive';
 import { useTheme } from '../../context/ThemeContext';
 import type { ExpressiveRoles } from '../../constants/expressivePalette';
-import { heroTileRoles } from '../../constants/expressivePalette';
+import { heroTileRoles, washHex } from '../../constants/expressivePalette';
+import { contrastRatio } from '../../utils/color';
 import { alpha, type } from '../../constants/theme';
 import { SPEED_FONT } from '../../constants/fontStyles';
 import { formatSpeed } from '../../constants/format';
@@ -202,8 +203,8 @@ const makeStyles = (r: ExpressiveRoles, short: boolean) =>
     // No fixed height: the field grows to fit all seven dots, so the top row is never clipped.
     dotField: { flexDirection: 'row', gap: 3, minHeight: short ? 72 : 92 }, // design-exception: dot field height floor
     dotCol: { flex: 1, flexDirection: 'column-reverse', justifyContent: 'flex-start', gap: 3 }, // design-exception: dot gap 3
-    dot: { width: '100%', aspectRatio: 1, borderRadius: 99, backgroundColor: alpha(r.a, 0.22) },
-    // Lit dots wear the primary; the rest are a soft wash of it.
+    dot: { width: '100%', aspectRatio: 1, borderRadius: 99, backgroundColor: contrastRatio(washHex(r.a, 0.5), r.a) > 1.8 ? washHex(r.a, 0.5) : alpha(r.a, 0.35) },
+    // Lit dots wear the primary; the rest a bright tint of it, so they still read on the card.
     dotOn: { backgroundColor: r.a },
     hidden: { height: 0, overflow: 'hidden' },
     num: { fontFamily: SPEED_FONT, fontSize: 84, lineHeight: 80, letterSpacing: 0, color: r.heron }, // design-exception: card numeral 56 in the display face

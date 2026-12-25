@@ -7,12 +7,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HeaderBar } from '../../components/HeaderBar';
 import { SurpriseSheet } from '../../components/add/SurpriseSheet';
 import { HeroPager, SpeedTestTile, StorageTile, TodayTile } from '../../components/expressive/HeroTiles';
+import { TicketStub, type TicketStubProps } from '../../components/expressive/TicketStub';
+import { SailStrip } from '../../components/expressive/SailStrip';
+import Svg, { Path } from 'react-native-svg';
 import { useHeroTiles, visibleHeroTiles } from '../../utils/prefs/heroTiles';
 import { useFinishedShelf } from '../../utils/prefs/finishedShelf';
 import { PopIn } from '../../components/motion/PopIn';
 import { HoldSheet, type HoldAction } from '../../components/transfers/HoldSheet';
 import { PlainIconButtons } from '../../components/ui/IconButton';
-import { type ExpressiveRoles } from '../../constants/expressivePalette';
+import { heroTileRoles, type ExpressiveRoles } from '../../constants/expressivePalette';
 import { FilterPills } from '../../components/FilterPills';
 import { CARD_GAP, TransferCard } from '../../components/TransferCard';
 import { DownloadCard } from '../../components/transfers/DownloadCard';
@@ -84,7 +87,7 @@ import { WaveSectionHeader } from '../../components/transfers/WaveSectionHeader'
 import { FinishedShelf, type ShelfEntry } from '../../components/transfers/FinishedShelf';
 import { downloadCardGlyph, torrentCardGlyph } from '../../utils/cardIcon';
 import { clipboardRoute, clipboardUsesCard } from '../../constants/clipboardCopy';
-import { QuickChips } from '../../components/transfers/QuickChips';
+import { QuickChips, usePasteLink } from '../../components/transfers/QuickChips';
 import { dismissClip, isDismissedClip } from '../../utils/prefs/clipboard';
 import { openBrowser } from '../../utils/browser/openBrowser';
 
@@ -101,7 +104,43 @@ function ListShell({ expressive, fade, fadeColor, onRefresh, children }: { expre
     <RefreshTrain onRefresh={onRefresh}>{children}</RefreshTrain>
   );
 }
+/** How far the ticket's top stands in from the screen edges, and how tall the curve out to the full width is. */
+const FLARE_SIDE = 24; // design-exception: ticket inset
+const FLARE_HEIGHT = 40; // design-exception: flare curve
+/** How far down the card the paper stays full width: the curve starts at the status line. */
+const FLARE_REACH = 28; // design-exception: flare start
+
+/** The curve from the full-width header down into the ticket. */
+function Flare({ color }: { color: string }) {
+  const d = `M0 0 H${FLARE_SIDE} V${FLARE_HEIGHT} C${FLARE_SIDE} ${FLARE_HEIGHT * 0.35} ${FLARE_SIDE * 0.55} 0 0 0 Z`;
+  return (
+    <View style={{ flexDirection: 'row', height: FLARE_HEIGHT }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      <Svg width={FLARE_SIDE} height={FLARE_HEIGHT}><Path d={d} fill={color} /></Svg>
+      <View style={{ flex: 1, backgroundColor: color }} />
+      <Svg width={FLARE_SIDE} height={FLARE_HEIGHT} style={{ transform: [{ scaleX: -1 }] }}><Path d={d} fill={color} /></Svg>
+    </View>
+  );
+}
+
+/** The top of the page as a ticket: the tiles, a perforation, and the stub that rips off to pause, resume or paste. */
+function HeroTicket({ roles, page, action, voyage, running, arrived, children }: { roles: ExpressiveRoles; page: string; action: TicketStubProps['action']; voyage: number; running: boolean; arrived: boolean; children: React.ReactNode }) {
+  const r = heroTileRoles(roles);
+  const { paste, note } = usePasteLink();
+  return (
+    <View>
+      <View style={{ backgroundColor: r.hero, overflow: 'hidden' }}>
+        {children}
+        <SailStrip progress={voyage} ink={r.heron} running={running} arrived={arrived} />
+      </View>
+      <TicketStub action={action} paste={{ label: note ?? 'Paste link', icon: 'clipboard', run: () => void paste() }} paper={r.hero} ink={r.heron} page={page} />
+    </View>
+  );
+}
 const Separator = () => <View style={{ height: CARD_GAP }} />;
+// Expressive: cards of one section sit a hair apart so they read as one list.
+const GroupSeparator = ({ leadingItem, trailingItem }: { leadingItem?: { kind: string }; trailingItem?: { kind: string } }) => (
+  <View style={{ height: leadingItem?.kind === 'section' || trailingItem?.kind === 'section' ? CARD_GAP : 3 }} />
+);
 const keyOfItem = (item: WaveEntry<TransferTelemetry>) => item.key;
 const typeOfItem = (item: WaveEntry<TransferTelemetry>) => item.kind;
 /**
@@ -783,14 +822,17 @@ export default function TransfersScreen() {
           ? wavesHomeCopy.status.idle
           : wavesHomeCopy.status.empty;
   // The action row sits on the page itself, not inside the hero: the More, Sort and Search buttons.
+  // The header wears the ticket's paper, so the two read as one sheet from the top of the screen.
+  const heroPaper = heroRoles ? heroTileRoles(heroRoles) : null;
+  const heroInk = heroPaper?.heron ?? colors.text;
   const heroTop =
-    bleed && heroRoles ? (
-      <View style={{ paddingTop: insets.top }}>
-        <WavesTopBar title={wavesHomeCopy.title} status={wavesStatus} color={colors.text}>
+    bleed && heroPaper ? (
+      <View style={{ paddingTop: insets.top, backgroundColor: heroPaper.hero }}>
+        <WavesTopBar title={wavesHomeCopy.title} status={wavesStatus} color={heroInk}>
           <PlainIconButtons.Provider value>
-            <IconButton icon="more" accessibilityLabel="More options" color={colors.text} pressableRef={moreRef} onPress={() => setMoreOpen(true)} />
-            <IconButton icon="sort" accessibilityLabel="Sort transfers" color={colors.text} onPress={() => setSortOpen(true)} />
-            <IconButton icon="search" accessibilityLabel={searchOpen ? 'Close filter' : 'Filter transfers by name'} color={colors.text} selected={searchOpen} onPress={() => toggleSearch()} />
+            <IconButton icon="more" accessibilityLabel="More options" color={heroInk} pressableRef={moreRef} onPress={() => setMoreOpen(true)} />
+            <IconButton icon="sort" accessibilityLabel="Sort transfers" color={heroInk} onPress={() => setSortOpen(true)} />
+            <IconButton icon="search" accessibilityLabel={searchOpen ? 'Close filter' : 'Filter transfers by name'} color={heroInk} selected={searchOpen} onPress={() => toggleSearch()} />
           </PlainIconButtons.Provider>
         </WavesTopBar>
       </View>
@@ -812,6 +854,28 @@ export default function TransfersScreen() {
         />
       </Animated.View>
     ) : null;
+  // The ship's voyage: what is downloading now; with nothing running, whatever is unfinished; all finished, it has arrived.
+  const voyage = useMemo(() => {
+    let done = 0;
+    let total = 0;
+    let open = 0;
+    for (const t of all) {
+      if (t.state !== 'SEEDING' && (t.totalSizeBytes <= 0 || t.downloadedBytes < t.totalSizeBytes)) {
+        open += 1;
+        done += t.downloadedBytes;
+        total += t.totalSizeBytes;
+      }
+    }
+    for (const d of downloads) {
+      if (d.state !== 'finished') {
+        open += 1;
+        done += d.downloaded;
+        total += d.size ?? 0;
+      }
+    }
+    const arrived = open === 0 && all.length + downloads.length > 0;
+    return { arrived, frac: arrived ? 1 : activeProgress?.frac ?? (total > 0 ? done / total : 0) };
+  }, [all, downloads, activeProgress]);
   const speedProps = {
     downloadBytes: telemetry.totalDownloadSpeedBytes,
     uploadBytes: telemetry.totalUploadSpeedBytes,
@@ -822,7 +886,7 @@ export default function TransfersScreen() {
     progress: activeProgress,
   };
   // The same card without its own header, for inside the pager: the pager draws the header once and keeps it still.
-  const speedHeroIn = <SpeedTelemetryHeader bleed={{ topInset: 0, header: null }} {...speedProps} />;
+  const speedHeroIn = <SpeedTelemetryHeader bleed={{ topInset: 0, header: null }} {...speedProps} canPause={false} canResume={false} />;
   const speedHero = (
     <SpeedTelemetryHeader
       downloadBytes={telemetry.totalDownloadSpeedBytes}
@@ -838,7 +902,15 @@ export default function TransfersScreen() {
   const showShelf = useFinishedShelf();
   const tileIds = visibleHeroTiles(tilePrefs);
   const heroNode =
-    bleed && heroRoles && tileIds.length > 1 ? (
+    bleed && heroRoles && tileIds.length > 0 ? (
+      <HeroTicket
+        roles={heroRoles}
+        voyage={voyage.frac}
+        running={counts.downloading > 0}
+        arrived={voyage.arrived}
+        page={colors.bg}
+        action={speedProps.canPause ? { label: 'Pause all', icon: 'pause', run: speedProps.onPauseAll } : speedProps.canResume ? { label: 'Resume all', icon: 'play', run: speedProps.onResumeAll } : null}
+      >
       <HeroPager
         variant="tile"
         pages={tileIds.map((id) =>
@@ -853,15 +925,16 @@ export default function TransfersScreen() {
           ),
         )}
       />
+      </HeroTicket>
     ) : (
       speedHero
     );
   // The quick chips sit above the wave speed tile only when real wave cards are in the list. With no waves, the tips
   // screen shows them itself, above the first tip card. They never sit above the top bar (More, Sort, Search).
   // They step aside while something is downloading: the + button by the dock is the way to add then.
-  const quickChips = counts.downloading > 0 ? null : <QuickChips onScan={() => router.push('/scan-qr' as never)} onOpenFile={() => void openFile()} />;
+  const quickChips = counts.downloading > 0 ? null : <QuickChips noPaste={bleed && headInList && tileIds.length > 0} onScan={() => router.push('/scan-qr' as never)} onOpenFile={() => void openFile()} />;
   // A normal rounded card under the title, with the page showing round it, not a slab that runs to the top.
-  const heroBlock = bleed && heroTop ? <View>{heroTop}{headInList ? quickChips : null}<View style={styles.heroCard}>{heroNode}</View></View> : headInList ? <View>{quickChips}{heroNode}</View> : heroNode;
+  const heroBlock = bleed && heroTop && heroPaper ? <View>{heroTop}<View>{tileIds.length ? (<View style={styles.flare} pointerEvents="none"><View style={{ height: FLARE_REACH, backgroundColor: heroPaper.hero }} /><Flare color={heroPaper.hero} /></View>) : null}<View style={styles.heroCard}>{heroNode}</View></View>{headInList ? quickChips : null}</View> : headInList ? <View>{quickChips}{heroNode}</View> : heroNode;
   const clearFinishedRow =
     filter === 'done' && finishedCount > 0 && !selectionMode ? (
       <View style={styles.clearRow}>
@@ -961,9 +1034,8 @@ export default function TransfersScreen() {
   }, []);
 
   const renderTorrent = useCallback(
-    (item: TransferItem<TransferTelemetry> & { kind: 'torrent' }, tone: number, stack: StackPosition) => (
+    (item: TransferItem<TransferTelemetry> & { kind: 'torrent' }, stack: StackPosition) => (
       <TransferCard
-        tone={expressive ? tone : undefined}
         stack={expressive ? stack : undefined}
         torrent={steadyRow(item.torrent)}
         selectionMode={selectionMode}
@@ -1005,9 +1077,9 @@ export default function TransfersScreen() {
       .catch(() => showNotice({ message: transfersMenuCopy.openFolderFailed }));
   }, [showNotice]);
   const renderCard = useCallback(
-    (item: TransferItem<TransferTelemetry>, tone: number, stack: StackPosition) =>
+    (item: TransferItem<TransferTelemetry>, stack: StackPosition) =>
       item.kind === 'torrent' ? (
-        renderTorrent(item, tone, stack)
+        renderTorrent(item, stack)
       ) : item.kind === 'debrid' ? (
         <DebridCard
           row={item.row}
@@ -1023,7 +1095,6 @@ export default function TransfersScreen() {
         />
       ) : (
         <DownloadCard
-          tone={expressive ? tone : undefined}
           stack={expressive ? stack : undefined}
           download={item.download}
           onPress={onDownloadPress}
@@ -1047,11 +1118,12 @@ export default function TransfersScreen() {
       if (item.kind === 'section') {
         return <WaveSectionHeader title={wavesHomeCopy.sections[item.group]} count={item.count} color={colors.text} animate={expressive} />;
       }
-      const stack: StackPosition = entries.length === 1 ? 'only' : index === 0 ? 'first' : index === entries.length - 1 ? 'last' : 'middle';
-      // Cards sit one below the other; they never overlap. The colour cycle counts cards only, not headers.
-      return renderCard(item, grouped?.tones.get(item.key) ?? index, stack);
+      // A group ends at the list's edge or at a section header.
+      const top = index === 0 || entries[index - 1]?.kind === 'section';
+      const bottom = index === entries.length - 1 || entries[index + 1]?.kind === 'section';
+      return renderCard(item, top ? (bottom ? 'only' : 'first') : bottom ? 'last' : 'middle');
     },
-    [renderCard, entries, grouped, heroRoles, colors.text, expressive],
+    [renderCard, entries, heroRoles, colors.text, expressive],
   );
   const progressMotion = useMemo<ProgressMotion>(() => ({ active: focused, sweeps: null }), [focused]);
 
@@ -1159,7 +1231,7 @@ export default function TransfersScreen() {
               // Classic: the pull is the train's own gesture (no platform spinner); its scroll view lets it start at the top.
               onScroll={onListScroll}
               scrollEventThrottle={100}
-              ItemSeparatorComponent={Separator}
+              ItemSeparatorComponent={expressive ? GroupSeparator : Separator}
               ListHeaderComponent={listHeader}
               ListEmptyComponent={noMatchState ? noMatchBlock : undefined}
               contentContainerStyle={listContentStyle}
@@ -1304,7 +1376,9 @@ const makeStyles = (c: ThemeColors, expressive: boolean, dockClearance: number) 
     searchWrap: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
     noMatch: { flex: 1, justifyContent: 'center' },
     heroHead: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg },
-    heroCard: { marginHorizontal: spacing.lg, marginTop: spacing.sm },
+    heroCard: { marginHorizontal: FLARE_SIDE },
+    // Behind the card's top: full width, then the curve in to the card's sides.
+    flare: { position: 'absolute', top: 0, left: 0, right: 0 },
     heroActions: { flexDirection: 'row', alignItems: 'center' },
     headTop: { paddingTop: 24 }, // design-exception: clears the top fade at rest
     listContent: { paddingTop: expressive ? 0 : spacing.xs, paddingBottom: expressive ? dockClearance + spacing.lg : LIST_END },
