@@ -199,7 +199,7 @@ function ItemBody({ entry, bg, w, large }: { entry: ShelfEntry; bg: { bg: string
   return (
     <View style={s.content}>
       <Animated.View style={[s.shapeSlot, shape]}>
-        <SoftShape spin={false} kind={badgeShapeFor(entry.glyph, entry.torrent)} size={48} fill={bg.fg}>
+        <SoftShape spin={false} kind={badgeShapeFor(entry.glyph)} size={48} fill={bg.fg}>
           <Animated.View style={upright}>
             <PixelIcon name={entry.glyph} size={24} color={bg.bg} />
           </Animated.View>

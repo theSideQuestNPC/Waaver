@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
-import { ThemeColors, alpha, type } from '../../constants/theme';
+import { ThemeColors, type } from '../../constants/theme';
 import { SPEED_FONT } from '../../constants/fontStyles';
 import { PixelIcon, type PixelIconName } from '../PixelIcon';
 import { SiteMarkForUrl, siteMarkFor } from '../brand/SiteMark';
@@ -10,24 +10,18 @@ import { SoftShape } from '../expressive/SoftShape';
 import { WavyProgress } from '../expressive/WavyProgress';
 import { badgeShapeFor, type TransferCardPalette } from './cardPalette';
 
-/**
- * Cards sit one below the other, never overlapping. Each card is 132 high and fully rounded, with badge, name, percent,
- * wave and status.
- */
-export const STACK_CARD_HEIGHT = 132;
+/** Cards in a section join into one list, like the rows on a detail page: badge, name and status, then the wave. */
+export const STACK_CARD_HEIGHT = 108;
 /** A finished card holds only a tick, a name and a size, so it sits lower. */
-export const DONE_CARD_HEIGHT = 84;
+export const DONE_CARD_HEIGHT = 72;
 
 export type StackPosition = 'first' | 'middle' | 'last' | 'only';
 
-/** Every card is rounded on all four corners now that cards no longer stack. A running card is the roundest, a finished one the squarest. */
-export function cardRadius(state: 'live' | 'paused' | 'done'): number {
-  return state === 'done' ? 20 : state === 'paused' ? 26 : 34; // design-exception: corner radius by state
-}
-
-export function stackCorners(_pos?: StackPosition, radius = 32) { // design-exception: card radius 32 while running
-  void _pos;
-  return { borderTopLeftRadius: radius, borderTopRightRadius: radius, borderBottomLeftRadius: radius, borderBottomRightRadius: radius };
+/** Round on the outside of a group, tight where two cards meet. */
+export function stackCorners(pos: StackPosition = 'only') {
+  const top = pos === 'middle' || pos === 'last' ? 6 : 28; // design-exception: group corners 28 / 6
+  const bottom = pos === 'middle' || pos === 'first' ? 6 : 28; // design-exception: group corners 28 / 6
+  return { borderTopLeftRadius: top, borderTopRightRadius: top, borderBottomLeftRadius: bottom, borderBottomRightRadius: bottom };
 }
 /** Room kept free on the right of the wave and status rows for the card's round Pause/Resume button. */
 const PAUSE_SLOT = 104;
@@ -41,6 +35,7 @@ export interface ExpressiveCardFaceProps {
   selectionMode: boolean;
   selected: boolean;
   name: string;
+  /** Shown on a finished card only. */
   meta: string;
   pct: number;
   indeterminate: boolean;
@@ -51,8 +46,6 @@ export interface ExpressiveCardFaceProps {
   actionSlot?: boolean;
   /** Bytes per second while it runs. A faster transfer gets a taller, quicker wave. */
   speed?: number;
-  /** A torrent wears its own badge shape; anything else takes the shape of its file type. */
-  torrent?: boolean;
   /** Finished: tick, name and size only. No percent, bar or status line. */
   done?: boolean;
   /** Paused or queued: the badge rests as a circle. Only a running transfer wears a star-like shape. */
@@ -60,12 +53,14 @@ export interface ExpressiveCardFaceProps {
 }
 
 /** What a stacked transfer card shows: badge, name, percent, the wave and the status line. */
-export function ExpressiveCardFace({ palette, glyph, siteUrl, showFileIcon, selectionMode, selected, name, meta, pct, indeterminate, active, status, actionSlot = true, speed, torrent, done, waiting }: ExpressiveCardFaceProps) {
-  const { colors } = useTheme();
+export function ExpressiveCardFace({ palette, glyph, siteUrl, showFileIcon, selectionMode, selected, name, meta, pct, indeterminate, active, status, actionSlot = true, speed, done, waiting }: ExpressiveCardFaceProps) {
+  const { colors, roles, dark } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const fg = palette?.foreground ?? colors.text;
   // 10 KB/s reads as calm, about 20 MB/s as flat out; the log scale keeps the middle of the range useful.
   const energy = active && speed && speed > 0 ? Math.max(0, Math.min(1, (Math.log10(speed + 1) - 4) / 3.3)) : undefined;
+  // The tertiary yellow vanishes on a pale card, so light mode runs the wave in the primary.
+  const wave = active && roles ? (dark ? roles.c : roles.a) : colors.textMuted;
   if (done) {
     return (
       <View style={styles.doneFace}>
@@ -88,9 +83,9 @@ export function ExpressiveCardFace({ palette, glyph, siteUrl, showFileIcon, sele
           </View>
         ) : showFileIcon ? (
           <View style={styles.badge} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-            <SoftShape spin={active} kind={waiting ? 'circle' : palette ? badgeShapeFor(glyph, torrent) : 'burst'} size={48} fill={palette?.iconBackground ?? colors.accentText}>
+            <SoftShape spin={active} kind={waiting ? 'circle' : palette ? badgeShapeFor(glyph) : 'burst'} size={44} fill={palette?.iconBackground ?? colors.accentText}>
               {siteMarkFor(siteUrl) ? (
-                <SiteMarkForUrl url={siteUrl} size={30} />
+                <SiteMarkForUrl url={siteUrl} size={24} color={palette?.iconForeground ?? colors.textMuted} />
               ) : (
                 <PixelIcon name={glyph} size={24} color={palette?.iconForeground ?? colors.textMuted} />
               )}
@@ -101,40 +96,44 @@ export function ExpressiveCardFace({ palette, glyph, siteUrl, showFileIcon, sele
           <Text style={[styles.name, { color: fg }]} numberOfLines={1} ellipsizeMode="tail">
             {name}
           </Text>
-          <View style={[styles.metaPill, { backgroundColor: alpha(fg, 0.14) }]}>
-            <Text style={[styles.meta, { color: fg }]} numberOfLines={1}>{meta}</Text>
-          </View>
+          <View style={styles.status}>{status}</View>
         </View>
-        <Text style={[styles.pct, { color: fg }]}>
-          {Math.round(pct)}
-          <Text style={styles.sign}>%</Text>
-        </Text>
       </View>
-      <View style={[styles.wave, !actionSlot && { marginRight: 0 }]}>
-        {indeterminate ? (
-          <ProgressBar indeterminate decorative tint={fg} />
+      <View style={styles.bottom}>
+        <View style={styles.wave}>
+          {indeterminate ? (
+            <ProgressBar indeterminate decorative tint={wave} />
+          ) : (
+            <WavyProgress progress={pct / 100} color={wave} active={active} energy={energy} />
+          )}
+        </View>
+        {actionSlot ? (
+          <View style={styles.slot} />
         ) : (
-          <WavyProgress progress={pct / 100} color={fg} active={active} energy={energy} />
+          <Text style={[styles.pct, { color: active && roles ? wave : fg }]}>
+            {Math.round(pct)}
+            <Text style={styles.sign}>%</Text>
+          </Text>
         )}
       </View>
-      <View style={styles.bottom}>{status}</View>
     </View>
   );
 }
 
 const makeStyles = (c: ThemeColors) =>
   StyleSheet.create({
-    face: { flex: 1, paddingTop: 14, paddingLeft: 20 }, // design-exception: card padding 12 / 18
-    top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingRight: 18, height: 48 },
+    face: { flex: 1, paddingTop: 12, paddingHorizontal: 16 }, // design-exception: card padding 12 / 16
+    top: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 44 },
     doneFace: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18 }, // design-exception: finished card row
     tick: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' }, // design-exception: soft square tick badge
-    badge: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+    badge: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     titles: { flex: 1, minWidth: 0 },
     name: { ...type.heading, fontSize: 17, lineHeight: 22 }, // design-exception: card title 17
-    metaPill: { alignSelf: 'flex-start', borderRadius: 99, paddingHorizontal: 8, paddingVertical: 1, marginTop: 3 }, // design-exception: card detail chip
     meta: { ...type.bodyStrong, fontSize: 12, lineHeight: 16 }, // design-exception: card detail 12
-    pct: { fontFamily: SPEED_FONT, fontSize: 48, lineHeight: 52, letterSpacing: 0.5 }, // design-exception: card percent in the speed face, the same as the wave speed number
-    sign: { fontSize: 22, lineHeight: 26, letterSpacing: 0 }, // design-exception: percent sign 22
-    wave: { marginTop: 6, height: 28, justifyContent: 'center', marginRight: PAUSE_SLOT },
-    bottom: { marginTop: 2, height: 18, justifyContent: 'center', marginRight: 18 },
+    pct: { fontFamily: SPEED_FONT, fontSize: 32, lineHeight: 34, minWidth: 44, textAlign: 'right' }, // design-exception: card percent in the speed face
+    sign: { fontSize: 16, lineHeight: 20 }, // design-exception: percent sign 16
+    status: { height: 18, justifyContent: 'center' },
+    bottom: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 6, height: 34 },
+    wave: { flex: 1, height: 28, justifyContent: 'center' },
+    slot: { width: PAUSE_SLOT - 12 },
   });

@@ -26,7 +26,7 @@ import { useSettings } from '../../context/SettingsContext';
 import { friendlySavePath, rootFolderLeaf } from '../../utils/sortDestination';
 import { ThemeM3Context } from '../../context/ThemeM3Provider';
 import { cardIconPalette } from './cardPalette';
-import { ExpressiveCardFace, STACK_CARD_HEIGHT, DONE_CARD_HEIGHT, cardRadius, stackCorners, type StackPosition } from './ExpressiveCardFace';
+import { ExpressiveCardFace, STACK_CARD_HEIGHT, DONE_CARD_HEIGHT, stackCorners, type StackPosition } from './ExpressiveCardFace';
 import { SoftShape } from '../expressive/SoftShape';
 import { WavyProgress } from '../expressive/WavyProgress';
 
@@ -51,8 +51,6 @@ export interface DownloadCardProps {
   showFileIcon?: boolean;
   /** The "Transfer name lines" setting: lines before the name ends in "…", 0 for the whole name. */
   nameLines?: NameLines;
-  /** Expressive stack position, which picks the card's role colour. */
-  tone?: number;
   /** Expressive: where the card sits in the column, which decides which corners are rounded. */
   stack?: StackPosition;
 }
@@ -74,7 +72,7 @@ function toneFor(d: DownloadSnapshot): ProgressTone {
 }
 
 /** Same card as a torrent: name, one bar, one status line, one button. The sheet behind a tap has the rest. */
-function DownloadCardImpl({ download: d, onPress, onAction: onActionProp, selectionMode = false, selected = false, onLongPress, onRemove, swipeEnabled = false, subtitle = null, onSubtitles, showFileIcon = true, nameLines = DEFAULT_NAME_LINES, tone, stack }: DownloadCardProps) {
+function DownloadCardImpl({ download: d, onPress, onAction: onActionProp, selectionMode = false, selected = false, onLongPress, onRemove, swipeEnabled = false, subtitle = null, onSubtitles, showFileIcon = true, nameLines = DEFAULT_NAME_LINES, stack }: DownloadCardProps) {
   const { colors, expressive, roles } = useTheme();
   const m3 = useContext(ThemeM3Context);
   const { settings } = useSettings();
@@ -92,7 +90,7 @@ function DownloadCardImpl({ download: d, onPress, onAction: onActionProp, select
   const cardGlyph = downloadCardGlyph(d.name, !!d.stream);
   // A finished card always wears the preset's primary (tone 0).
   const doneCard = expressive && d.state === 'finished' && !d.copyPending && !d.copyFailed && !d.fileMissing;
-  const tilePalette = expressive && m3?.themeSystem === 'expressive' ? cardIconPalette(cardGlyph, m3.colors, roles, doneCard ? 0 : tone) : null;
+  const tilePalette = expressive && m3?.themeSystem === 'expressive' ? cardIconPalette(cardGlyph, m3.colors, roles, doneCard ? 'done' : 'live') : null;
   const heights = useMemo(() => cardMinHeights(nameLines), [nameLines]);
   const etaRef = useRef<string | null>(null);
   const etaLabel = formatEta(d.state === 'downloading' ? d.eta : -1, etaRef.current);
@@ -130,7 +128,7 @@ function DownloadCardImpl({ download: d, onPress, onAction: onActionProp, select
       style={[
         styles.card,
         expressive && tilePalette && { backgroundColor: tilePalette.background },
-        expressive ? { height: doneCard ? DONE_CARD_HEIGHT : STACK_CARD_HEIGHT, ...stackCorners(stack, cardRadius(d.state === 'finished' ? 'done' : d.state === 'paused' ? 'paused' : 'live')) } : { minHeight: heights.card },
+        expressive ? { height: doneCard ? DONE_CARD_HEIGHT : STACK_CARD_HEIGHT, ...stackCorners(stack) } : { minHeight: heights.card },
         selected && (expressive ? { borderWidth: 2, borderColor: tilePalette?.foreground ?? colors.accent } : styles.cardSelected),
       ]}
     >
@@ -165,7 +163,7 @@ function DownloadCardImpl({ download: d, onPress, onAction: onActionProp, select
             selectionMode={selectionMode}
             selected={selected}
             name={d.name}
-            meta={doneCard ? (typeof d.size === 'number' && d.size > 0 ? formatBytes(d.size) : '') : expressiveMeta}
+            meta={typeof d.size === 'number' && d.size > 0 ? formatBytes(d.size) : ''}
             done={doneCard}
             waiting={d.state === 'paused' || d.state === 'queued'}
             pct={pct}
@@ -289,7 +287,6 @@ function same(a: DownloadCardProps, b: DownloadCardProps): boolean {
     sameCardIcon(a.subtitle, b.subtitle) &&
     a.showFileIcon === b.showFileIcon &&
     a.nameLines === b.nameLines &&
-    a.tone === b.tone &&
     a.stack === b.stack &&
     x.id === y.id &&
     x.name === y.name &&
@@ -348,7 +345,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
     actionChip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 12 }, // design-exception: assist chip 36 high, 12 corners
     actionChipText: { ...type.bodyStrong, fontSize: 13 }, // design-exception: chip label 13
     actionAnchor: expressive
-      ? { position: 'absolute', right: 14, top: 67, height: 36 } // design-exception: sheet card chip 36 on the wave row
+      ? { position: 'absolute', right: 14, top: 62, height: 36 } // design-exception: sheet card chip 36 on the wave row
       : { position: 'absolute', right: spacing.sm, top: '50%', marginTop: -22, width: touch.min, height: touch.min },
     subtitleAnchor: { position: 'absolute', right: spacing.sm + 8, top: 4, width: 28, height: 28 },
     cardSelected: { borderColor: c.accent, backgroundColor: alpha(c.accent, 0.08) },
