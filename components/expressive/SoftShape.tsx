@@ -11,12 +11,21 @@ const SHAPES = {
   c9: [6, 42, 6],
   c8: [7, 42, 5],
   c7: [5, 42, 6],
-  // More of the Material shape family: a twelve-lobed sunny, a four-leaf clover, a fat five-petal flower, a puffy nine-lobed cookie and a rounded triangle.
+  // More of the Material shape family: a twelve-lobed sunny, a fat five-petal flower, a puffy nine-lobed cookie, a rounded triangle and an oval. Nothing with four points.
   sunny: [12, 41, 4],
-  clover: [4, 36, 12],
   flower: [5, 33, 14],
   puffy: [9, 39, 5],
   tri: [3, 36, 13],
+  hex: [6, 42, 2.5, 0],
+  oval: [2, 39, 7, Math.PI / 2],
+  // Plump, cloud-like members for the settings pages: round bumps with soft pinches. The 5th number switches that on.
+  p5: [5, 42, 5, 0, 1],
+  p6: [6, 43, 4.5, 0, 1],
+  p7: [7, 43, 4.5, 0, 1],
+  p8: [8, 43, 4, 0, 1],
+  p9: [9, 44, 3.5, 0, 1],
+  p10: [10, 44, 3.5, 0, 1],
+  p12: [12, 44, 3, 0, 1],
   // Resting: a plain circle, for something that is waiting.
   circle: [1, 46, 0],
 } as const;
@@ -25,14 +34,14 @@ export type SoftShapeKind = keyof typeof SHAPES;
 
 const cache = new Map<SoftShapeKind, string>();
 
-function pointsFor(kind: SoftShapeKind): string {
+export function pointsFor(kind: SoftShapeKind): string {
   const hit = cache.get(kind);
   if (hit) return hit;
-  const [lobes, base, depth] = SHAPES[kind];
+  const [lobes, base, depth, turn = 0, plump = 0] = SHAPES[kind] as readonly number[];
   const out: string[] = [];
   for (let i = 0; i < 144; i++) {
     const a = (i * Math.PI * 2) / 144;
-    const r = base + depth * Math.cos(lobes * a);
+    const r = plump ? base - depth + 2 * depth * Math.sqrt(Math.abs(Math.cos((lobes * a) / 2 + turn))) : base + depth * Math.cos(lobes * a + turn);
     out.push(`${(50 + r * Math.cos(a)).toFixed(1)},${(50 + r * Math.sin(a)).toFixed(1)}`);
   }
   const joined = out.join(' ');

@@ -5,12 +5,11 @@ import { useRouter } from 'expo-router';
 import { useTheme } from '../../context/ThemeContext';
 import type { ExpressiveRoles } from '../../constants/expressivePalette';
 import { alpha, spacing, type } from '../../constants/theme';
-import { haptic } from '../../constants/haptics';
 import { WaaverIcon, type WaaverIconName } from '../WaaverIcon';
 import { SoftShape, type SoftShapeKind } from '../expressive/SoftShape';
 import { useSettingAccent } from './SettingBadge';
 import { SETTINGS_ACCENTS, CATEGORY_ACCENTS, SETTINGS_WHITE } from '../../constants/settingsAccents';
-import { mixHex, tonalTile } from '../../constants/expressivePalette';
+import { mixHex, tonalTile, washHex } from '../../constants/expressivePalette';
 import { contrastRatio, ensureContrast } from '../../utils/color';
 import { PressableScale } from '../ui/PressableScale';
 
@@ -139,7 +138,7 @@ const CYCLE: CycleSpec[] = [
 ];
 const TONES: TileSpec['tone'][] = ['a', 'c', 'b', 'ab', 'bc'];
 /** The blob shapes that take turns behind the tiles' words. */
-const BLOBS: SoftShapeKind[] = ['puffy', 'c9', 'clover', 'c7', 'flower'];
+const BLOBS: SoftShapeKind[] = ['puffy', 'c9', 'p6', 'c7', 'flower'];
 
 export interface QuickToggle {
   key: string;
@@ -169,8 +168,11 @@ export function QuickToggles({ items }: { items: QuickToggle[] }) {
   const r = roles as ExpressiveRoles | null;
   const styles = useMemo(() => makeStyles(r), [r]);
   if (!r) return null;
-  const onTone = tonalTile(r, 'a', dark);
-  const openTone = tonalTile(r, 'b', dark);
+  // Dark mode: the plain palette roles, not a lightened or boldened tone.
+  // Light mode: on is a clear tint of the primary and off a faint one, so both stay alive on the page.
+  const onBg = dark ? r.a : washHex(r.a, 0.5);
+  const onTone = { bg: onBg, fg: dark ? r.aon : ensureContrast(r.ink, onBg, 7) };
+  const offBg = dark ? r.s1 : washHex(r.a, 0.82);
   return (
     <PopIn>
     <View style={styles.togglePanel}>
@@ -181,29 +183,25 @@ export function QuickToggles({ items }: { items: QuickToggle[] }) {
           <PressableScale
             key={t.key}
             containerStyle={styles.cell}
-            style={[styles.toggle, { backgroundColor: openTone.bg, borderRadius: 22 }]}
-            onPress={() => {
-              haptic('tap');
-              t.onOpen?.();
-            }}
+            style={[styles.toggle, { backgroundColor: offBg, borderRadius: 22 }]}
+            haptic="tap"
+            onPress={() => t.onOpen?.()}
             accessibilityRole="button"
             accessibilityLabel={t.title}
           >
             <QuickIcon icon={t.icon} />
             <View style={styles.toggleText}>
-              <Text style={[styles.toggleTitle, { color: openTone.fg }]} numberOfLines={2}>{t.title}</Text>
-              <Text style={[styles.toggleState, { color: openTone.fg }]} numberOfLines={1}>{t.value ?? 'Open'}</Text>
+              <Text style={[styles.toggleTitle, { color: r.ink }]} numberOfLines={2}>{t.title}</Text>
+              <Text style={[styles.toggleState, { color: r.ink2 }]} numberOfLines={1}>{t.value ?? 'Open'}</Text>
             </View>
           </PressableScale>
         ) : (
         <PressableScale
           key={t.key}
           containerStyle={styles.cell}
-          style={[styles.toggle, t.on ? { backgroundColor: onTone.bg, borderRadius: 36 } : { backgroundColor: r.s1, borderRadius: 22 }]}
-          onPress={() => {
-            haptic('select');
-            t.onToggle(!t.on);
-          }}
+          style={[styles.toggle, t.on ? { backgroundColor: onTone.bg, borderRadius: 36 } : { backgroundColor: offBg, borderRadius: 22 }]}
+          haptic="select"
+          onPress={() => t.onToggle(!t.on)}
           accessibilityRole="switch"
           accessibilityLabel={t.title}
           accessibilityState={{ checked: t.on }}

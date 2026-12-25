@@ -133,3 +133,12 @@ export function getShapeStyle(component: keyof typeof M3ShapeUsage): ShapeStyle 
     overflow: 'hidden' as const,
   };
 }
+
+/** A grouped list: round on the outside, tight corners between rows, a 3 px gap, no visible border. */
+const group = (top: number, bottom: number, marginBottom: number) => ({
+  borderTopLeftRadius: top, borderTopRightRadius: top, borderBottomLeftRadius: bottom, borderBottomRightRadius: bottom,
+  marginBottom, borderColor: 'transparent',
+});
+const GROUPS = [group(24, 24, 8), group(24, 6, 3), group(6, 24, 8), group(6, 6, 3)];
+/** The style of row `i` of `n`. The four objects are stable, so memoised rows stay memoised. */
+export const groupShape = (i: number, n: number) => GROUPS[i === 0 ? (n === 1 ? 0 : 1) : i === n - 1 ? 2 : 3];

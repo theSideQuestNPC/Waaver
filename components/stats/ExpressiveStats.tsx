@@ -84,7 +84,7 @@ const MEDAL_SHAPE: Record<string, SoftShapeKind> = {
   gb100: 'burst',
   dl1000: 'c9',
   first4k: 'flower',
-  streak: 'clover',
+  streak: 'p6',
   firstDebrid: 'c7',
   night50: 'puffy',
   tb1: 'sunny',
