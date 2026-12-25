@@ -117,6 +117,6 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
     flip: { transform: [{ scaleY: -1 }] },
     richRow: { minHeight: 56 }, // design-exception: two-line row
     richText: { flex: 1, gap: 2 },
-    richLabel: { ...type.body, fontSize: type.size.sm, color: c.textMuted },
-    richValue: { ...type.bodyStrong, fontSize: type.size.md, color: c.text },
+    richLabel: { ...type.body, fontSize: type.size.base, color: c.textMuted },
+    richValue: { ...type.bodyStrong, fontSize: type.size.xl, color: c.text },
   });

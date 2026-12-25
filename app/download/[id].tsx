@@ -925,7 +925,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean) => {
       ...(m3Type ? {} : { fontSize: type.size.sm }),
       color: c.textMuted,
       textAlign: 'right',
-      ...(expressive ? { textAlign: 'left' as const, color: c.text, fontFamily: type.bodyStrong.fontFamily } : null),
+      ...(expressive ? { textAlign: 'left' as const, color: c.text, fontFamily: type.bodyStrong.fontFamily, fontSize: type.size.xl } : null),
     },
     speedChart: { marginBottom: spacing.xs },
     hidden: { display: 'none' },

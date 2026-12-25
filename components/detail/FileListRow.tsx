@@ -1,15 +1,17 @@
 import React, { memo, useMemo } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions, type ViewStyle } from 'react-native';
 import type { DetailFile } from 'maglev-engine';
 import { useTheme } from '../../context/ThemeContext';
 import { M3Radius } from '../../constants/shapesM3';
+import { SPEED_FONT } from '../../constants/fontStyles';
 
 import { ThemeColors, radius, spacing, touch, type } from '../../constants/theme';
 import { formatBytes } from '../../constants/format';
 import { fileGlyph } from '../../utils/fileKind';
 import { fileNameTextProps, useFileNameLines } from '../../utils/prefs/transfers';
 import { PixelIcon } from '../PixelIcon';
-import { PressableScale, ProgressBar } from '../ui';
+import { WavyProgress } from '../expressive/WavyProgress';
+import { Button, PressableScale, ProgressBar } from '../ui';
 import { Checkbox } from './Checkbox';
 
 interface Props {
@@ -25,6 +27,10 @@ interface Props {
   paused?: boolean;
   /** The file was deleted outside Maglev. */
   missing?: boolean;
+  /** Where the row sits in a grouped list. */
+  shape?: ViewStyle;
+  /** The only file: it gets a big card. Several files are slim rows. */
+  roomy?: boolean;
   onPress: (file: DetailFile) => void;
   onLongPress: (file: DetailFile) => void;
   onOpenActions: (file: DetailFile) => void;
@@ -34,8 +40,8 @@ interface Props {
  * One file in the Files tab. The progress bar sits on its own line across the full card width so a
  * finished file reads as 100%, with the options button above it.
  */
-function FileListRowBase({ file, label = file.path, selecting, selected, hasActions, paused = false, missing = false, onPress, onLongPress, onOpenActions }: Props) {
-  const { colors, expressive } = useTheme();
+function FileListRowBase({ file, label = file.path, selecting, selected, hasActions, paused = false, missing = false, shape, roomy = false, onPress, onLongPress, onOpenActions }: Props) {
+  const { colors, expressive, roles, dark } = useTheme();
   const { fontScale } = useWindowDimensions();
   // Android stores 1.3 as a float32 (1.2999999), so the comparison leaves a little room below 1.3.
   const largeText = fontScale >= 1.29;
@@ -49,6 +55,104 @@ function FileListRowBase({ file, label = file.path, selecting, selected, hasActi
   const iconColor = skipped ? colors.textFaint : done ? colors.success : paused ? colors.paused : colors.download;
   const priorityWord = file.priority === 'first' ? 'download first' : skipped ? 'skipped' : 'normal priority';
 
+  if (expressive && roles) {
+    const state = skipped ? 'Skipped' : missing ? 'Missing' : done ? 'Done' : paused ? 'Paused' : 'Downloading';
+    // The accent is yellow here, which disappears on a pale card.
+    const doneInk = dark ? colors.accent : roles.a;
+    const tone = skipped || missing ? colors.textMuted : done ? doneInk : paused ? colors.paused : roles.c;
+    const facts: [string, string][] = [
+      ['Downloaded', formatBytes(file.progressBytes)],
+      ['Left', formatBytes(Math.max(0, file.length - file.progressBytes))],
+      ['Size', size],
+    ];
+    if (!roomy) {
+      const amount = skipped ? `Skipped · ${size}` : missing ? `Missing · ${size}` : done ? size : `${paused ? 'Paused · ' : ''}${formatBytes(file.progressBytes)} of ${size}`;
+      return (
+        <View style={[styles.card, styles.row, shape, selected && styles.cardSelected]}>
+          <PressableScale
+            onPress={() => onPress(file)}
+            onLongPress={() => onLongPress(file)}
+            accessibilityRole={selecting ? 'checkbox' : 'button'}
+            accessibilityLabel={`${label}, ${size}, ${skipped ? 'skipped' : missing ? 'missing' : `${pct} percent`}, ${priorityWord}`}
+            accessibilityHint={selecting ? undefined : done && !skipped && !missing ? 'Show file options' : 'Change priority'}
+            accessibilityState={selecting ? { checked: selected } : undefined}
+            scaleTo={0.99}
+            containerStyle={styles.main}
+            style={[styles.top, skipped && styles.dim]}
+          >
+            {selecting ? (
+              <Checkbox checked={selected} onChange={() => onPress(file)} accessibilityLabel={`Select ${label}`} />
+            ) : (
+              <View style={styles.lead}>
+                {done || skipped || missing ? (
+                  <PixelIcon name={done && !skipped ? 'check' : fileGlyph(file.path)} size={20} color={skipped || missing ? colors.textFaint : doneInk} />
+                ) : (
+                  <Text style={[styles.leadPct, { color: tone }]}>{`${pct}%`}</Text>
+                )}
+              </View>
+            )}
+            <View style={styles.main}>
+              <Text style={[styles.name, styles.rowName]} {...fileNameTextProps(nameLines)}>
+                {label}
+              </Text>
+              <Text style={[styles.meta, styles.rowMeta]} numberOfLines={1}>{file.priority === 'first' && !done ? `First · ${amount}` : amount}</Text>
+            </View>
+          </PressableScale>
+          {hasActions && !selecting && !skipped ? (
+            // Beside the row's own press target, not inside it: a button can't hold a button.
+            <PressableScale onPress={() => onOpenActions(file)} accessibilityRole="button" accessibilityLabel={`File options for ${label}`} style={styles.kebab}>
+              <PixelIcon name="more" size={20} color={colors.textMuted} />
+            </PressableScale>
+          ) : null}
+        </View>
+      );
+    }
+    return (
+      <View style={[styles.card, styles.feature, shape, selected && styles.cardSelected]}>
+        <PressableScale
+          onPress={() => onPress(file)}
+          onLongPress={() => onLongPress(file)}
+          accessibilityRole={selecting ? 'checkbox' : 'button'}
+          accessibilityLabel={`${label}, ${size}, ${skipped ? 'skipped' : missing ? 'missing' : `${pct} percent`}, ${priorityWord}`}
+          accessibilityHint={selecting ? undefined : done && !skipped && !missing ? 'Show file options' : 'Change priority'}
+          accessibilityState={selecting ? { checked: selected } : undefined}
+          scaleTo={0.99}
+          style={skipped && styles.dim}
+        >
+          <View style={styles.top}>
+            {selecting ? <Checkbox checked={selected} onChange={() => onPress(file)} accessibilityLabel={`Select ${label}`} /> : null}
+            <Text style={[styles.title, styles.main]} {...fileNameTextProps(nameLines)}>
+              {label}
+            </Text>
+          </View>
+          <View style={styles.figures}>
+            <Text style={[styles.big, { color: colors.text }]}>
+              {missing ? '—' : pct}
+              {missing ? null : <Text style={styles.sign}>%</Text>}
+            </Text>
+            <View style={styles.side}>
+              <Text style={[styles.state, { color: tone }]}>{file.priority === 'first' && !done ? `${state} · First` : state}</Text>
+            </View>
+          </View>
+          <WavyProgress progress={frac} color={tone} active={!paused && !done && !skipped && !missing} stroke={6} />
+          <View style={styles.facts}>
+            {facts.map(([name, value], i) => (
+              <View key={name} style={[styles.fact, i === 0 && styles.factFirst, i === facts.length - 1 && styles.factLast]}>
+                <Text style={styles.meta} numberOfLines={1}>{name}</Text>
+                <Text style={styles.factValue} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+              </View>
+            ))}
+          </View>
+        </PressableScale>
+        {hasActions && !selecting && !skipped ? (
+          <View style={styles.controls}>
+            <Button label={done ? 'Open or share' : 'Play options'} fullWidth onPress={() => onOpenActions(file)} />
+          </View>
+        ) : null}
+      </View>
+    );
+  }
+
   return (
     <PressableScale
       onPress={() => onPress(file)}
@@ -58,7 +162,7 @@ function FileListRowBase({ file, label = file.path, selecting, selected, hasActi
       accessibilityHint={selecting ? undefined : done && !skipped && !missing ? 'Show file options' : 'Change priority'}
       accessibilityState={selecting ? { checked: selected } : undefined}
       scaleTo={0.99}
-      style={[styles.card, skipped && styles.cardSkipped, selected && styles.cardSelected]}
+      style={[styles.card, skipped && styles.cardSkipped, shape, selected && styles.cardSelected]}
     >
       <View style={styles.top}>
         {selecting ? (
@@ -134,16 +238,17 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
       paddingHorizontal: spacing.sm,
       paddingTop: spacing.xs,
       paddingBottom: spacing.sm,
+      ...(expressive ? { paddingHorizontal: spacing.md, paddingVertical: spacing.sm } : null),
     },
     cardSkipped: { backgroundColor: 'transparent', borderStyle: 'dashed', opacity: 0.6 },
     cardSelected: { borderColor: c.accent },
     top: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: touch.min },
     glyph: { width: 28, alignItems: 'center', justifyContent: 'center' },
     main: { flex: 1, minWidth: 0 },
-    name: { ...type.mono, fontSize: type.size.md, color: c.text },
+    name: { ...(expressive ? type.bodyStrong : type.mono), fontSize: type.size.md, color: c.text },
     nameSkipped: { color: c.textMuted },
     metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.sm, rowGap: spacing.xs, marginTop: spacing.xs },
-    meta: { ...type.mono, fontSize: type.size.xs, color: c.textMuted, flexShrink: 1 },
+    meta: { ...(expressive ? type.body : type.mono), fontSize: type.size.xs, color: c.textMuted, flexShrink: 1 },
     metaDone: { color: c.success },
     metaPaused: { color: c.paused },
     chipFirst: {
@@ -160,4 +265,23 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
     chipFirstText: { ...type.mono, fontSize: type.size.xs, color: c.firstFg },
     kebab: { width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center' },
     bar: { paddingHorizontal: spacing.xs, paddingTop: spacing.xs },
+    feature: { borderRadius: 32, padding: spacing.lg }, // design-exception: file card radius 32, the same as the piece map card
+    dim: { opacity: 0.6 },
+    title: { ...type.heading, fontSize: type.size.md, color: c.text },
+    figures: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: spacing.md, marginTop: spacing.sm, marginBottom: spacing.xs },
+    big: { fontFamily: SPEED_FONT, fontSize: 88, lineHeight: 92 }, // design-exception: file percent in the speed face
+    sign: { fontSize: 28, lineHeight: 34 }, // design-exception: percent sign
+    side: { alignItems: 'flex-end', flexShrink: 1, paddingBottom: spacing.sm },
+    state: { ...type.bodyStrong, fontSize: type.size.md },
+    facts: { flexDirection: 'row', gap: 3, marginTop: spacing.md }, // design-exception: connected group gap 3
+    fact: { flex: 1, backgroundColor: c.surfaceRaised, borderRadius: 6, padding: spacing.md }, // design-exception: inner corner of a connected group
+    factFirst: { borderTopLeftRadius: 20, borderBottomLeftRadius: 20 }, // design-exception: outer corner of a connected group
+    factLast: { borderTopRightRadius: 20, borderBottomRightRadius: 20 }, // design-exception: outer corner of a connected group
+    factValue: { ...type.heading, fontSize: type.size.md, color: c.text },
+    controls: { marginTop: spacing.md },
+    row: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+    lead: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+    leadPct: { ...type.bodyStrong, fontSize: type.size.base },
+    rowName: { fontSize: type.size.xl },
+    rowMeta: { fontSize: type.size.base },
   });

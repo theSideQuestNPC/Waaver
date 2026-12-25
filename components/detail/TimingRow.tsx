@@ -146,12 +146,12 @@ function Strip({ s, title, total, parts }: { s: S; title: string; total: string;
 
 const makeStyles = (c: ThemeColors, expressive: boolean) =>
   StyleSheet.create({
-    box: { backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radius.md },
+    box: { backgroundColor: expressive ? c.surfaceRaised : c.surface, borderWidth: expressive ? 0 : 1, borderColor: c.border, borderRadius: expressive ? M3Radius.extraLarge : radius.md },
     row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 56, paddingVertical: spacing.md, paddingHorizontal: spacing.md },
     cellBox: { flex: 1, minWidth: 0 },
     chev: { width: 20 },
-    k: { ...type.body, fontSize: type.size.xs, color: c.textMuted, marginBottom: 2 },
-    v: { ...type.monoBold, fontSize: type.size.md, color: c.text },
+    k: { ...type.body, fontSize: expressive ? type.size.base : type.size.xs, color: c.textMuted, marginBottom: 2 },
+    v: { ...type.monoBold, fontSize: expressive ? type.size.xl : type.size.md, color: c.text },
     trow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, paddingVertical: spacing.md, borderTopWidth: 1, borderTopColor: c.border },
     first: { borderTopWidth: 0 },
     tl: { ...type.body, fontSize: type.size.md, color: c.textMuted },

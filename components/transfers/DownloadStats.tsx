@@ -44,18 +44,20 @@ export function DownloadStats({ download: d }: { download: DownloadStatsInput })
   const running = d.state === 'downloading';
   const mobile = d.segmentsMobile ?? 0;
   const connections = running ? String(d.segmentsActive) : '—';
+  // Expressive: the wave card above already shows the speed, time left and amount as its top tiles, so the Detailed
+  // boxes add only what is not up there: connections.
+  const extra = expressive
+    ? [{ label: 'Connections', value: connections, note: running && mobile > 0 ? networkCopy.boost.connectionsOnMobile(mobile) : undefined }]
+    : [
+        { label: 'Speed', value: running ? formatSpeed(d.downBps) : '—', tint: colors.download },
+        // Finished: "Done" here; the average speed is already on the timing row below, so Speed stays "—".
+        { label: 'Time left', value: d.state === 'finished' ? 'Done' : running && d.eta >= 0 ? formatEta(d.eta) : '—' },
+        { label: 'Downloaded', value: d.size ? `${formatBytes(d.downloaded)} of ${formatBytes(d.size)}` : formatBytes(d.downloaded) },
+        { label: 'Connections', value: connections, note: running && mobile > 0 ? networkCopy.boost.connectionsOnMobile(mobile) : undefined },
+      ];
   return (
     <View style={styles.wrap}>
-      <StatGrid
-        columns={2}
-        stats={[
-          { label: 'Speed', value: running ? formatSpeed(d.downBps) : '—', tint: colors.download },
-          // Finished: "Done" here; the average speed is already on the timing row below, so Speed stays "—".
-          { label: 'Time left', value: d.state === 'finished' ? 'Done' : running && d.eta >= 0 ? formatEta(d.eta) : '—' },
-          { label: 'Downloaded', value: d.size ? `${formatBytes(d.downloaded)} of ${formatBytes(d.size)}` : formatBytes(d.downloaded) },
-          { label: 'Connections', value: connections, note: running && mobile > 0 ? networkCopy.boost.connectionsOnMobile(mobile) : undefined },
-        ]}
-      />
+      <StatGrid columns={2} stats={extra} />
       <OneConnectionNote boostOff={d.boostOff} />
       <TimingRow
         timing={{
