@@ -132,6 +132,7 @@ function Dock(props: BarProps) {
                 containerStyle={styles.fill}
                 style={[styles.item, selected && styles.itemOn]}
                 onPress={() => tap(item.name)}
+                haptic="select"
                 accessibilityRole="tab"
                 accessibilityLabel={badgeText ? `${item.title}, ${item.badge} new` : item.dot ? `${item.title}, new reply` : item.title}
                 accessibilityState={{ selected }}
@@ -284,6 +285,7 @@ function Rail(props: BarProps) {
       <PressableScale
         key={item.name}
         onPress={() => press(props, item.name)}
+        haptic="select"
         accessibilityRole="tab"
         accessibilityLabel={item.title}
         accessibilityState={{ selected }}

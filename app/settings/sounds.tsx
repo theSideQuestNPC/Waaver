@@ -3,7 +3,7 @@ import { Stack } from 'expo-router';
 import { Caption, Card, ChipGroup, SettingsPage } from '../../components/settings/SettingsParts';
 import { ListRow, Toggle } from '../../components/ui';
 import { useSettings } from '../../context/SettingsContext';
-import { haptic, setHapticsEnabled } from '../../constants/haptics';
+import { setHapticsEnabled } from '../../constants/haptics';
 import { SOUND_EVENTS, SOUND_PACKS, soundPackName, type SoundEvent, type SoundPackId } from '../../utils/sounds/registry';
 import { hasSoundFile, packFor, playSound, setSoundPrefs, useSoundPrefs } from '../../utils/sounds';
 
@@ -62,9 +62,7 @@ export default function SoundsSettings() {
               silent
               onValueChange={(on) => {
                 updateSettings((prev) => ({ appearance: { ...prev.appearance, vibration: on } }));
-                // The switch is silent itself, so the flag is set first: turning it off never buzzes, turning it on confirms.
                 setHapticsEnabled(on);
-                if (on) haptic('select');
               }}
               accessibilityLabel="Haptic feedback"
             />

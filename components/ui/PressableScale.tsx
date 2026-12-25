@@ -2,7 +2,7 @@ import React, { useCallback, useRef } from 'react';
 import { Pressable, PressableProps, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import Animated, { cancelAnimation, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { haptic as buzz, HapticVerb } from '../../constants/haptics';
-import { playSound } from '../../utils/sounds';
+import { playSound, soundCount } from '../../utils/sounds';
 import { motion } from '../../constants/theme';
 import { PRESS_SINK } from '../motion';
 import { useMotion } from './useMotion';
@@ -166,9 +166,11 @@ export function PressableScale({
         to(0);
         notePressed(ownRef);
         // Navigation first; the haptic must never sit in front of it.
+        const heard = soundCount();
         onPress?.(e);
         if (haptic) buzz(haptic);
-        else if (onPress) playSound('touch');
+        // Only when the handler made no sound of its own.
+        else if (onPress && soundCount() === heard) playSound('touch');
       }}
       // A hold that opens a menu makes this the menu's opener too, so focus comes back here when it closes.
       onLongPress={

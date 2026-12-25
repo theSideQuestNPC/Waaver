@@ -109,9 +109,13 @@ interface Player {
   volume: number;
 }
 const players = new Map<number, Player>();
+let asked = 0;
+/** How many sounds were asked for: a press compares it so it never adds a second one. */
+export const soundCount = (): number => asked;
 
 /** Plays an event's sound if sounds are on, the event is on and its pack has a file. Never throws. */
 export function playSound(event: SoundEvent): void {
+  asked += 1;
   const prefs = getSoundPrefs();
   if (!prefs.enabled || !prefs.events[event]) return;
   const file = fileFor(event, prefs);

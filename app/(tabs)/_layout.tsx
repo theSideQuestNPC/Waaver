@@ -253,7 +253,8 @@ export default function TabLayout() {
     <Tabs
       {...(expressive ? { tabBar: (barProps: BottomTabBarProps) => <ExpressiveTabBar {...barProps} items={dockItems} rail={tabletRail} /> } : null)}
       screenListeners={({ route, navigation }) => ({
-        tabPress: () => haptic('select'),
+        // The Expressive dock buzzes on the tap itself; buzzing here too played the sound twice.
+        tabPress: () => { if (!expressive) haptic('select'); },
         focus: () => {
           current.current = { name: route.name, go: (name) => navigation.navigate(name as never) };
         },

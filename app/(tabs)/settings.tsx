@@ -1,7 +1,7 @@
 import { useThemeM3 } from '../../context/ThemeM3Provider';
 import { setSoundPrefs, useSoundPrefs } from '../../utils/sounds';
 import { setMotionPrefs, useMotionPrefs } from '../../utils/prefs/motionPrefs';
-import { haptic, setHapticsEnabled } from '../../constants/haptics';
+import { setHapticsEnabled } from '../../constants/haptics';
 import { PopIn } from '../../components/motion/PopIn';
 import { QuickToggles, type QuickToggle } from '../../components/settings/SettingsTiles';
 import { soundPackName } from '../../utils/sounds/registry';
@@ -264,7 +264,6 @@ export default function SettingsIndex() {
       onToggle: (vibration) => {
         updateSettings((prev) => ({ appearance: { ...prev.appearance, vibration } }));
         setHapticsEnabled(vibration);
-        if (vibration) haptic('select');
       },
     },
     { key: 'anim', title: 'Animations', icon: 'surprise', on: motion.animations, onToggle: (animations) => setMotionPrefs({ animations }) },
