@@ -1,5 +1,5 @@
 import React, { memo, useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { M3Radius } from '../../constants/shapesM3';
 
@@ -40,6 +40,8 @@ interface Props {
   accessibilityLabel: string;
   boxLabel: string;
   arrivalIndex?: number;
+  /** Where the row sits in a grouped list. */
+  shape?: ViewStyle;
 }
 
 /**
@@ -65,6 +67,7 @@ function FolderRowBase({
   accessibilityLabel,
   boxLabel,
   arrivalIndex,
+  shape,
 }: Props) {
   const { colors, expressive } = useTheme();
   const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
@@ -72,7 +75,7 @@ function FolderRowBase({
   const skipped = skippedProp ?? state === 'none';
   return (
     <ArrivalSlide index={arrivalIndex}>
-      <View style={[styles.card, skipped && styles.cardSkipped, selected && styles.cardSelected]}>
+      <View style={[styles.card, skipped && styles.cardSkipped, shape, selected && styles.cardSelected]}>
         <View style={styles.row}>
           {showBox ? <Checkbox checked={state === 'all' ? true : state === 'some' ? 'mixed' : false} onChange={onToggle} accessibilityLabel={boxLabel} /> : null}
           <PressableScale

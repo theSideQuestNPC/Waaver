@@ -84,7 +84,7 @@ export function FilesBar({ browser, boxState, onBox, title, subtitle, subtitleTo
             disabled={view.visible.length === 0}
             accessibilityLabel={boxLabel}
           />
-        ) : (
+        ) : expressive ? null : (
           <View style={styles.glyphSpacer} />
         )}
         {searching ? (
@@ -104,8 +104,8 @@ export function FilesBar({ browser, boxState, onBox, title, subtitle, subtitleTo
           </View>
         ) : (
           <View style={[styles.body, showBox && styles.bodyAfterBox]}>
-            <Text style={styles.title}>{title}</Text>
-            {subtitle ? <Text style={[styles.sub, { color: toneColor }]}>{subtitle}</Text> : null}
+            <Text style={styles.title} numberOfLines={expressive ? 1 : undefined}>{title}</Text>
+            {subtitle ? <Text style={[styles.sub, { color: toneColor }]} numberOfLines={expressive ? 1 : undefined}>{subtitle}</Text> : null}
           </View>
         )}
         {canSearch ? (
@@ -150,14 +150,14 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
     // title lines up with the file names below (the box takes the place of a row's checkbox, the spacer that of its glyph). The right inset matches, and the
     // children (room bar, tools) sit inside the same insets.
     bar: expressive
-      ? { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: spacing.xs, borderRadius: 36, backgroundColor: c.surface } // design-exception: sheet summary card radius 36
+      ? { paddingHorizontal: spacing.xs, gap: spacing.xs }
       : { paddingHorizontal: 1 + spacing.xs, gap: spacing.xs },
-    head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 56 },
+    head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: expressive ? touch.min : 56 },
     body: { flex: 1, justifyContent: 'center', gap: 2 },
     // Folder rows and Add torrent rows put a 20 dp icon between the box and the name.
-    bodyAfterBox: { paddingLeft: 20 },
-    title: { ...(expressive ? type.heading : type.mono), fontSize: expressive ? 20 : type.size.md, color: c.text }, // design-exception: sheet summary title 20/800
-    sub: { ...type.body, fontSize: type.size.sm },
+    bodyAfterBox: { paddingLeft: expressive ? 0 : 20 },
+    title: { ...(expressive ? type.bodyStrong : type.mono), fontSize: expressive ? type.size.lg : type.size.md, color: c.text },
+    sub: { ...type.body, fontSize: expressive ? type.size.md : type.size.sm },
     field: { flex: 1, justifyContent: 'center' },
     // Same width as the glyph column of a file row.
     glyphSpacer: { width: 28 },

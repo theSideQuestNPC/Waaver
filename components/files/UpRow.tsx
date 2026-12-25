@@ -1,5 +1,5 @@
 import React, { memo, useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { M3Radius } from '../../constants/shapesM3';
 
@@ -12,10 +12,12 @@ interface Props {
   /** Name of the folder one level up, or "" for the top of the list. */
   parentName: string;
   onPress: () => void;
+  /** Where the row sits in a grouped list. */
+  shape?: ViewStyle;
 }
 
 /** The first row inside a folder: ".." goes up one level. */
-function UpRowBase({ parentName, onPress }: Props) {
+function UpRowBase({ parentName, onPress, shape }: Props) {
   const { colors, expressive } = useTheme();
   const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
   const line = parentName ? copy.backTo(parentName) : copy.backToAll;
@@ -25,7 +27,7 @@ function UpRowBase({ parentName, onPress }: Props) {
       scaleTo={0.99}
       accessibilityRole="button"
       accessibilityLabel={copy.upLabel(parentName || 'all files')}
-      style={styles.row}
+      style={[styles.row, shape]}
     >
       <PixelIcon name="back" size={20} color={colors.textMuted} />
       <View style={styles.body}>
