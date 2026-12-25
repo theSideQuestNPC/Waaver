@@ -329,6 +329,17 @@ Removing a transfer from the list is not destructive until the files go. Do it i
 
 Never delete data on a single tap with no way back. Use `danger` for the action and plain words for what it removes.
 
+## The Expressive look
+
+Waaver's default look (Material 3 Expressive). Classic keeps everything above as it is.
+
+- **Settings pages** (`components/settings/SettingsParts.tsx`): each group has one colour (`constants/settingsAccents.ts`) and one plump shape (`SETTINGS_SHAPES`, never four-pointed). The page scrolls as a whole; the back button floats and gets a circle once it has moved.
+- **The corner** (`CornerGlow.tsx`): the page's shape in the top corner over a soft wash of the same colour, both fading into the page.
+- **Explanations** are their own tinted slice between rows, lighter than the buttons, with dark words. Never white words on a pale tint.
+- **Headings** are large, in the text colour, close to the card they name.
+- **The ship** (`components/expressive/SailStrip.tsx`, `components/transfers/WaveRefresh.tsx`): seen from the side, bow toward the anchor. On the ticket it sails as far as the downloads have got; on pull to refresh it races across. The water stays calm.
+- **Motion** stops with reduce motion on, as everywhere else.
+
 ## Copy
 
 All strings for notices, banners and empty states live in `constants/copy.ts`. `scripts/test-copy-voice.js` lints them, so the rules below are checked. Read the header of that file for the full list.
