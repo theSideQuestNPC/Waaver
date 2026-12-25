@@ -1,7 +1,7 @@
 /**
- * Social and video site marks for transfer cards and link results: a brand-coloured tile with the site's own glyph.
- * Glyph outlines are from Simple Icons (CC0 1.0, https://simpleicons.org), 24 x 24 units. Hex colours are allowed here
- * because a brand mark is the brand's colour, not a theme role.
+ * Social and video site marks for transfer cards and link results: the site's own glyph. Cards and add screens draw it
+ * in the same colour as the other icons; the brand colours stay only for the standalone brand tile.
+ * Glyph outlines are from Simple Icons (CC0 1.0, https://simpleicons.org), 24 x 24 units.
  */
 export interface SiteMarkSpec {
   tile: string;

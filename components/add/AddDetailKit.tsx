@@ -34,7 +34,7 @@ export function AddHero({ kicker, title, chips, icon = 'download', siteUrl, onBa
       </PlainIconButtons.Provider>
       <View style={styles.heroBody}>
         <SoftShape kind="burst" size={84} fill={r.heroAcc}>
-          {siteMarkFor(siteUrl) ? <SiteMarkForUrl url={siteUrl} size={46} /> : <WaaverIcon name={icon} size={36} color={r.hero} />}
+          {siteMarkFor(siteUrl) ? <SiteMarkForUrl url={siteUrl} size={36} color={r.hero} /> : <WaaverIcon name={icon} size={36} color={r.hero} />}
         </SoftShape>
         <Text style={styles.heroTitle} numberOfLines={3} ellipsizeMode="middle">{title}</Text>
       </View>
@@ -58,7 +58,7 @@ export function SourceCard({ url }: { url: string }) {
   return (
     <View style={styles.source} accessible accessibilityLabel={`Link ${url}`}>
       <View style={styles.sourceIcon}>
-        {siteMarkFor(url) ? <SiteMarkForUrl url={url} size={32} /> : <WaaverIcon name="link" size={20} color={colors.text} />}
+        {siteMarkFor(url) ? <SiteMarkForUrl url={url} size={20} color={colors.text} /> : <WaaverIcon name="link" size={20} color={colors.text} />}
       </View>
       <Text style={styles.sourceText} numberOfLines={2} ellipsizeMode="middle">{url}</Text>
     </View>

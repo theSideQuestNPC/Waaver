@@ -12,16 +12,16 @@ export interface TransferCardPalette {
   shape?: SoftShapeKind;
 }
 
+/** A Waves card: a running one is calm like a details row, a finished one wears the primary colour. */
+export type CardKind = 'live' | 'done';
+
 /** Sheet card colours: primary for files and torrents, secondary for video, tertiary for audio, images and archives. */
-function rolePalette(icon: PixelIconName, r: ExpressiveRoles, tone?: number): TransferCardPalette {
+function rolePalette(icon: PixelIconName, r: ExpressiveRoles, kind?: CardKind): TransferCardPalette {
   const badge = { iconBackground: r.pill, iconForeground: r.pillOn };
-  // Every card uses the three main colours in turn: primary, secondary, tertiary, then primary again. The third card
-  // is tertiary and the fourth is primary.
-  if (tone !== undefined) {
-    const t = ((tone % 3) + 3) % 3;
-    const { bg, fg } = roleCycle(r, tone);
-    const shape: SoftShapeKind = t === 0 ? 'burst' : t === 1 ? 'c9' : 'c7';
-    return { background: bg, foreground: fg, shape, ...badge };
+  if (kind === 'live') return { background: r.s2, foreground: r.ink, iconBackground: r.c, iconForeground: r.con };
+  if (kind === 'done') {
+    const { bg, fg } = roleCycle(r, 0);
+    return { background: bg, foreground: fg, ...badge };
   }
   switch (icon) {
     case 'file-video':
@@ -36,12 +36,11 @@ function rolePalette(icon: PixelIconName, r: ExpressiveRoles, tone?: number): Tr
   }
 }
 
-/** One badge shape per kind of file, so a card says what it holds before its name is read. A torrent always wears the clover. */
-export function badgeShapeFor(glyph: PixelIconName, torrent = false): SoftShapeKind {
-  if (torrent) return 'clover';
+/** One badge shape per kind of file, so a card says what it holds before its name is read. */
+export function badgeShapeFor(glyph: PixelIconName): SoftShapeKind {
   switch (glyph) {
     case 'file-video':
-      return 'tri';
+      return 'c9';
     case 'file-audio':
       return 'flower';
     case 'file-image':
@@ -55,8 +54,8 @@ export function badgeShapeFor(glyph: PixelIconName, torrent = false): SoftShapeK
   }
 }
 
-export function cardIconPalette(icon: PixelIconName, colors: M3ColorScheme, roles?: ExpressiveRoles | null, tone?: number): TransferCardPalette {
-  if (roles) return rolePalette(icon, roles, tone);
+export function cardIconPalette(icon: PixelIconName, colors: M3ColorScheme, roles?: ExpressiveRoles | null, kind?: CardKind): TransferCardPalette {
+  if (roles) return rolePalette(icon, roles, kind);
   switch (icon) {
     case 'file-disc':
       return {

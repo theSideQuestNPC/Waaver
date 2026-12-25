@@ -29,7 +29,7 @@ import { useSettings } from "../context/SettingsContext";
 import { friendlySavePath, rootFolderLeaf } from "../utils/sortDestination";
 import { ThemeM3Context } from "../context/ThemeM3Provider";
 import { cardIconPalette } from "./transfers/cardPalette";
-import { ExpressiveCardFace, STACK_CARD_HEIGHT, DONE_CARD_HEIGHT, cardRadius, stackCorners, type StackPosition } from './transfers/ExpressiveCardFace';
+import { ExpressiveCardFace, STACK_CARD_HEIGHT, DONE_CARD_HEIGHT, stackCorners, type StackPosition } from './transfers/ExpressiveCardFace';
 import { SoftShape } from './expressive/SoftShape';
 import { WavyProgress } from './expressive/WavyProgress';
 import { ExpressiveWaveProgress } from "./transfers/ExpressiveWaveProgress";
@@ -83,8 +83,6 @@ export interface TransferCardProps {
   showFileIcon?: boolean;
   /** The "Transfer name lines" setting: lines before the name ends in "…", 0 for the whole name. */
   nameLines?: NameLines;
-  /** Expressive stack position, which picks the card's role colour. */
-  tone?: number;
   /** Expressive: where the card sits in the column, which decides which corners are rounded. */
   stack?: StackPosition;
 }
@@ -124,7 +122,6 @@ function TransferCardImpl({
   onSubtitles,
   showFileIcon = true,
   nameLines = DEFAULT_NAME_LINES,
-  tone,
   stack,
 }: TransferCardProps) {
   const router = useRouter();
@@ -136,7 +133,7 @@ function TransferCardImpl({
   const cardGlyph = torrentCardGlyph(t.name, t.mainFile ? [{ path: t.mainFile, length: 1 }] : null);
   // A finished card always wears the preset's primary (tone 0).
   const doneCard = expressive && t.state === "COMPLETED";
-  const tilePalette = expressive && m3?.themeSystem === 'expressive' ? cardIconPalette(cardGlyph, m3.colors, roles, doneCard ? 0 : tone) : null;
+  const tilePalette = expressive && m3?.themeSystem === 'expressive' ? cardIconPalette(cardGlyph, m3.colors, roles, doneCard ? 'done' : 'live') : null;
   const m = useMotion();
   // The time left only changes label when it moves more than 10% or crosses a step.
   // Keyed by id: FlashList recycles cards, and the hysteresis must not carry one torrent's label to another.
@@ -238,7 +235,7 @@ function TransferCardImpl({
       style={[
         styles.card,
         expressive && tilePalette && { backgroundColor: tilePalette.background },
-        expressive ? { height: doneCard ? DONE_CARD_HEIGHT : STACK_CARD_HEIGHT, ...stackCorners(stack, cardRadius(t.state === 'COMPLETED' ? 'done' : t.state === 'PAUSED' ? 'paused' : 'live')) } : { minHeight: heights.card },
+        expressive ? { height: doneCard ? DONE_CARD_HEIGHT : STACK_CARD_HEIGHT, ...stackCorners(stack) } : { minHeight: heights.card },
         selected && (expressive ? { borderWidth: 2, borderColor: tilePalette?.foreground ?? colors.accent } : styles.cardSelected),
       ]}
     >
@@ -297,14 +294,13 @@ function TransferCardImpl({
             selectionMode={selectionMode}
             selected={selected}
             name={t.name}
-            meta={doneCard ? (t.totalSizeBytes > 0 ? formatBytes(t.totalSizeBytes) : "") : expressiveMeta}
+            meta={t.totalSizeBytes > 0 ? formatBytes(t.totalSizeBytes) : ""}
             done={doneCard}
             waiting={t.state === "PAUSED"}
             pct={pct}
             indeterminate={indeterminate}
             active={action?.kind === 'pause'}
             speed={t.downloadSpeedBytes}
-            torrent
             status={<StatusLine status={status} textColor={tilePalette?.foreground} mutedColor={tilePalette?.foreground} />}
           />
         ) : (
@@ -468,7 +464,6 @@ function sameCard(a: TransferCardProps, b: TransferCardProps): boolean {
     sameCardIcon(a.subtitle, b.subtitle) &&
     a.showFileIcon === b.showFileIcon &&
     a.nameLines === b.nameLines &&
-    a.tone === b.tone &&
     a.stack === b.stack &&
     x.id === y.id &&
     x.name === y.name &&
@@ -540,7 +535,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
     actionChip: { flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 12 }, // design-exception: assist chip 36 high, 12 corners
     actionChipText: { ...type.bodyStrong, fontSize: 13 }, // design-exception: chip label 13
     actionAnchor: expressive
-      ? { position: "absolute", right: 14, top: 67, height: 36 } // design-exception: sheet card chip 36 on the wave row
+      ? { position: "absolute", right: 14, top: 62, height: 36 } // design-exception: sheet card chip 36 on the wave row
       : { position: "absolute", right: spacing.sm, top: "50%", marginTop: -22, width: touch.min, height: touch.min },
     // Over the top of the action column (44 wide, right spacing.sm), above the button's own area.
     subtitleAnchor: { position: "absolute", right: spacing.sm + 8, top: 4, width: 28, height: 28 },
