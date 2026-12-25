@@ -1,28 +1,67 @@
 <p align="center">
-  <img src="waaver-logo.svg" alt="Waaver" width="160">
+  <picture><img src=".github/readme/hero.svg" alt="Waaver: download almost any link" width="100%"></picture>
 </p>
 
-# Waaver
+<p align="center">
+  <picture><img src=".github/readme/chips.svg" alt="Material 3 Expressive, Android, no ads, no trackers, open source" width="100%"></picture>
+</p>
 
-Waaver is an open-source Android app that downloads almost any link: video pages, ordinary files, magnet links and torrents. Your downloads are called **waves**. It replaces a separate torrent client and download manager with one app that has a browser, a search tool and a set of rules for when and how things download.
+<p align="center">
+  <a href="#installation"><img src=".github/readme/btn-build.svg" alt="Build it" height="48"></a>
+  <a href="#features"><img src=".github/readme/btn-features.svg" alt="All features" height="48"></a>
+  <a href="https://github.com/theSideQuestNPC/Waaver/issues"><img src=".github/readme/btn-bug.svg" alt="Report a bug" height="48"></a>
+  <a href="https://github.com/Kaos599/Maglev"><img src=".github/readme/btn-maglev.svg" alt="Built on Maglev" height="48"></a>
+</p>
 
-Waaver is a fork of [Maglev](https://github.com/Kaos599/Maglev) by Kaos599. It keeps Maglev's download engines and adds a new Material 3 Expressive interface (the Classic look is kept) plus extra tools. It is released under the **GNU General Public License v3.0**. See [NOTICE.md](NOTICE.md) and [CREDITS.md](CREDITS.md).
+<p align="center">
+  <picture><img src=".github/readme/badges.svg" alt="Version 0.9.0, Android 8.0 or later, GPL-3.0, 7 sound packs, 9 palettes" width="100%"></picture>
+</p>
 
-> **Status:** version 0.9.0 in `app.json`. No release APK has been published yet (the repository has no GitHub release). You build it or run it in Expo Go. The interface was checked in Expo Go only. A native build has been made, but what the real engine does on a device has not been tested by the maintainers for every feature below. See [Known limitations](#known-limitations).
+<p align="center">
+  <picture><img src=".github/readme/about.svg" alt="Waaver is an open-source Android app that downloads almost any link: video pages, files, magnet links and torrents. It is a fork of Maglev by Kaos599, released under GPL-3.0." width="100%"></picture>
+</p>
 
-## Contents
+<p align="center">
+  <a href="#known-limitations"><img src=".github/readme/status.svg" alt="Version 0.9.0. No release APK yet. Checked in Expo Go only. Read the known limitations." width="100%"></a>
+</p>
 
-- [What Waaver does](#what-waaver-does)
-- [Features](#features)
-- [User guide](#user-guide)
-- [Installation](#installation)
-- [FAQ](#faq)
-- [Privacy and security](#privacy-and-security)
-- [Known limitations](#known-limitations)
-- [Development and contributing](#development-and-contributing)
-- [Licence and credits](#licence-and-credits)
+<a id="a-quick-look"></a>
+<p align="center">
+  <picture><img src=".github/readme/h-screens.svg" alt="A quick look" width="100%"></picture>
+</p>
 
-## What Waaver does
+<p align="center">
+  <picture><img src=".github/readme/phone-waves.svg" alt="Waves screen" width="200"></picture>
+  <picture><img src=".github/readme/phone-download.svg" alt="Download screen" width="200"></picture>
+  <picture><img src=".github/readme/phone-appearance.svg" alt="Appearance screen" width="200"></picture>
+  <picture><img src=".github/readme/phone-settings.svg" alt="Settings screen" width="200"></picture>
+</p>
+
+<p align="center">
+  <picture><img src=".github/readme/voyage.svg" alt="Pull down to refresh: a ship races across the water to an anchor" width="100%"></picture>
+</p>
+
+<a id="what-waaver-does"></a><a id="features"></a>
+<p align="center">
+  <picture><img src=".github/readme/h-features.svg" alt="What it does" width="100%"></picture>
+</p>
+
+<p align="center">
+  <picture><img src=".github/readme/card-waves.svg" alt="Waves" width="400"></picture>
+  <picture><img src=".github/readme/card-torrents.svg" alt="Torrents" width="400"></picture>
+  <picture><img src=".github/readme/card-video.svg" alt="Video sites" width="400"></picture>
+  <picture><img src=".github/readme/card-browser.svg" alt="Browser" width="400"></picture>
+  <picture><img src=".github/readme/card-search.svg" alt="Search" width="400"></picture>
+  <picture><img src=".github/readme/card-feeds.svg" alt="Feeds and Radar" width="400"></picture>
+  <picture><img src=".github/readme/card-rules.svg" alt="Rules" width="400"></picture>
+  <picture><img src=".github/readme/card-looks.svg" alt="Looks" width="400"></picture>
+  <picture><img src=".github/readme/card-sounds.svg" alt="Sounds and haptics" width="400"></picture>
+  <picture><img src=".github/readme/card-private.svg" alt="Yours and private" width="400"></picture>
+</p>
+
+<details>
+<summary><picture><img src=".github/readme/row-what-waaver-does-in-short.svg" alt="What Waaver does, in short" width="94%" align="middle"></picture></summary>
+<br>
 
 - Downloads **files, videos and torrents** from one place and shows each as a wave card with live progress, speed and an estimated time left.
 - Saves videos and audio from many video sites with **yt-dlp**, and streams (HLS and DASH) it finds in its own **browser**.
@@ -32,9 +71,13 @@ Waaver is a fork of [Maglev](https://github.com/Kaos599/Maglev) by Kaos599. It k
 
 Supported platform: **Android**. The build plugins in this repository set the minimum Android version (`plugins/lovable-android-min-sdk.js` raises it to Android 8.0, API 26; Maglev's own scripts speak of Android 7.0). Check the built APK's manifest for the exact value. iOS is not a target of this project.
 
-## Features
+</details>
 
-The tables below are the short version. [docs/FEATURES.md](docs/FEATURES.md) lists every feature and every setting, split into what comes from Maglev and what Waaver added.
+<details>
+<summary><picture><img src=".github/readme/row-every-feature-in-tables.svg" alt="Every feature, in tables" width="94%" align="middle"></picture></summary>
+<br>
+
+The tables below cover the main features, both the ones from Maglev and the ones Waaver added.
 
 Where to find each feature is given as the tab or Settings page. Tabs by default are **Waves**, **Search**, **Browser** and **Settings**, plus **Assistant** (when switched on). **Feeds** is available but hidden by default (Settings, Appearance, tabs).
 
@@ -47,6 +90,7 @@ Where to find each feature is given as the tab or Settings page. Tabs by default
 | Add several links | Paste many links at once. | Add button, "Add multiple links" |
 | Copied-link prompt | Offers to add a link you just copied. | Waves tab |
 | Share into Waaver | In any app, Share, choose Waaver. A magnet, `.torrent`, file link or web page is added or opens a card. The default is to download right away when the link is a video and notifications are on. | Android share sheet; Settings, Adding and finishing |
+| Ticket actions | Pull the ticket's left stub to paste a link, the right one to pause or resume all, or tap them. A ship on the ticket sails as far as your downloads have got. | Waves tab |
 | Swipe actions | Swipe a card right to pause or resume, left to remove it from the list (files are kept). What each side does can be changed. | Waves tab; Settings, Appearance |
 | Hold a card | Opens a menu (open, share, details, remove). | Waves tab |
 | Estimated time left | Shown on active cards and on the detail screen, from the bytes left and the download speed, with "Calculating", "Almost complete" and a paused or stalled state. | Cards and detail |
@@ -113,10 +157,11 @@ Where to find each feature is given as the tab or Settings page. Tabs by default
 
 | Feature | What it does | Where |
 |---|---|---|
-| Expressive look | Material 3 Expressive shapes, springs and colour, with Violet, Mono, Ocean, Lime, Sunset and Rose palettes, light and dark, and the default set to dark. | Settings, Appearance |
+| Expressive look | Material 3 Expressive shapes, springs and colour, with nine palettes (Ocean, Lagoon, Fern, Rose, Plum, Dried coral, Abyss, Sea glass, Pearl), light and dark, and the default set to dark. | Settings, Appearance |
 | Your own colours | A colour wheel for the three source colours, and presets you can save and delete. A wallpaper-colours option takes them from your wallpaper (Android 12 and later, in an installed build). | Settings, Appearance |
 | Classic look | Maglev's original interface, kept intact. | Settings, Appearance |
 | Hero tiles | Swipe the Waves header between the speed tile, a storage tile, an overview and a network speed test; reorder or hide them. | Waves tab; Settings, Appearance |
+| Settings pages | Each group of settings has its own colour and soft shape, with explanations in tinted slices between the rows. | Settings |
 | Speed units | Show speeds in bytes, bits, kibibytes and more. | Settings, Appearance |
 | Tabs, font, app icon | Choose and order tabs, the font style and the app icon. | Settings, Appearance |
 
@@ -124,53 +169,41 @@ Where to find each feature is given as the tab or Settings page. Tabs by default
 
 An optional chat assistant that uses an AI provider you set up yourself (your own key or a sign-in code). It can propose actions, which only run after you confirm. It is off until you turn it on in Settings, Assistant, and it is labelled experimental in the app.
 
-## User guide
+</details>
 
-### First launch
+<p align="center">
+  <picture><img src=".github/readme/h-sources.svg" alt="Download from" width="100%"></picture>
+</p>
 
-1. The first-run screens introduce Waaver and ask about notifications, a download folder, background use (battery) and mobile data. Each has a reason and each can be refused. A refusal leaves a way to change it later in Settings.
-2. Allow notifications if you want progress and finished alerts (Android 13 and later asks).
-3. The default folder is `Download/Waaver`. If a `Download/Maglev` folder from the original app already exists, it keeps being used. To use another folder, pick it with Android's folder picker in Settings, Storage.
+<p align="center">
+  <picture><img src=".github/readme/sources.svg" alt="YouTube, TikTok, Instagram, X, magnet links, torrents, direct files, HLS and DASH and many more sites" width="100%"></picture>
+</p>
 
-### Add a download
+<p align="center">
+  <picture><img src=".github/readme/stack.svg" alt="Built with React Native, Kotlin, Rust, TypeScript, yt-dlp, librqbit and Expo" width="100%"></picture>
+</p>
 
-1. Tap the round **Add** button next to the dock. A menu opens with: Paste link, Type a link, Add multiple links, Open a .torrent file, Find on Search, Open the browser.
-2. For a link, check the name, size and where it saves, then add it. For a video page you may be asked for quality. "Add to queue" or "Schedule" start it later instead of now.
-3. For a torrent, tick the files you want and add it.
-4. Or use **Share** in another app and choose Waaver.
+<a id="installation"></a>
+<p align="center">
+  <picture><img src=".github/readme/h-start.svg" alt="Get started" width="100%"></picture>
+</p>
 
-### Manage waves
+<p align="center">
+  <picture><img src=".github/readme/step1.svg" alt="Step 1: get the code" width="265"></picture>
+  <picture><img src=".github/readme/step2.svg" alt="Step 2: install" width="265"></picture>
+  <picture><img src=".github/readme/step3.svg" alt="Step 3: run" width="265"></picture>
+</p>
 
-- Tap a card for details. Swipe it right to pause or resume, left to remove it. Hold it for a menu.
-- Use the pills at the top to filter. Use the sort and search icons for order and name search. The three-dot menu has Pause all, Select, Clear finished and Open downloads.
-- A removed wave can be undone from the message that appears. Removing does not delete your files unless you choose to.
-- Pull down on the list to refresh.
+```sh
+git clone https://github.com/theSideQuestNPC/Waaver.git
+cd Waaver
+npm install --legacy-peer-deps
+npx expo start --go --lan
+```
 
-### Torrents
-
-Open a torrent card. The Files tab sets each file's priority or skips it, Trackers adds or refreshes trackers, Peers shows who you are connected to, and Pieces shows progress by piece. Stop when done and seed limits are in the torrent's menu and in Settings, Speed and sharing.
-
-### Browser downloads
-
-Open the Browser tab and go to a page. Files and streams found on the page appear in a tray. Tap one to add it, or add several. Ad blocking is on by default and can be changed in Settings, Browser. Phones without Android's WebView show a notice instead of the browser.
-
-### Feeds
-
-Turn on the Feeds tab (Settings, Appearance), add a feed, then add rules in Settings, Auto-download so matching items are added for you.
-
-### Rules and schedules
-
-Set Wi-Fi only and VPN only under Network, battery limits under Power, time windows under Scheduling, and speed and queue size under Speed and sharing.
-
-### Change the look
-
-Settings, Appearance: pick Expressive or Classic, light or dark, a palette, or your own colours with the colour wheel. Save a set of colours as a preset to use again.
-
-### Back up
-
-Settings, Backup: export settings (and downloads if you tick them) to a file, restore from it later.
-
-## Installation
+<details>
+<summary><picture><img src=".github/readme/row-expo-go-real-builds-permissions-and-updating.svg" alt="Expo Go, real builds, permissions and updating" width="94%" align="middle"></picture></summary>
+<br>
 
 There is no published release yet. Options:
 
@@ -191,25 +224,171 @@ Scan the QR code with Expo Go on a phone on the same network. To start with no s
 
 **If something fails to install or start:** check that the engine library is present (see above); check Android's storage permission and battery settings; look at Settings, About for the log.
 
-## FAQ
+</details>
 
-**A link fails.** Open it with the link inspector (Settings, Adding and finishing) to see what Waaver reads. Some pages need the browser: open them in the Browser tab and use the found files tray. Video sites change often; Settings, Video sites can update the extractor.
+<a id="user-guide"></a>
+<p align="center">
+  <picture><img src=".github/readme/h-guide.svg" alt="User guide" width="100%"></picture>
+</p>
 
-**"Video sites aren't available."** That appears when the native engine is missing, which is always the case in Expo Go. Use a real build.
+<details>
+<summary><picture><img src=".github/readme/row-first-launch.svg" alt="First launch" width="94%" align="middle"></picture></summary>
+<br>
 
-**Torrent stuck on "checking" or no peers.** Check Wi-Fi only and VPN only rules, add or refresh trackers in the torrent's Trackers, and check the tracker status. Waaver shows the status the engine reports, not a guess.
+1. The first-run screens introduce Waaver and ask about notifications, a download folder, background use (battery) and mobile data. Each has a reason and each can be refused. A refusal leaves a way to change it later in Settings.
+2. Allow notifications if you want progress and finished alerts (Android 13 and later asks).
+3. The default folder is `Download/Waaver`. If a `Download/Maglev` folder from the original app already exists, it keeps being used. To use another folder, pick it with Android's folder picker in Settings, Storage.
 
-**Files are saved where?** In the folder shown in Settings, Storage (default `Download/Waaver`).
+</details>
 
-**Downloads stop in the background.** Allow Waaver to ignore battery optimisation (the first-run screen asks), and keep notifications on so the foreground service can run.
+<details>
+<summary><picture><img src=".github/readme/row-add-a-download.svg" alt="Add a download" width="94%" align="middle"></picture></summary>
+<br>
 
-**No notifications.** Check Android's notification permission for Waaver and Settings, Notifications.
+1. Tap the round **Add** button next to the dock. A menu opens with: Paste link, Type a link, Add multiple links, Open a .torrent file, Find on Search, Open the browser.
+2. For a link, check the name, size and where it saves, then add it. For a video page you may be asked for quality. "Add to queue" or "Schedule" start it later instead of now.
+3. For a torrent, tick the files you want and add it.
+4. Or use **Share** in another app and choose Waaver.
 
-**Does a scheduled start work with the app closed?** No. Scheduled starts in Up next run only while Waaver is open.
+</details>
 
-**Is it free? Which licence?** GPL-3.0. You may use, study, change and share it under that licence. See [LICENSE](LICENSE).
+<details>
+<summary><picture><img src=".github/readme/row-manage-waves.svg" alt="Manage waves" width="94%" align="middle"></picture></summary>
+<br>
 
-## Privacy and security
+- Tap a card for details. Swipe it right to pause or resume, left to remove it. Hold it for a menu.
+- Use the pills at the top to filter. Use the sort and search icons for order and name search. The three-dot menu has Pause all, Select, Clear finished and Open downloads.
+- A removed wave can be undone from the message that appears. Removing does not delete your files unless you choose to.
+- Pull down on the list to refresh: a ship races across the water to the anchor.
+- On the ticket at the top, pull the left stub to paste a link, or the right one to pause all. Tapping works too.
+
+</details>
+
+<details>
+<summary><picture><img src=".github/readme/row-torrents.svg" alt="Torrents" width="94%" align="middle"></picture></summary>
+<br>
+
+Open a torrent card. The Files tab sets each file's priority or skips it, Trackers adds or refreshes trackers, Peers shows who you are connected to, and Pieces shows progress by piece. Stop when done and seed limits are in the torrent's menu and in Settings, Speed and sharing.
+
+</details>
+
+<details>
+<summary><picture><img src=".github/readme/row-browser-downloads.svg" alt="Browser downloads" width="94%" align="middle"></picture></summary>
+<br>
+
+Open the Browser tab and go to a page. Files and streams found on the page appear in a tray. Tap one to add it, or add several. Ad blocking is on by default and can be changed in Settings, Browser. Phones without Android's WebView show a notice instead of the browser.
+
+</details>
+
+<details>
+<summary><picture><img src=".github/readme/row-feeds.svg" alt="Feeds" width="94%" align="middle"></picture></summary>
+<br>
+
+Turn on the Feeds tab (Settings, Appearance), add a feed, then add rules in Settings, Auto-download so matching items are added for you.
+
+</details>
+
+<details>
+<summary><picture><img src=".github/readme/row-rules-and-schedules.svg" alt="Rules and schedules" width="94%" align="middle"></picture></summary>
+<br>
+
+Set Wi-Fi only and VPN only under Network, battery limits under Power, time windows under Scheduling, and speed and queue size under Speed and sharing.
+
+</details>
+
+<details>
+<summary><picture><img src=".github/readme/row-change-the-look.svg" alt="Change the look" width="94%" align="middle"></picture></summary>
+<br>
+
+Settings, Appearance: pick Expressive or Classic, light or dark, a palette, or your own colours with the colour wheel. Save a set of colours as a preset to use again.
+
+</details>
+
+<details>
+<summary><picture><img src=".github/readme/row-back-up.svg" alt="Back up" width="94%" align="middle"></picture></summary>
+<br>
+
+Settings, Backup: export settings (and downloads if you tick them) to a file, restore from it later.
+
+</details>
+
+<a id="faq"></a>
+<p align="center">
+  <picture><img src=".github/readme/h-faq.svg" alt="Questions" width="100%"></picture>
+</p>
+
+<details>
+<summary><picture><img src=".github/readme/row-a-link-fails.svg" alt="A link fails." width="94%" align="middle"></picture></summary>
+<br>
+
+Open it with the link inspector (Settings, Adding and finishing) to see what Waaver reads. Some pages need the browser: open them in the Browser tab and use the found files tray. Video sites change often; Settings, Video sites can update the extractor.
+
+</details>
+
+<details>
+<summary><picture><img src=".github/readme/row-video-sites-aren-t-available.svg" alt="&quot;Video sites aren't available.&quot;" width="94%" align="middle"></picture></summary>
+<br>
+
+That appears when the native engine is missing, which is always the case in Expo Go. Use a real build.
+
+</details>
+
+<details>
+<summary><picture><img src=".github/readme/row-torrent-stuck-on-checking-or-no-peers.svg" alt="Torrent stuck on &quot;checking&quot; or no peers." width="94%" align="middle"></picture></summary>
+<br>
+
+Check Wi-Fi only and VPN only rules, add or refresh trackers in the torrent's Trackers, and check the tracker status. Waaver shows the status the engine reports, not a guess.
+
+</details>
+
+<details>
+<summary><picture><img src=".github/readme/row-files-are-saved-where.svg" alt="Files are saved where?" width="94%" align="middle"></picture></summary>
+<br>
+
+In the folder shown in Settings, Storage (default `Download/Waaver`).
+
+</details>
+
+<details>
+<summary><picture><img src=".github/readme/row-downloads-stop-in-the-background.svg" alt="Downloads stop in the background." width="94%" align="middle"></picture></summary>
+<br>
+
+Allow Waaver to ignore battery optimisation (the first-run screen asks), and keep notifications on so the foreground service can run.
+
+</details>
+
+<details>
+<summary><picture><img src=".github/readme/row-no-notifications.svg" alt="No notifications." width="94%" align="middle"></picture></summary>
+<br>
+
+Check Android's notification permission for Waaver and Settings, Notifications.
+
+</details>
+
+<details>
+<summary><picture><img src=".github/readme/row-does-a-scheduled-start-work-with-the-app-closed.svg" alt="Does a scheduled start work with the app closed?" width="94%" align="middle"></picture></summary>
+<br>
+
+No. Scheduled starts in Up next run only while Waaver is open.
+
+</details>
+
+<details>
+<summary><picture><img src=".github/readme/row-is-it-free-which-licence.svg" alt="Is it free? Which licence?" width="94%" align="middle"></picture></summary>
+<br>
+
+GPL-3.0. You may use, study, change and share it under that licence. See [LICENSE](LICENSE).
+
+</details>
+
+<a id="privacy-and-security"></a><a id="known-limitations"></a>
+<p align="center">
+  <picture><img src=".github/readme/h-trust.svg" alt="Privacy and limits" width="100%"></picture>
+</p>
+
+<details>
+<summary><picture><img src=".github/readme/row-privacy-and-security.svg" alt="Privacy and security" width="94%" align="middle"></picture></summary>
+<br>
 
 This section describes what the source code does; it is not a legal promise.
 
@@ -221,21 +400,33 @@ This section describes what the source code does; it is not a legal promise.
 - A torrent shares data with other peers. Use a VPN rule if you need one.
 - Brand logos on cards are used only to show where a link came from.
 
-## Known limitations
+</details>
+
+<details>
+<summary><picture><img src=".github/readme/row-known-limitations.svg" alt="Known limitations" width="94%" align="middle"></picture></summary>
+<br>
 
 - Scheduled starts need the app open. A native Android alarm is not built.
 - Expo Go runs a stand-in engine; real downloads, video sites and the browser's full features need a native build.
 - Tablet layouts exist (a side rail), but the tablet redesign is unfinished.
-- No sound files are bundled yet.
 - The Assistant is experimental.
 - Maglev's internal names (`maglev-engine`, `com.maglev`) remain in native code on purpose.
 - Features were verified by type checks and the repository's scripts. Visual and on-device behaviour has been checked by the owner in Expo Go, not for every screen on every device.
 
-## Development and contributing
+</details>
+
+<a id="development-and-contributing"></a>
+<p align="center">
+  <picture><img src=".github/readme/h-dev.svg" alt="Build with us" width="100%"></picture>
+</p>
+
+<details>
+<summary><picture><img src=".github/readme/row-commands-layout-and-contributing.svg" alt="Commands, layout and contributing" width="94%" align="middle"></picture></summary>
+<br>
 
 ```sh
 git clone https://github.com/theSideQuestNPC/Waaver.git
-cd Waaver/expo
+cd Waaver
 npm install --legacy-peer-deps
 npx tsc --noEmit        # types
 npm test                # the node check scripts
@@ -249,7 +440,27 @@ Some repository checks fail on this tree: they test interface features of newer 
 
 **Bug reports and ideas:** open an issue on the repository. Include the Waaver version (Settings, About), your Android version, and the exact message shown.
 
-## Licence and credits
+</details>
+
+<a id="licence-and-credits"></a>
+<p align="center">
+  <picture><img src=".github/readme/h-licence.svg" alt="Licence and credits" width="100%"></picture>
+</p>
+
+<p align="center">
+  <picture><img src=".github/readme/licence.svg" alt="Free software under the GNU General Public License v3.0. Only download material you have the right to." width="100%"></picture>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src=".github/readme/btn-licence.svg" alt="Licence" height="48"></a>
+  <a href="NOTICE.md"><img src=".github/readme/btn-notice.svg" alt="Notice" height="48"></a>
+  <a href="CREDITS.md"><img src=".github/readme/btn-credits.svg" alt="Credits" height="48"></a>
+  <a href="THIRD_PARTY_LICENSES.md"><img src=".github/readme/btn-third.svg" alt="Third-party licences" height="48"></a>
+</p>
+
+<details>
+<summary><picture><img src=".github/readme/row-the-licence-files.svg" alt="The licence files" width="94%" align="middle"></picture></summary>
+<br>
 
 Waaver is free software under the **GNU General Public License v3.0**: [LICENSE](LICENSE).
 
@@ -258,3 +469,9 @@ Waaver is free software under the **GNU General Public License v3.0**: [LICENSE]
 - [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md): licence and copyright notices of every listed component, with texts.
 
 Waaver is a tool. Only download material you have the right to.
+
+</details>
+
+<p align="center">
+  <picture><img src=".github/readme/footer.svg" alt="Waaver: free software, made in Addis Ababa" width="100%"></picture>
+</p>
