@@ -238,7 +238,7 @@ export interface NotificationSettings {
 }
 
 /** Bump when the persisted shape changes; the store migrates older payloads with defaults. */
-export const SETTINGS_SCHEMA_VERSION = 6;
+export const SETTINGS_SCHEMA_VERSION = 7;
 
 /**
  * The incoming port a new install starts with. A build can ask for another one through its app config
@@ -280,7 +280,7 @@ export const DEFAULT_SETTINGS: MaglevSettings = {
     theme: 'TACTICAL_DARK',
     mode: 'oled',
     accent: 'lime',
-    telemetryDensity: 'COMPACT',
+    telemetryDensity: 'VERBOSE',
     fontStyle: 'clean',
     showSpeedTotals: false,
     swipeActions: true,

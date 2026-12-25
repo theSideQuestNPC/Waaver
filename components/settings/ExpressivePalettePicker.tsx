@@ -2,7 +2,7 @@ import { getSystemAccents } from '../../utils/systemAccents';
 import { DISPLAY_FONT } from '../../constants/fontStyles';
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useBaseTheme } from '../../context/ThemeContext';
+import { useBaseTheme, useTheme } from '../../context/ThemeContext';
 import { useThemeM3 } from '../../context/ThemeM3Provider';
 import { ThemeColors, spacing, touch, type } from '../../constants/theme';
 import { SEED_SWATCHES, isHexColor, presetSeeds, type ExpressivePreset, PALETTE_PRESETS } from '../../constants/themeM3';
@@ -34,9 +34,12 @@ const PRESETS = PALETTE_PRESETS;
 
 /** Live preview, three source colours, a swatch row and the presets: the sheet's Appearance screen. */
 export function ExpressivePalettePicker() {
+  // Swatches and preview show the person's own palette; the tiles themselves sit on the page's surfaces like every other row.
   const { colors, roles } = useBaseTheme();
+  const page = useTheme();
   const m3 = useThemeM3();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const surface = (page.roles as { s1?: string } | null)?.s1 ?? page.colors.surface;
+  const styles = useMemo(() => makeStyles({ ...colors, surface, surfaceRaised: page.colors.surfaceRaised }), [colors, surface, page.colors.surfaceRaised]);
   const [slot, setSlot] = useState<Slot>('primary');
   const [customOpen, setCustomOpen] = useState(false);
   const [hex, setHex] = useState('#');
@@ -256,7 +259,7 @@ const makeStyles = (c: ThemeColors) =>
     previewSign: { fontSize: 16 }, // design-exception: sheet percent sign 16
     slots: { flexDirection: 'row', gap: spacing.sm },
     slotOuter: { flex: 1 },
-    slot: { height: 104, borderRadius: 32, padding: spacing.lg, justifyContent: 'space-between' }, // design-exception: sheet source tile 32
+    slot: { height: 104, borderRadius: 32, paddingVertical: spacing.lg, paddingHorizontal: spacing.md, justifyContent: 'space-between' }, // design-exception: sheet source tile 32
     slotOff: { opacity: 0.62 }, // design-exception: unselected slot dims
     slotCheck: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' }, // design-exception: 28 check badge
     slotTitle: { ...type.heading, fontSize: type.size.lg },

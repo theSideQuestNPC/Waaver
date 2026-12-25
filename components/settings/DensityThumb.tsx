@@ -1,7 +1,9 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { TelemetryDensity } from 'maglev-engine';
+import Svg, { Path, Rect } from 'react-native-svg';
 import { useTheme } from '../../context/ThemeContext';
+import type { ExpressiveRoles } from '../../constants/expressivePalette';
 import { ThemeColors } from '../../constants/theme';
 
 /**
@@ -12,8 +14,30 @@ import { ThemeColors } from '../../constants/theme';
  * Hidden from screen readers; the row that holds it carries the words.
  */
 export function DensityThumb({ density }: { density: TelemetryDensity }) {
-  const { colors } = useTheme();
+  const { colors, expressive, roles } = useTheme();
   const s = useMemo(() => makeStyles(colors), [colors]);
+  const r = expressive ? (roles as ExpressiveRoles | null) : null;
+  if (r) {
+    // The Expressive page in small: the speed card with its wave, then one line (Compact) or three tiles (Detailed).
+    return (
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="density-thumb">
+        <Svg width={44} height={44} viewBox="0 0 44 44">
+          <Rect x="0" y="0" width="44" height="28" rx="11" fill={r.a} />
+          <Rect x="6" y="6" width="15" height="7" rx="3.5" fill={r.aon} />
+          <Path d="M6 20 q4 -5 8 0 t8 0 t8 0 t8 0" stroke={r.aon} strokeWidth={2.5} strokeLinecap="round" fill="none" />
+          {density === 'COMPACT' ? (
+            <Rect x="0" y="32" width="28" height="12" rx="6" fill={r.b} />
+          ) : (
+            <>
+              <Rect x="0" y="32" width="13" height="12" rx="5" fill={r.b} />
+              <Rect x="15.5" y="32" width="13" height="12" rx="3" fill={r.b} />
+              <Rect x="31" y="32" width="13" height="12" rx="5" fill={r.c} />
+            </>
+          )}
+        </Svg>
+      </View>
+    );
+  }
   return (
     <View style={s.card} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="density-thumb">
       <View style={[s.px, s.title]} />

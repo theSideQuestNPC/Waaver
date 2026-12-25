@@ -6,8 +6,8 @@ import { useSettings } from '../../context/SettingsContext';
 import { useTheme } from '../../context/ThemeContext';
 import { ThemeColors, accents, radius, spacing, touch, type } from '../../constants/theme';
 import { PixelIcon } from '../../components/PixelIcon';
-import { SettingHead } from '../../components/settings/SettingBadge';
-import { IconButton, ListRow, PressableScale, RadioCard, SegmentedControl, Toggle } from '../../components/ui';
+import { SettingHead, useSettingAccent } from '../../components/settings/SettingBadge';
+import { ListRow, PressableScale, RadioCard, SegmentedControl, Toggle } from '../../components/ui';
 import { Card, Caption, ChipGroup, SettingsPage } from '../../components/settings/SettingsParts';
 import { setHeroTiles, useHeroTiles, type HeroTileId } from '../../utils/prefs/heroTiles';
 import { setMotionPrefs, useMotionPrefs } from '../../utils/prefs/motionPrefs';
@@ -20,7 +20,7 @@ import { fontFamilies, resolveFontStyle } from '../../constants/fontStyles';
 import { fontStyleCopy, tabsCopy } from '../../constants/copy';
 import { useThemeM3 } from '../../context/ThemeM3Provider';
 import { PALETTE_PRESETS, presetSeeds, type ExpressivePreset, type ContrastLevel } from '../../constants/themeM3';
-import { haptic, setHapticsEnabled } from '../../constants/haptics';
+import { setHapticsEnabled } from '../../constants/haptics';
 import { DensityThumb } from '../../components/settings/DensityThumb';
 import { DensitySheet } from '../../components/settings/DensitySheet';
 import { ExpressivePalettePicker } from '../../components/settings/ExpressivePalettePicker';
@@ -96,6 +96,10 @@ const CONTRAST_LEVELS: { value: ContrastLevel; label: string }[] = [
   { value: 'high', label: 'High' },
 ];
 
+function Sections({ children }: { children: React.ReactNode }) {
+  return <View style={{ gap: spacing.xxl }}>{children}</View>;
+}
+
 /** Expressive: a big heading and its own card for each group of settings. Classic keeps one card with no headings. */
 function Sect({ title, children }: { title: string; children: React.ReactNode }) {
   const m3 = useThemeM3();
@@ -112,7 +116,7 @@ function Sect({ title, children }: { title: string; children: React.ReactNode })
 
 const makeSectStyles = (c: ThemeColors) =>
   StyleSheet.create({
-    wrap: { gap: spacing.md },
+    wrap: { gap: spacing.sm },
     title: { ...type.heading, fontSize: 24, lineHeight: 30, color: c.text, paddingHorizontal: spacing.sm }, // design-exception: section title 24
   });
 
@@ -124,7 +128,42 @@ const TILE_SUB: Record<HeroTileId, string> = {
   speedtest: 'Ping, jitter, download and upload. Runs only when you tap Run.',
   today: 'Downloaded today, finished and your streak.',
 };
-const tileStyles = StyleSheet.create({ controls: { flexDirection: 'row', alignItems: 'center', gap: 4 } });
+const tileStyles = StyleSheet.create({
+  controls: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  pair: { gap: 2 },
+  move: { width: 40, height: 30, borderRadius: 6, alignItems: 'center', justifyContent: 'center' }, // design-exception: a stacked pair of connected buttons
+  up: { borderTopLeftRadius: 15, borderTopRightRadius: 15 }, // design-exception: the pair's round outer end
+  down: { borderBottomLeftRadius: 15, borderBottomRightRadius: 15 }, // design-exception: the pair's round outer end
+  off: { opacity: 0.35 },
+});
+
+/** Up and down as one connected pair, stacked, so the row's words keep their width. */
+function MovePair({ first, last, name, onMove }: { first: boolean; last: boolean; name: string; onMove: (by: -1 | 1) => void }) {
+  const { colors } = useTheme();
+  const group = useSettingAccent();
+  const fill = group?.fill ?? colors.accent;
+  const ink = group?.onFill ?? colors.onAccent;
+  const button = (by: -1 | 1, disabled: boolean) => (
+    <PressableScale
+      onPress={() => onMove(by)}
+      disabled={disabled}
+      haptic="select"
+      hitSlop={by < 0 ? { top: 12, left: 6, right: 6 } : { bottom: 12, left: 6, right: 6 }}
+      accessibilityRole="button"
+      accessibilityLabel={`Move ${name} ${by < 0 ? 'up' : 'down'}`}
+      accessibilityState={{ disabled }}
+      style={[tileStyles.move, by < 0 ? tileStyles.up : tileStyles.down, { backgroundColor: fill }, disabled && tileStyles.off]}
+    >
+      <PixelIcon name={by < 0 ? 'arrow-up' : 'arrow-down'} size={16} color={ink} />
+    </PressableScale>
+  );
+  return (
+    <View style={tileStyles.pair}>
+      {button(-1, first)}
+      {button(1, last)}
+    </View>
+  );
+}
 
 export default function InterfaceSettings() {
   const { settings, updateSettings } = useSettings();
@@ -152,7 +191,8 @@ export default function InterfaceSettings() {
     [order[i], order[j]] = [order[j], order[i]];
     setHeroTiles({ ...heroTiles, order });
   };
-  const Wrap = expressiveTheme ? React.Fragment : Card;
+  // Each headed group needs clear room above it; directly in a fragment they sat flush against the card before.
+  const Wrap = expressiveTheme ? Sections : Card;
 
   return (
     <SettingsPage title="Appearance">
@@ -360,8 +400,7 @@ export default function InterfaceSettings() {
                 subtitle={TILE_SUB[id]}
                 accessory={
                   <View style={tileStyles.controls}>
-                    <IconButton icon="arrow-up" size={20} disabled={i === 0} accessibilityLabel={`Move ${TILE_LABEL[id]} up`} onPress={() => moveTile(i, -1)} />
-                    <IconButton icon="arrow-down" size={20} disabled={i === heroTiles.order.length - 1} accessibilityLabel={`Move ${TILE_LABEL[id]} down`} onPress={() => moveTile(i, 1)} />
+                    <MovePair first={i === 0} last={i === heroTiles.order.length - 1} name={TILE_LABEL[id]} onMove={(by) => moveTile(i, by)} />
                     <Toggle
                       value={!heroTiles.hidden.includes(id)}
                       disabled={id === 'speed'}
@@ -449,9 +488,7 @@ export default function InterfaceSettings() {
               silent
               onValueChange={(vibration) => {
                 set({ vibration });
-                // The switch is silent itself so the flag is set first: turning it off never buzzes, turning it on confirms.
                 setHapticsEnabled(vibration);
-                if (vibration) haptic('select');
               }}
               accessibilityLabel="Vibration"
             />

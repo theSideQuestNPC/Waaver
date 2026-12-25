@@ -12,6 +12,7 @@ import { ProgressBadge, ProgressCard } from '../detail/ProgressCard';
 import { StateBadge } from '../detail/StateBadge';
 import { TorrentStats } from '../detail/TorrentStats';
 import { DownloadStats, type DownloadStatsInput } from '../transfers/DownloadStats';
+import { SectionTiles } from '../detail/SectionTiles';
 
 export type PreviewKind = 'link' | 'torrent';
 
@@ -26,6 +27,12 @@ const PREVIEW_H = 236;
 const FADE_H = 48;
 
 // Fixed sample data, never live data.
+const TORRENT_SECTIONS = [
+  { value: 'files', label: 'Files', icon: 'file', count: 3 },
+  { value: 'peers', label: 'Peers', icon: 'peers', count: 18 },
+  { value: 'trackers', label: 'Trackers', icon: 'tracker', count: 5 },
+  { value: 'pieces', label: 'Pieces', icon: 'pieces', count: 492 },
+] as const;
 const LINK_SAMPLE: DownloadStatsInput = {
   state: 'downloading',
   downBps: 8.4 * MB,
@@ -59,7 +66,7 @@ const TORRENT_SAMPLE = {
  * Hidden from screen readers and from touches; the card around it carries the words.
  */
 export function DensityPreview({ kind, density }: { kind: PreviewKind; density: TelemetryDensity }) {
-  const { colors, roles } = useTheme();
+  const { colors, roles, expressive } = useTheme();
   // The preview sits on a plain surface, not on the preset colour: the preset shows in the actions and accents, and a tinted
   // block behind the sample read as decoration. (The real pages keep their own look.)
   const page: string | null = null;
@@ -105,12 +112,12 @@ export function DensityPreview({ kind, density }: { kind: PreviewKind; density: 
           {page && link ? header : null}
           <View style={s.body}>
             {link ? (
-              <ProgressCard badge={<ProgressBadge label="Downloading" tint={colors.download} />} percent={`${Math.round(LINK_PROGRESS * 100)}%`} progress={LINK_PROGRESS} {...(page ? { speedBps: LINK_SAMPLE.downBps, moving: true, remainingBytes: 5.8 * GB - 2.2 * GB, sizeText: `${formatBytes(2.2 * GB)} / ${formatBytes(5.8 * GB)}` } : null)} tone="download" barLabel="Download progress">
+              <ProgressCard badge={<ProgressBadge label="Downloading" tint={colors.download} />} percent={`${Math.round(LINK_PROGRESS * 100)}%`} progress={LINK_PROGRESS} {...(expressive ? { speedBps: LINK_SAMPLE.downBps, moving: true, remainingBytes: 5.8 * GB - 2.2 * GB, sizeText: `${formatBytes(2.2 * GB)} / ${formatBytes(5.8 * GB)}` } : null)} tone="download" barLabel="Download progress">
                 {compact ? <CompactLine down={LINK_SAMPLE.downBps} etaSecs={LINK_SAMPLE.eta} /> : null}
               </ProgressCard>
             ) : (
               <View style={page ? s.bleedWrap : undefined}>
-              <ProgressCard badge={<StateBadge state="DOWNLOADING" />} percent={formatProgressPercent(TORRENT_PROGRESS)} progress={TORRENT_PROGRESS} {...(page ? { speedBps: TORRENT_SAMPLE.downBps, moving: true, remainingBytes: TORRENT_SAMPLE.totalBytes * (1 - TORRENT_PROGRESS), sizeText: `${formatBytes(TORRENT_SAMPLE.totalBytes * TORRENT_PROGRESS)} / ${formatBytes(TORRENT_SAMPLE.totalBytes)}`, bleed: { topInset: 0, header } } : null)} tone="download" barLabel="Download progress">
+              <ProgressCard badge={<StateBadge state="DOWNLOADING" />} percent={formatProgressPercent(TORRENT_PROGRESS)} progress={TORRENT_PROGRESS} {...(expressive ? { speedBps: TORRENT_SAMPLE.downBps, moving: true, remainingBytes: TORRENT_SAMPLE.totalBytes * (1 - TORRENT_PROGRESS), sizeText: `${formatBytes(TORRENT_SAMPLE.totalBytes * TORRENT_PROGRESS)} / ${formatBytes(TORRENT_SAMPLE.totalBytes)}` } : null)} tone="download" barLabel="Download progress">
                 {compact ? <CompactLine down={TORRENT_SAMPLE.downBps} up={TORRENT_SAMPLE.upBps} etaSecs={TORRENT_SAMPLE.etaSecs} /> : null}
               </ProgressCard>
               </View>
@@ -119,6 +126,11 @@ export function DensityPreview({ kind, density }: { kind: PreviewKind; density: 
               <Button label="Open folder" icon="folder" variant="secondary" fullWidth onPress={noop} />
             </View>
             {!compact ? <View style={s.block}>{link ? <DownloadStats download={LINK_SAMPLE} /> : <TorrentStats {...TORRENT_SAMPLE} />}</View> : null}
+            {expressive && !link ? (
+              <View style={s.block}>
+                <SectionTiles options={[...TORRENT_SECTIONS]} value="files" onChange={noop} accessibilityLabel="Detail section" />
+              </View>
+            ) : null}
             <ListRow title="Saved to" value={link ? 'Download/Waaver' : 'Download/Waaver/Sintel'} icon="folder" />
           </View>
         </View>
