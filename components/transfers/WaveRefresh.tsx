@@ -1,13 +1,14 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { Easing, cancelAnimation, useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
+import { ANCHOR_D, FERRY } from '../expressive/SailStrip';
+import { ensureContrast } from '../../utils/color';
 import { useTheme } from '../../context/ThemeContext';
 import type { SharedValue } from 'react-native-reanimated';
 import type { ExpressiveRoles } from '../../constants/expressivePalette';
-import { alpha } from '../../constants/theme';
 import { haptic } from '../../constants/haptics';
 import { refreshCopy } from '../../constants/copy';
 import { REFRESH_PULL_PX, refreshArmed, refreshPull } from '../../constants/touches';
@@ -19,21 +20,18 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
 /** Where the band rests while a refresh runs. */
 const HOLD_PX = 84; // design-exception: band that stays open while refreshing
 /** A refresh shows for at least this long, so a quick one still reads as a refresh. */
-const MIN_SHOW_MS = 900; // design-exception: shortest visible refresh
+const MIN_SHOW_MS = 1050; // design-exception: shortest visible refresh
 const TWO_PI = Math.PI * 2;
 /** One full tour of the shapes, in ms: about 0.65 s for each shape, the pace of Material's loading indicator. */
 const TOUR_MS = 3300; // design-exception: loading indicator shape tour
-/** The shapes the loader morphs through, as [lobes, base radius, lobe depth, turn] in a 100-unit box (SoftShape's formula). */
-const MORPH = [
-  [8, 36, 7, 0], // soft burst
-  [5, 38, 6, 0], // cookie
-  [2, 34, 8, 0], // oval
-  [7, 38, 5, 0], // wide cookie
-  [5, 38, 4, Math.PI], // rounded pentagon
-] as const; // design-exception: loading indicator shape set
-const MORPH_POINTS = 72; // design-exception: points on the morphing outline
-const SHAPE_PX = 46; // design-exception: loader shape size
-const DISC_PX = 72; // design-exception: loader disc size
+const SEA_PX = 56; // design-exception: waterline inside the band
+const SWELL = 2; // design-exception: wave height
+const LENGTH = 80; // design-exception: one swell
+const SHIP = 48; // design-exception: ship size
+const ANCHOR = 30; // design-exception: anchor size
+const SIDE = 20; // design-exception: room at both ends
+/** One dash from the left to the anchor. */
+const RACE_MS = 500; // design-exception: a fast crossing
 
 interface Band {
   off: SharedValue<number>;
@@ -218,20 +216,6 @@ export function WaveRefresh({ onRefresh, children }: { onRefresh: () => Promise<
   );
 }
 
-/** The point on the outline at angle `th` while morphing at `pos` (0 to MORPH.length, wrapping): a blend of two shapes. */
-function morphRadius(pos: number, th: number): number {
-  'worklet';
-  const n = MORPH.length;
-  const i = Math.floor(pos) % n;
-  const t0 = pos - Math.floor(pos);
-  const t = t0 * t0 * (3 - 2 * t0);
-  const a = MORPH[i];
-  const b = MORPH[(i + 1) % n];
-  const ra = a[1] + a[2] * Math.cos(a[0] * th + a[3]);
-  const rb = b[1] + b[2] * Math.cos(b[0] * th + b[3]);
-  return ra + (rb - ra) * t;
-}
-
 /**
  * The loader. It sits in the list's header, just above the first wave, and grows with the pull: the waves below it
  * slide down. It is nothing (zero height) at rest.
@@ -244,42 +228,95 @@ export function WaveBand() {
   return <BandBody band={band} r={r} />;
 }
 
+function waterAt(x: number, phase: number): number {
+  'worklet';
+  return SEA_PX - SWELL * Math.sin(((Math.PI * 2) / LENGTH) * x - phase);
+}
+
+function sea(width: number, phase: number): string {
+  'worklet';
+  let d = `M0 ${waterAt(0, phase).toFixed(2)}`;
+  for (let x = 4; x <= width; x += 4) d += ` L${x} ${waterAt(x, phase).toFixed(2)}`;
+  return d;
+}
+
+/**
+ * Pulling down launches a ship on the water at the left, with an anchor waiting at the right. While the refresh runs the
+ * ship races across to the anchor, throwing spray lines behind it, again and again until it is done.
+ */
 function BandBody({ band, r }: { band: Band; r: ExpressiveRoles }) {
-  const { off, phase, pop } = band;
+  const { off, phase, pop, busy } = band;
+  const { dark, colors } = useTheme();
+  const reduce = useReduceMotion();
+  const [width, setWidth] = useState(0);
+  const ink = dark ? r.c : ensureContrast(r.a, colors.bg, 3);
+  const race = useSharedValue(0);
+  useAnimatedReaction(
+    () => busy.value === 1,
+    (on, was) => {
+      if (on && !was) {
+        race.value = 0;
+        if (!reduce) race.value = withRepeat(withTiming(1, { duration: RACE_MS, easing: Easing.out(Easing.quad) }), -1, false);
+      } else if (!on && was) {
+        cancelAnimation(race);
+      }
+    },
+    [reduce],
+  );
+  const anchorX = Math.max(0, width - SIDE - ANCHOR);
+  const reach = Math.max(0, anchorX - SHIP - 4 - SIDE);
+  const x = useDerivedValue(() => {
+    if (busy.value === 1) return SIDE + reach * (reduce ? 1 : race.value);
+    // While pulling, the ship noses out of its berth.
+    return SIDE + Math.min(1, off.value / HOLD_PX) * reach * 0.18;
+  });
   const frame = useAnimatedStyle(() => ({ height: Math.max(0, off.value) }));
-  const grow = useAnimatedStyle(() => {
-    const k = Math.min(1, Math.max(0, off.value / HOLD_PX));
-    return { opacity: Math.min(1, k * 1.6), transform: [{ scale: (0.4 + 0.6 * k) * pop.value }] };
+  const fade = useAnimatedStyle(() => ({ opacity: Math.min(1, (off.value / HOLD_PX) * 1.6) }));
+  const water = useAnimatedProps(() => ({ d: sea(width, phase.value * 2 + off.value * 0.05) }));
+  const spray = useAnimatedProps(() => {
+    if (busy.value !== 1) return { d: 'M0 0' };
+    const from = x.value - 4;
+    const long = Math.min(from - 4, 14 + race.value * 46);
+    if (long <= 0) return { d: 'M0 0' };
+    const y = SEA_PX - SHIP * 0.55;
+    return { d: `M${from} ${y}h${-long}M${from + 4} ${y + 9}h${-long * 0.7}M${from} ${y + 18}h${-long * 0.45}` };
   });
-  const turn = useAnimatedStyle(() => ({ transform: [{ rotate: `${phase.value * (180 / Math.PI) + off.value * 2}deg` }] }));
-  const shape = useAnimatedProps(() => {
-    const pos = (phase.value / TWO_PI) * MORPH.length + off.value * 0.025;
-    let d = '';
-    for (let i = 0; i < MORPH_POINTS; i++) {
-      const th = (i * TWO_PI) / MORPH_POINTS;
-      const rad = morphRadius(pos, th);
-      d += `${i === 0 ? 'M' : 'L'}${(50 + rad * Math.cos(th)).toFixed(1)} ${(50 + rad * Math.sin(th)).toFixed(1)} `;
-    }
-    return { d: d + 'Z' };
+  const ship = useAnimatedStyle(() => {
+    const mid = x.value + SHIP / 2;
+    const wave = phase.value * 2 + off.value * 0.05;
+    const slope = Math.cos(((Math.PI * 2) / LENGTH) * mid - wave);
+    const lean = busy.value === 1 ? -7 : 0;
+    return { transform: [{ translateX: x.value }, { translateY: waterAt(mid, wave) - (SHIP * 18.4) / 24 + 1 }, { rotateZ: `${lean / 2 - slope * 3}deg` }, { scale: pop.value }] };
   });
+  const moored = useAnimatedStyle(() => ({ transform: [{ translateX: anchorX }, { translateY: waterAt(anchorX + ANCHOR / 2, phase.value * 2 + off.value * 0.05) - (ANCHOR * 21) / 24 }] }));
   return (
-    <Animated.View style={[styles.band, frame]} pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-      <View style={styles.center}>
-        <Animated.View style={[styles.disc, { backgroundColor: alpha(r.c, 0.3) }, grow]}>
-          <Animated.View style={turn}>
-            <Svg width={SHAPE_PX} height={SHAPE_PX} viewBox="0 0 100 100">
-              <AnimatedPath animatedProps={shape} fill={r.c} stroke={r.c} strokeWidth={3} strokeLinejoin="round" />
+    <Animated.View style={[styles.band, frame]} pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
+      {width > 0 ? (
+        <Animated.View style={[styles.stage, fade]}>
+          <Svg width={width} height={HOLD_PX} style={styles.layer}>
+            <AnimatedPath animatedProps={water} stroke={ink} strokeWidth={3} strokeLinecap="round" fill="none" />
+            <AnimatedPath animatedProps={spray} stroke={ink} strokeOpacity={0.55} strokeWidth={3} strokeLinecap="round" fill="none" />
+          </Svg>
+          <Animated.View style={[styles.layer, ship]}>
+            <Svg width={SHIP} height={SHIP} viewBox="0 0 24 24">
+              <Path d={FERRY} fill={ink} fillRule="evenodd" />
+            </Svg>
+          </Animated.View>
+          <Animated.View style={[styles.layer, moored]}>
+            <Svg width={ANCHOR} height={ANCHOR} viewBox="0 0 24 24" fill="none" stroke={ink} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
+              <Circle cx={12} cy={5} r={2.6} />
+              <Path d={ANCHOR_D} />
             </Svg>
           </Animated.View>
         </Animated.View>
-      </View>
+      ) : null}
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   frame: { flex: 1 },
-  band: { overflow: 'hidden' },
-  center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-  disc: { width: DISC_PX, height: DISC_PX, borderRadius: DISC_PX / 2, alignItems: 'center', justifyContent: 'center' },
+  band: { overflow: 'hidden', justifyContent: 'center' },
+  stage: { height: HOLD_PX },
+  layer: { position: 'absolute', left: 0, top: 0 },
 });
