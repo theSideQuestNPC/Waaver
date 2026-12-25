@@ -9,10 +9,11 @@ import { haptic } from '../../constants/haptics';
 import { useAssistantPrefs } from '../../utils/prefs/assistantApp';
 import { useReduceMotion } from '../motion';
 import { ListRow, Toggle } from '../ui';
-import { Caption } from '../settings/SettingsParts';
+import { Caption, TILE_INNER_RADIUS, TipTile } from '../settings/SettingsParts';
 import { LOCKED_TABS, moveTab, reorderTabs, setTabShown, type TabId } from './tabPrefs';
 import { setTabPrefs, useTabPrefs } from './tabPrefsStore';
 import { ReorderTabsSheet } from './ReorderTabsSheet';
+import { useSettingAccent } from '../settings/SettingBadge';
 
 /** Every row has this height, so a slot is a plain multiple of it. */
 const ROW_HEIGHT = 64;
@@ -63,6 +64,7 @@ interface RowProps {
 
 function DraggableRow({ id, index, count, name, locked, shown, drag, onReorder, onShown, onStep }: RowProps) {
   const { colors } = useTheme();
+  const group = useSettingAccent();
   const s = useMemo(() => makeStyles(colors), [colors]);
   const reduceMotion = useReduceMotion();
   // The pan callbacks run on the JS thread (runOnJS), so they read the latest props through a ref.
@@ -135,7 +137,7 @@ function DraggableRow({ id, index, count, name, locked, shown, drag, onReorder, 
     <GestureDetector gesture={pan} touchAction="pan-y">
       <Animated.View style={[s.row, rowStyle]} testID={`tab-row-${id}`}>
         <View
-          style={s.grip}
+          style={[s.grip, group && [s.gripButton, { backgroundColor: group.fill }]]}
           accessible
           accessibilityRole="adjustable"
           accessibilityLabel={`Reorder ${name}, position ${index + 1} of ${count}`}
@@ -149,7 +151,7 @@ function DraggableRow({ id, index, count, name, locked, shown, drag, onReorder, 
             if ((dir === 'up' && index > 0) || (dir === 'down' && index < count - 1)) onStep(dir);
           }}
         >
-          <Grip color={colors.textMuted} />
+          <Grip color={group?.onFill ?? colors.textMuted} />
         </View>
         <View style={s.text}>
           <Text style={s.title} numberOfLines={1}>
@@ -161,6 +163,13 @@ function DraggableRow({ id, index, count, name, locked, shown, drag, onReorder, 
       </Animated.View>
     </GestureDetector>
   );
+}
+
+/** One slice of the settings group this block sits in; Classic has no slices. */
+function Slice({ children }: { children: React.ReactNode }) {
+  const { colors, expressive, roles } = useTheme();
+  if (!expressive) return <>{children}</>;
+  return <View style={{ backgroundColor: (roles as { s1?: string } | null)?.s1 ?? colors.surface, borderRadius: TILE_INNER_RADIUS, overflow: 'hidden' }}>{children}</View>;
 }
 
 /** Settings > Interface > Tabs: which tabs show, and their order. Hold a row and drag to reorder, or use Reorder tabs. Applies live. */
@@ -198,12 +207,13 @@ export function TabsSection() {
     if (from >= 0 && to >= 0 && to < rowsRef.current.length) announceMove(id, to, rowsRef.current.length);
   }, []);
 
-  const { colors } = useTheme();
+  const { colors, expressive, roles } = useTheme();
   const s = useMemo(() => makeStyles(colors), [colors]);
   const [reorderOpen, setReorderOpen] = useState(false);
   const reorderRef = useRef<any>(null);
   return (
     <>
+      <Slice>
       <View style={s.list}>
         {rows.map((id: TabId, i) => (
           <DraggableRow
@@ -223,10 +233,15 @@ export function TabsSection() {
       </View>
       <ListRow title={tabsCopy.reorder.title} icon="sort" onPress={() => setReorderOpen(true)} pressableRef={reorderRef} />
       <ReorderTabsSheet visible={reorderOpen} onClose={() => setReorderOpen(false)} rows={rows} onStep={onStep} returnFocusRef={reorderRef} />
-      <View style={s.caption}>
-        <Caption>{tabsCopy.reorderHint}</Caption>
-        <Caption>{assistant.enabled ? tabsCopy.hint : `${tabsCopy.hint} ${tabsCopy.assistantNote}`}</Caption>
-      </View>
+      </Slice>
+      {expressive ? (
+        <TipTile tips={[tabsCopy.reorderHint, assistant.enabled ? tabsCopy.hint : `${tabsCopy.hint} ${tabsCopy.assistantNote}`]} />
+      ) : (
+        <View style={s.caption}>
+          <Caption>{tabsCopy.reorderHint}</Caption>
+          <Caption>{assistant.enabled ? tabsCopy.hint : `${tabsCopy.hint} ${tabsCopy.assistantNote}`}</Caption>
+        </View>
+      )}
     </>
   );
 }
@@ -250,9 +265,12 @@ const makeStyles = (c: ThemeColors) =>
       borderWidth: 1,
       borderColor: 'transparent',
     },
+    gripButton: { borderRadius: 14, marginLeft: spacing.lg, marginRight: spacing.xs }, // design-exception: the drag handle is a button you can see
     grip: { width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center' },
     text: { flex: 1 },
     title: { ...type.body, fontSize: type.size.lg, color: c.text },
     subtitle: { ...type.body, fontSize: type.size.sm, color: c.textMuted, marginTop: 2 },
     caption: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.xs },
   });
+
+TabsSection.ownTiles = true;

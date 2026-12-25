@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Pressable, StyleSheet } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
-import { ThemeColors, alpha, motion } from '../../constants/theme';
+import { ThemeColors, motion } from '../../constants/theme';
 import { WaaverIcon } from '../WaaverIcon';
 import { animateTo, useReduceMotion } from '../motion';
 import { haptic } from '../../constants/haptics';
@@ -27,8 +27,7 @@ const PAD = 4;
 const EW = 52;
 const EH = 30;
 const EKNOB = 22;
-const EPAD = 2;
-const EBORDER = 2;
+const EPAD = 4;
 
 export function Toggle({ value, onValueChange, accessibilityLabel, disabled = false, silent = false, testID }: ToggleProps) {
   const { colors, expressive } = useTheme();
@@ -69,7 +68,7 @@ export function Toggle({ value, onValueChange, accessibilityLabel, disabled = fa
           { backgroundColor: value ? colors.onAccent : colors.textMuted },
           {
             transform: [
-              { translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, expressive ? EW - EKNOB - EPAD * 2 - EBORDER * 2 : W - KNOB - PAD * 2 - 2] }) },
+              { translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, expressive ? EW - EKNOB - EPAD * 2 : W - KNOB - PAD * 2 - 2] }) },
             ],
           },
         ]}
@@ -86,10 +85,10 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
   StyleSheet.create({
     // Expressive: the reference switch, a 52 x 30 pill. Classic keeps its 44 x 26 switch.
     track: expressive
-      ? { width: EW, height: EH, borderRadius: EH / 2, borderWidth: EBORDER, justifyContent: 'center', paddingHorizontal: EPAD } // design-exception: sheet switch geometry
+      ? { width: EW, height: EH, borderRadius: EH / 2, justifyContent: 'center', paddingHorizontal: EPAD } // design-exception: sheet switch geometry
       : { width: W, height: H, borderRadius: 6, borderWidth: 1, justifyContent: 'center', paddingHorizontal: PAD - 1 },
     on: { backgroundColor: c.accent, borderColor: c.accent },
-    off: { backgroundColor: c.surfaceRaised, borderColor: expressive ? alpha(c.textMuted, 0.55) : c.borderStrong },
+    off: { backgroundColor: c.surfaceRaised, borderColor: c.borderStrong },
     disabled: { opacity: 0.4 },
     knob: expressive
       ? { width: EKNOB, height: EKNOB, borderRadius: EKNOB / 2, alignItems: 'center', justifyContent: 'center' } // design-exception: sheet switch knob geometry

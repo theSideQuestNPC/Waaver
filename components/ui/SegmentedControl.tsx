@@ -5,6 +5,7 @@ import { ThemeColors, radius, type, touch } from '../../constants/theme';
 import { M3Radius } from '../../constants/shapesM3';
 import { PixelIcon, type PixelIconName } from '../PixelIcon';
 import { PressableScale } from './PressableScale';
+import { useSettingAccent } from '../settings/SettingBadge';
 
 export interface SegmentOption<T extends string> {
   value: T;
@@ -37,6 +38,8 @@ export function SegmentedControl<T extends string>({
 }: SegmentedControlProps<T>) {
   const { colors, expressive } = useTheme();
   const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
+  // On a settings page the pieces are filled with the page's colour and worded in white; the chosen one is deeper, with a check.
+  const group = useSettingAccent();
   return (
     <View style={styles.wrap} accessibilityRole="radiogroup" accessibilityLabel={accessibilityLabel} testID={testID}>
       {options.map((o, i) => {
@@ -52,9 +55,11 @@ export function SegmentedControl<T extends string>({
             ? { borderTopLeftRadius: 24, borderBottomLeftRadius: 24, borderTopRightRadius: 24, borderBottomRightRadius: 24 } // design-exception: chosen piece is a full pill
             : { borderTopLeftRadius: i === 0 ? outer : inner, borderBottomLeftRadius: i === 0 ? outer : inner, borderTopRightRadius: i === options.length - 1 ? outer : inner, borderBottomRightRadius: i === options.length - 1 ? outer : inner }
           : null;
-        const color = active ? colors.onAccent : colors.textMuted;
+        const color = group ? group.onFill : active ? colors.onAccent : expressive ? colors.text : colors.textMuted;
+        const paint = group ? { backgroundColor: active ? group.chosen : group.fill } : null;
         const face = (
           <>
+            {group && active && !o.icon ? <PixelIcon name="check" size={16} color={color} /> : null}
             {o.icon ? <PixelIcon name={o.icon} size={20} color={color} /> : null}
             <Text style={[styles.label, { color }]} numberOfLines={1}>
               {o.label}
@@ -69,7 +74,7 @@ export function SegmentedControl<T extends string>({
             accessibilityLabel={o.accessibilityLabel ?? o.label}
             accessibilityState={{ selected: active, checked: active }}
             containerStyle={[o.trailing ? styles.mainOuter : styles.segOuter, corners]}
-            style={(pressed) => [styles.face, corners, expressive && !o.trailing && !active && styles.idle, !o.trailing && (active ? styles.active : pressed && styles.pressed)]}
+            style={(pressed) => [styles.face, corners, expressive && !o.trailing && !active && styles.idle, !o.trailing && (active ? styles.active : pressed && styles.pressed), !o.trailing && paint]}
           >
             {face}
           </PressableScale>
@@ -79,7 +84,7 @@ export function SegmentedControl<T extends string>({
         // collapsable={false} keeps Android from flattening the wrapper while it draws nothing: re-creating it on
         // selection could drop its corner radius, so the selected Debrid side showed square corners.
         return (
-          <View key={o.value} collapsable={false} style={[styles.seg, corners, expressive && styles.idle, active && styles.active]}>
+          <View key={o.value} collapsable={false} style={[styles.seg, corners, expressive && styles.idle, active && styles.active, paint]}>
             {main}
             <PressableScale
               onPress={o.trailing.onPress}

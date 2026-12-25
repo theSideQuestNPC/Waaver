@@ -6,6 +6,7 @@ import { M3Radius } from '../../constants/shapesM3';
 import { PressableScale } from './PressableScale';
 import { WaaverIcon, type WaaverIconName } from '../WaaverIcon';
 import { ensureContrast } from '../../utils/color';
+import { useSettingAccent } from '../settings/SettingBadge';
 
 export interface ChipProps {
   label: string;
@@ -32,6 +33,7 @@ export function Chip({ label, selected = false, onPress, count, icon, disabled =
   // Expressive: a selected chip is the bolder tone of the palette (the vivid secondary in dark mode, the deep primary in
   // light), never a dark neutral; an idle chip stays the lighter, quieter surface. Its ink is checked against it.
   const on = expressive && roles ? (tertiary ? { bg: roles.c, fg: ensureContrast(roles.con, roles.c, 4.5) } : dark ? { bg: roles.b, fg: ensureContrast(roles.bon, roles.b, 4.5) } : { bg: roles.a, fg: ensureContrast(roles.aon, roles.a, 4.5) }) : null;
+  const group = useSettingAccent();
   const hasCount = typeof count === 'number';
   return (
     <PressableScale
@@ -48,18 +50,19 @@ export function Chip({ label, selected = false, onPress, count, icon, disabled =
         styles.chip,
         compact && styles.compact,
         selected ? [styles.selected, on && { backgroundColor: on.bg }] : pressed ? styles.pressed : styles.idle,
+        group && { backgroundColor: selected ? group.chosen : group.fill },
         disabled && styles.disabled,
       ]}
     >
-      <Text style={[styles.label, { color: selected ? (on?.fg ?? (expressive ? colors.onAccent : colors.accentText)) : colors.text }]}>
+      <Text style={[styles.label, { color: group ? group.onFill : selected ? (on?.fg ?? (expressive ? colors.onAccent : colors.accentText)) : colors.text }]}>
         {label}
       </Text>
       {hasCount ? (
         <View style={[styles.count, selected && styles.countSelected]}>
-          <Text style={[styles.countText, { color: selected ? (on?.fg ?? (expressive ? colors.onAccent : colors.accentText)) : colors.textMuted }]}>{count}</Text>
+          <Text style={[styles.countText, { color: group ? group.onFill : selected ? (on?.fg ?? (expressive ? colors.onAccent : colors.accentText)) : colors.textMuted }]}>{count}</Text>
         </View>
       ) : null}
-      {expressive && selected && !(tertiary && icon) ? <WaaverIcon name="check" size={18} color={on?.fg ?? colors.onAccent} /> : expressive && icon ? <WaaverIcon name={icon} size={18} color={selected ? on?.fg ?? colors.onAccent : colors.textMuted} /> : null}
+      {expressive && selected && !(tertiary && icon) ? <WaaverIcon name="check" size={18} color={group?.onFill ?? on?.fg ?? colors.onAccent} /> : expressive && icon ? <WaaverIcon name={icon} size={18} color={group ? group.onFill : selected ? on?.fg ?? colors.onAccent : colors.textMuted} /> : null}
     </PressableScale>
   );
 }
