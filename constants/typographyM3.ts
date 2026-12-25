@@ -1,9 +1,9 @@
 /**
  * Material 3 Expressive Typography System for Waaver
  * 
- * Extends the existing fontStyles.ts with Plus Jakarta Sans and Roboto Mono
+ * Extends the existing fontStyles.ts with Nunito
  * Preserves existing font styles (Clean, Retro, Mono) as options
- * New default: Plus Jakarta Sans headings/body + Roboto Mono for technical
+ * Expressive: Nunito 700-900 for headings, body and numbers
  */
 
 import { FONT_NAMES, FONT_STYLES, fontFamilies, type FontStyleName } from './fontStyles';

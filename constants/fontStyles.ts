@@ -27,10 +27,9 @@ export const FONT_NAMES = {
   /** The year share card's big number only (shareCardType in theme.ts). */
   interExtraBold: 'InterExtraBold',
   /** Material 3 Expressive fonts */
-  plusJakartaSansExtraBold: 'PlusJakartaSansExtraBold',
-  plusJakartaSansBold: 'PlusJakartaSansBold',
-  plusJakartaSansSemiBold: 'PlusJakartaSansSemiBold',
-  plusJakartaSansMedium: 'PlusJakartaSansMedium',
+  nunitoBlack: 'NunitoBlack',
+  nunitoExtraBold: 'NunitoExtraBold',
+  nunitoBold: 'NunitoBold',
   robotoMono: 'RobotoMono',
   robotoMonoBold: 'RobotoMonoBold',
   /** Expressive display face: the big speed numerals and other hero figures. */
@@ -76,13 +75,13 @@ export const fontFamilies: Record<FontStyleName, Record<FontSlot, string>> = {
     bodyStrong: N.interSemiBold,
   },
   expressive: {
-    brand: N.plusJakartaSansExtraBold,
-    heading: N.plusJakartaSansBold,
-    // Numbers, names and captions read in Plus Jakarta Sans too: a code face looked cold, and the thin weight too light.
-    mono: N.plusJakartaSansSemiBold,
-    monoBold: N.plusJakartaSansBold,
-    body: N.plusJakartaSansMedium,
-    bodyStrong: N.plusJakartaSansBold,
+    brand: N.nunitoBlack,
+    heading: N.nunitoExtraBold,
+    // Numbers, names and captions read in Nunito too: a code face looked cold, and the thin weight too light.
+    mono: N.nunitoBold,
+    monoBold: N.nunitoExtraBold,
+    body: N.nunitoBold,
+    bodyStrong: N.nunitoExtraBold,
   },
 };
 
@@ -90,7 +89,7 @@ export const fontFamilies: Record<FontStyleName, Record<FontSlot, string>> = {
  * Glyph advance as a share of the font size, for sizing fixed-width value slots.
  * Space Mono is 612/1000 for every glyph. Inter's tabular digits are fixed but its letters vary;
  * the widest speed and size strings average 0.579 em per glyph (measured from the TTFs), so 0.6 holds them.
- * Plus Jakarta Sans (expressive) has similar tabular figures to Inter, so it uses the same 0.6 value.
+ * Nunito (expressive) has similar tabular figures to Inter, so it uses the same 0.6 value.
  */
 export const slotAdvance: Record<FontStyleName, number> = { clean: 0.6, retro: 0.612, mono: 0.612, expressive: 0.6 };
 

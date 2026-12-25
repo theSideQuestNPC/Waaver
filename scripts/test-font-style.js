@@ -75,8 +75,8 @@ async function main() {
     const map = FS.fontFamilies[style];
     check(`${style}: has every slot`, FS.FONT_SLOTS.every((s) => typeof map[s] === 'string'), Object.keys(map).join(','));
     check(`${style}: every slot is a loaded font`, FS.FONT_SLOTS.every((s) => loaded.has(map[s])), FS.FONT_SLOTS.filter((s) => !loaded.has(map[s])).map((s) => map[s]).join(','));
-    // The Expressive look sets its wordmark in Plus Jakarta Sans ExtraBold; every other style keeps Silkscreen.
-    check(`${style}: the wordmark is Silkscreen`, style === 'expressive' ? map.brand === 'PlusJakartaSansExtraBold' : map.brand === 'Silkscreen');
+    // The Expressive look sets its wordmark in Nunito Black; every other style keeps Silkscreen.
+    check(`${style}: the wordmark is Silkscreen`, style === 'expressive' ? map.brand === 'NunitoBlack' : map.brand === 'Silkscreen');
   }
   const F = FS.fontFamilies;
   check('clean: headings are Inter Bold', F.clean.heading === 'InterBold');
@@ -84,8 +84,8 @@ async function main() {
   check('clean: Silkscreen only on the wordmark', FS.FONT_SLOTS.filter((s) => F.clean[s] === 'Silkscreen').join() === 'brand');
   check('retro: today\'s look', F.retro.heading === 'Silkscreen' && F.retro.mono === 'SpaceMono' && F.retro.monoBold === 'SpaceMonoBold' && F.retro.body === 'Inter' && F.retro.bodyStrong === 'InterSemiBold');
   check('mono: Space Mono Bold headings, Space Mono numbers', F.mono.heading === 'SpaceMonoBold' && F.mono.mono === 'SpaceMono' && F.mono.monoBold === 'SpaceMonoBold');
-  check('expressive: Plus Jakarta Sans everywhere, heavier weights for numbers and names', F.expressive.heading === 'PlusJakartaSansBold' && F.expressive.mono === 'PlusJakartaSansSemiBold' && F.expressive.monoBold === 'PlusJakartaSansBold' && F.expressive.body === 'PlusJakartaSansMedium' && F.expressive.bodyStrong === 'PlusJakartaSansBold');
-  check('body copy is Inter in clean, retro, mono; Plus Jakarta Sans in expressive', ['clean', 'retro', 'mono'].every((s) => F[s].body === 'Inter' && F[s].bodyStrong === 'InterSemiBold') && F.expressive.body === 'PlusJakartaSansMedium' && F.expressive.bodyStrong === 'PlusJakartaSansBold');
+  check('expressive: Nunito everywhere, heavier weights for numbers and names', F.expressive.heading === 'NunitoExtraBold' && F.expressive.mono === 'NunitoBold' && F.expressive.monoBold === 'NunitoExtraBold' && F.expressive.body === 'NunitoBold' && F.expressive.bodyStrong === 'NunitoExtraBold');
+  check('body copy is Inter in clean, retro, mono; Nunito in expressive', ['clean', 'retro', 'mono'].every((s) => F[s].body === 'Inter' && F[s].bodyStrong === 'InterSemiBold') && F.expressive.body === 'NunitoBold' && F.expressive.bodyStrong === 'NunitoExtraBold');
 
   // ---- live switching through the shared tokens
   check('theme starts on clean', T.getActiveFontStyle() === 'clean' && T.type.mono.fontFamily === 'InterMedium');
@@ -96,7 +96,7 @@ async function main() {
   check('mono switches type.heading', T.type.heading.fontFamily === 'SpaceMonoBold' && T.type.brand.fontFamily === 'Silkscreen');
   T.setActiveFontStyle('nonsense');
   check('a bad style value leaves clean', T.getActiveFontStyle() === 'clean' && T.type.heading.fontFamily === 'InterBold');
-  check('the wordmark token is Silkscreen in every style but Expressive', FS.FONT_STYLES.every((s) => { T.setActiveFontStyle(s); return T.type.brand.fontFamily === (s === 'expressive' ? 'PlusJakartaSansExtraBold' : 'Silkscreen'); }));
+  check('the wordmark token is Silkscreen in every style but Expressive', FS.FONT_STYLES.every((s) => { T.setActiveFontStyle(s); return T.type.brand.fontFamily === (s === 'expressive' ? 'NunitoBlack' : 'Silkscreen'); }));
   T.setActiveFontStyle('clean');
 
   const ctx = read('context/ThemeContext.tsx');

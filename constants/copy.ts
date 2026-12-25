@@ -978,7 +978,7 @@ export const fontStyleCopy = {
     { value: 'clean', title: 'Clean', description: 'Easy to read. Inter for titles, names and numbers.' },
     { value: 'retro', title: 'Retro', description: 'Pixel titles and fixed-width numbers, like an old terminal.' },
     { value: 'mono', title: 'Mono', description: 'Fixed-width titles, names and numbers. Labels and text stay easy to read.' },
-    { value: 'expressive', title: 'Expressive', description: 'Material 3 style. Plus Jakarta Sans for titles, Roboto Mono for numbers.' },
+    { value: 'expressive', title: 'Expressive', description: 'Material 3 style, with the bold Nunito font.' },
   ],
 } as const;
 

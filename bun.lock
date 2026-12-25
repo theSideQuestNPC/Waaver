@@ -8,7 +8,7 @@
         "@expo-google-fonts/dela-gothic-one": "^0.4.1",
         "@expo-google-fonts/inter": "^0.4.2",
         "@expo-google-fonts/league-gothic": "^0.4.2",
-        "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
+        "@expo-google-fonts/nunito": "^0.4.2",
         "@expo-google-fonts/roboto-mono": "^0.4.2",
         "@expo-google-fonts/silkscreen": "^0.4.2",
         "@expo-google-fonts/space-mono": "^0.4.2",
@@ -226,7 +226,7 @@
 
     "@expo-google-fonts/league-gothic": ["@expo-google-fonts/league-gothic@0.4.2", "", {}, "sha512-hWdjyHf4yjnk2PSpvYEFvU2aUbZou/ttrYaMKj19WH6SH95BtNtEXBURggLZK+7GItD2l8N/fVzuMcr4YsFijQ=="],
 
-    "@expo-google-fonts/plus-jakarta-sans": ["@expo-google-fonts/plus-jakarta-sans@0.4.2", "", {}, "sha512-6LYVmVGwjQvH+uzzWlVc9+oMj4lkNQ41aymVDjO+x8aFk8kCye20wOyLomYMZaMezA++Uf1mZRCw3W3Fy/hxEA=="],
+    "@expo-google-fonts/nunito": ["@expo-google-fonts/nunito@0.4.2", "", {}, "sha512-1KCWphw/I2ugqfs9iRHUCkPTnomNgGPtF4AvqVquoEKxr0EL+mcLNLgeixsslbaSFevRR6/KJAE3sc8g0VaY0Q=="],
 
     "@expo-google-fonts/roboto-mono": ["@expo-google-fonts/roboto-mono@0.4.2", "", {}, "sha512-TkWqMKicHKbWclt3dZuzHgBXE4OZgenz+Bp8XT26/wKcWvUXnzGvS7C140QYCsq+CKZsa+0JTZppq2Wfyx0SCQ=="],
 

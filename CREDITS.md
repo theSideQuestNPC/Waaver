@@ -46,7 +46,7 @@ The table names the main ones. Authors are given as the project's own organisati
 | Lucide | Lucide Icons and Contributors | https://lucide.dev | Was the icon set; the app no longer draws icons with it, but the package is still declared in `package.json` | ISC | Copyright line in THIRD_PARTY_LICENSES.md |
 | Pixelarticons | halfmage (repository owner) | https://github.com/halfmage/pixelarticons | Icons in the Classic interface | MIT | Licence text in `assets/licenses/pixelarticons-LICENSE` |
 | Simple Icons | Simple Icons contributors | https://github.com/simple-icons/simple-icons | Glyph outlines for the site marks | CC0-1.0 | Credited here; the logos are trademarks of their owners |
-| Plus Jakarta Sans | The Plus Jakarta Sans Project Authors (Tokotype) | https://github.com/tokotype/PlusJakartaSans | Main interface font | OFL-1.1 | Copyright line in THIRD_PARTY_LICENSES.md |
+| Nunito | The Nunito Project Authors | https://github.com/googlefonts/nunito | Main interface font | OFL-1.1 | Copyright line in THIRD_PARTY_LICENSES.md |
 | Dela Gothic One | The Dela Gothic Project Authors | https://github.com/syakuzen/DelaGothic | Large display type | OFL-1.1 | As above |
 | Anton | The Anton Project Authors | https://github.com/googlefonts/AntonFont | The big "Waaver" headline | OFL-1.1 | As above |
 | League Gothic | The League Gothic Project Authors | https://github.com/theleagueof/league-gothic | Download speed numbers | OFL-1.1 | As above |
