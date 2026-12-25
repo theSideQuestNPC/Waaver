@@ -1,16 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View, StyleProp, ViewStyle, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, usePathname, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SETTINGS_INDEX } from '../../utils/settingsIndex';
 import { FocusAnchor, SettingsFocusProvider, rowKey } from './settingsFocus';
 import { PopIn } from '../motion/PopIn';
 import { SettingsTheme, useTheme } from '../../context/ThemeContext';
 import { ThemeColors, radius, spacing, type } from '../../constants/theme';
 import { M3Radius } from '../../constants/shapesM3';
-import { Button, Chip, Screen, SectionHeader, Sheet, TextField } from '../ui';
+import { Button, Chip, IconButton, Screen, SectionHeader, Sheet, TextField } from '../ui';
 import type { TextFieldRef } from '../ui/TextField';
 import { mixHex, type ExpressiveRoles } from '../../constants/expressivePalette';
-import { SoftShape, type SoftShapeKind } from '../expressive/SoftShape';
+import { SoftShape } from '../expressive/SoftShape';
+import { CornerGlow } from './CornerGlow';
 import { WaaverIcon, type WaaverIconName } from '../WaaverIcon';
 import { ListGroupContext } from '../ui/ListRow';
 import { SettingHead, SettingTone, groupColor, useSettingAccent } from './SettingBadge';
@@ -39,6 +41,9 @@ export function SettingsPage({
     return entry ? { title: entry.title, section: entry.section } : null;
   }, [focus]);
   const { expressive } = useTheme();
+  const insets = useSafeAreaInsets();
+  // Expressive: the whole page scrolls, and the back button floats over it once it has moved.
+  const [floating, setFloating] = useState(false);
   // The page's own route names its colour, such as `browser-privacy`.
   const tone = usePathname().split('/').filter(Boolean).pop() ?? null;
   const { width } = useWindowDimensions();
@@ -65,21 +70,62 @@ export function SettingsPage({
   return (
     <SettingTone.Provider value={tone}>
     <SettingsTheme accent={tone ? groupColor(tone) : null}>
-    <Screen title={expressive ? undefined : title} onBack={() => router.back()} edges={['top', 'left', 'right', 'bottom']}>
-      <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} overScrollMode="always" bounces ref={scrollRef} style={pageFill} keyboardShouldPersistTaps="handled" onScrollBeginDrag={onScrollBeginDrag}>
-        <View ref={contentRef} collapsable={false} style={pageStyle}>
+    <Screen title={expressive ? undefined : title} onBack={expressive ? undefined : () => router.back()} edges={expressive ? ['left', 'right', 'bottom'] : ['top', 'left', 'right', 'bottom']}>
+      <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} overScrollMode="always" bounces ref={scrollRef} style={pageFill} keyboardShouldPersistTaps="handled" onScrollBeginDrag={onScrollBeginDrag} scrollEventThrottle={32} onScroll={expressive ? (e) => setFloating(e.nativeEvent.contentOffset.y > 12) : undefined}>
+        <View ref={contentRef} collapsable={false} style={[pageStyle, expressive && { paddingTop: insets.top + BACK_ROOM }]}>
+          {expressive ? <CornerGlow /> : null}
           {expressive ? <SettingsHero title={title} /> : null}
           <SettingsFocusProvider target={target} contentRef={contentRef} scrollTo={scrollTo} onDone={onDone}>
-            {expressive ? React.Children.toArray(children).map((child, i) => (
+            {expressive ? joinHeadings(children).map((child, i) => (
               <PopIn key={i} index={i} grow={false}>{child}</PopIn>
             )) : children}
           </SettingsFocusProvider>
         </View>
       </ScrollView>
+      {expressive ? <FloatingBack top={insets.top} floating={floating} onPress={() => router.back()} /> : null}
     </Screen>
     </SettingsTheme>
     </SettingTone.Provider>
   );
+}
+
+/** Room the floating back button takes above the page's own content. */
+const BACK_ROOM = 64; // design-exception: a 48 button with 8 above and below
+
+/** Back, over the page. Still at the top it is a bare arrow; once the page moves it gets its own circle to stay readable. */
+function FloatingBack({ top, floating, onPress }: { top: number; floating: boolean; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <>
+      {floating && top > 0 ? <View pointerEvents="none" style={[floatStyles.statusBar, { height: top, backgroundColor: colors.bg }]} /> : null}
+      <View style={[floatStyles.back, { top: top + spacing.sm, backgroundColor: floating ? colors.surfaceRaised : 'transparent' }]}>
+        <IconButton icon="back" bare onPress={onPress} accessibilityLabel="Go back" />
+      </View>
+    </>
+  );
+}
+
+const floatStyles = StyleSheet.create({
+  statusBar: { position: 'absolute', left: 0, right: 0, top: 0 },
+  back: { position: 'absolute', left: spacing.md, borderRadius: 26, padding: 2 }, // design-exception: the floating button's circle
+});
+
+/** A section heading and the block under it move as one, so the page's wide gap falls above the heading, not below. */
+function joinHeadings(children: React.ReactNode): React.ReactNode[] {
+  const kids = React.Children.toArray(children);
+  const out: React.ReactNode[] = [];
+  for (let i = 0; i < kids.length; i++) {
+    const kid = kids[i];
+    if (React.isValidElement(kid) && kid.type === SectionHeader && i + 1 < kids.length) {
+      out.push(
+        <View key={kid.key} style={sectionStyle}>
+          {kid}
+          {kids[++i]}
+        </View>,
+      );
+    } else out.push(kid);
+  }
+  return out;
 }
 
 const HERO_ICONS: [RegExp, WaaverIconName][] = [
@@ -88,7 +134,6 @@ const HERO_ICONS: [RegExp, WaaverIconName][] = [
   [/about/i, 'about'], [/update/i, 'download'], [/backup|restore/i, 'upload'], [/storage|folder/i, 'folder'], [/schedul/i, 'schedule'],
   [/subtitle/i, 'subtitles'], [/video/i, 'file-video'], [/feed|auto/i, 'feeds'], [/watch|radar/i, 'radar'], [/debrid/i, 'cloud'],
 ];
-const HERO_SHAPES: SoftShapeKind[] = ['burst', 'c9', 'c7', 'c8'];
 
 /** The big header of an Expressive settings page: a soft badge with the page's icon, then the page's name large. */
 function SettingsHero({ title }: { title: string }) {
@@ -97,10 +142,9 @@ function SettingsHero({ title }: { title: string }) {
   const r = roles as ExpressiveRoles | null;
   if (!r) return null;
   const icon = HERO_ICONS.find(([re]) => re.test(title))?.[1] ?? 'settings';
-  const shape = HERO_SHAPES[title.length % HERO_SHAPES.length];
   return (
     <View style={{ gap: spacing.md, paddingTop: spacing.xs }}>
-      <SoftShape spin kind={shape} size={76} fill={accent?.hex ?? r.a}>
+      <SoftShape spin kind={accent?.shape ?? 'circle'} size={76} fill={accent?.hex ?? r.a}>
         <WaaverIcon name={icon} size={34} color={accent?.onHex ?? r.aon} />
       </SoftShape>
       <Text accessibilityRole="header" style={{ ...type.heading, fontSize: 34, // design-exception: sheet page title 34
@@ -133,24 +177,61 @@ export const TILE_INNER_RADIUS = 6; // design-exception: grouped tiles meet with
 export function Card({ children, pad = false }: { children: React.ReactNode; /** For your own content (text, fields, buttons) instead of rows: keeps it clear of the rounded corners. */ pad?: boolean }) {
   const { colors, expressive, roles } = useTheme();
   const s = useMemo(() => makeStyles(colors, expressive, roles), [colors, expressive, roles]);
+  const group = useSettingAccent();
   if (pad) return <View style={[s.card, s.padded]}>{children}</View>;
   if (!expressive) return <View style={s.card}>{children}</View>;
-  const rows = padCaptions(flattenRows(children), s.captionBlock);
+  const flat = flattenRows(children);
+  const rows: React.ReactNode[] = group ? flat : padCaptions(flat, s.captionBlock);
   return (
     <ListGroupContext.Provider value={true}>
       <View style={s.tiles}>
-        {rows.map((child, i) =>
-          ownTiles(child) ? (
-            <React.Fragment key={i}>{child}</React.Fragment>
-          ) : (
-            <View key={i} style={s.tile} testID="setting-tile">
-              {child}
-            </View>
-          ),
-        )}
+        {rows.map((child, i) => {
+          if (ownTiles(child)) return <React.Fragment key={i}>{child}</React.Fragment>;
+          const { row, tips } = group ? splitTips(child) : { row: child, tips: [] };
+          return (
+            <React.Fragment key={i}>
+              {row ? (
+                <View style={s.tile} testID="setting-tile">
+                  {row}
+                </View>
+              ) : null}
+              {tips.length ? <TipTile tips={tips} /> : null}
+            </React.Fragment>
+          );
+        })}
       </View>
     </ListGroupContext.Provider>
   );
+}
+
+/** A setting's explanation as its own slice of the group, in the group's colour, between its setting and the next. */
+export function TipTile({ tips }: { tips: React.ReactNode[] }) {
+  const { colors, expressive, roles } = useTheme();
+  const s = useMemo(() => makeStyles(colors, expressive, roles), [colors, expressive, roles]);
+  const group = useSettingAccent();
+  if (!group) return <View style={s.captionBlock}>{tips.map((t, i) => <Caption key={i}>{t}</Caption>)}</View>;
+  return (
+    <View style={[s.tile, s.tipTile, { backgroundColor: group.tip }]}>
+      {tips.map((t, i) => (
+        <Text key={i} style={[s.caption, { color: group.onTip }]}>{t}</Text>
+      ))}
+    </View>
+  );
+}
+
+/** Takes the explanation out of a row, so it can have a slice of its own. Warnings stay where they are. */
+function splitTips(row: React.ReactNode): { row: React.ReactNode; tips: React.ReactNode[] } {
+  type Props = { children?: React.ReactNode; caption?: unknown; tone?: string };
+  const plain = (n: React.ReactNode): n is React.ReactElement<Props> => React.isValidElement<Props>(n) && n.type === Caption && !n.props.tone;
+  if (plain(row)) return { row: null, tips: [row.props.children] };
+  if (!React.isValidElement<Props>(row)) return { row, tips: [] };
+  if (typeof row.props.caption === 'string') return { row: React.cloneElement(row, { caption: undefined }), tips: [row.props.caption] };
+  if (row.type === View) {
+    const kids = React.Children.toArray(row.props.children);
+    const tips = kids.filter(plain).map((c) => (c as React.ReactElement<Props>).props.children);
+    if (tips.length) return { row: React.cloneElement(row, undefined, ...kids.filter((k) => !plain(k))), tips };
+  }
+  return { row, tips: [] };
 }
 
 function ownTiles(n: React.ReactNode): boolean {
@@ -201,7 +282,15 @@ export function Caption({ children, tone }: { children: React.ReactNode; tone?: 
   const s = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
   const group = useSettingAccent();
   const inGroup = React.useContext(ListGroupContext);
-  return <Text style={[s.caption, group && inGroup ? { color: group.ink } : null, tone === 'warning' && { color: colors.warning }]}>{children}</Text>;
+  // A tip inside a group is its own small filled block in the group's colour, so it reads as part of that setting.
+  if (group && inGroup && !tone) {
+    return (
+      <View style={[s.tip, { backgroundColor: group.tip }]}>
+        <Text style={[s.caption, { color: group.onTip }]}>{children}</Text>
+      </View>
+    );
+  }
+  return <Text style={[s.caption, tone === 'warning' && { color: colors.warning }]}>{children}</Text>;
 }
 
 /** SectionHeader, then one or more cards, then an optional caption directly under them. Same spacing as the Settings root. */
@@ -385,6 +474,8 @@ const makeStyles = (c: ThemeColors, expressive: boolean, r: ExpressiveRoles | nu
     tiles: { borderRadius: 28, overflow: 'hidden', gap: 3 }, // design-exception: grouped tiles, round ends, 3 apart
     tile: { backgroundColor: r?.s1 ?? c.surface, borderRadius: TILE_INNER_RADIUS, overflow: 'hidden' },
     caption: { ...type.body, fontSize: type.size.sm, lineHeight: 17, color: c.textMuted },
+    tip: { borderRadius: 14, paddingHorizontal: spacing.md, paddingVertical: spacing.sm }, // design-exception: a tip block, rounder than a row join, tighter than a card
+    tipTile: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: spacing.xs },
     captionBlock: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm, gap: spacing.xs },
     group: { padding: spacing.lg, gap: spacing.sm },
     groupLabel: { ...type.bodyStrong, fontSize: type.size.base, color: c.text },

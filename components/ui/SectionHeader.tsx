@@ -1,6 +1,7 @@
-import React, { useMemo } from 'react';
+import React, { useContext, useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
+import { SettingTone } from '../settings/SettingBadge';
 import { ThemeColors, spacing, type, touch } from '../../constants/theme';
 import { FocusAnchor, sectionKey } from '../settings/settingsFocus';
 
@@ -14,11 +15,13 @@ export interface SectionHeaderProps {
 
 export function SectionHeader({ title, actionLabel, onAction, trailing }: SectionHeaderProps) {
   const { colors, expressive } = useTheme();
+  // On a settings page the heading is large and in ink. `SettingsPage` keeps it close to the card it names.
+  const inSettings = useContext(SettingTone) !== null && expressive;
   const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
   return (
     <FocusAnchor anchorKey={sectionKey(title)}>
-      <View style={styles.row}>
-        <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>
+      <View style={[styles.row, inSettings && styles.settingsRow]}>
+        <Text style={[styles.title, inSettings && styles.settingsTitle]} accessibilityRole="header" numberOfLines={1}>
           {title}
         </Text>
         {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
@@ -56,6 +59,8 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
       color: c.textMuted,
       flexShrink: 1,
     },
+    settingsRow: { minHeight: 30, paddingHorizontal: spacing.sm, paddingTop: 0, paddingBottom: 0 }, // design-exception: section title row
+    settingsTitle: { ...type.heading, fontSize: 24, lineHeight: 30, color: c.text }, // design-exception: section title 24
     trailing: { marginLeft: spacing.sm, marginRight: 'auto' },
     action: { minHeight: 20, justifyContent: 'center' },
     pressed: { opacity: 0.6 },
