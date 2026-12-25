@@ -423,8 +423,12 @@ export class MaglevMockEngine implements MaglevEngineApi {
 
   constructor() {
     this.settings = JSON.parse(JSON.stringify(settingsStore.getSettings()));
-    // The dev simulator starts with three sample transfers. EXPO_PUBLIC_WAAVER_SAMPLE_DATA=0 starts it empty, like a first install.
-    if (process.env.EXPO_PUBLIC_WAAVER_SAMPLE_DATA !== '0') this.seedInitialMockData();
+    // The dev simulator starts with sample transfers. EXPO_PUBLIC_WAAVER_SAMPLE_DATA=0 starts it empty, like a first install;
+    // a JSON array (local test mockups, kept in the ignored .env.local) seeds those samples instead of the built-in three.
+    const sampleData = process.env.EXPO_PUBLIC_WAAVER_SAMPLE_DATA;
+    if (sampleData !== '0') {
+      if (!this.seedLocalMockData(sampleData)) this.seedInitialMockData();
+    }
     this.recalculateGovernance();
     this.broadcast();
 
@@ -2600,6 +2604,88 @@ export class MaglevMockEngine implements MaglevEngineApi {
         // Ignore listener error
       }
     });
+  }
+
+  /** Dev and web only: seeds the local JSON samples from EXPO_PUBLIC_WAAVER_SAMPLE_DATA. False when it is not a usable array. */
+  private seedLocalMockData(raw: string | undefined): boolean {
+    if (typeof raw !== 'string' || !raw.trimStart().startsWith('[')) return false;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return false;
+    }
+    if (!Array.isArray(parsed) || parsed.length === 0) return false;
+    const seededAt = Math.floor(Date.now() / 1000);
+    let seeded = 0;
+    parsed.forEach((entry, index) => {
+      if (!entry || typeof entry !== 'object') return;
+      const item = entry as Record<string, unknown>;
+      if (item.kind === 'torrent') {
+        const name = typeof item.name === 'string' && item.name ? item.name : null;
+        const total = Math.max(0, Math.floor(Number(item.totalBytes) || 0));
+        if (!name || total <= 0) return;
+        const downloaded = Math.min(total, Math.max(0, Math.floor(Number(item.downloadedBytes) || 0)));
+        let state: TorrentState = downloaded >= total ? 'SEEDING' : 'DOWNLOADING';
+        if (item.state === 'DOWNLOADING' || item.state === 'SEEDING' || item.state === 'PAUSED' || item.state === 'QUEUED') state = item.state;
+        const key = typeof item.key === 'string' && item.key ? item.key : `local-${index}-${name}`;
+        const id = pseudoHash(key);
+        const progress = parseFloat(((downloaded / total) * 100).toFixed(1));
+        const verified = Math.floor((progress / 100) * 256);
+        const matrix = new Uint8Array(256);
+        for (let i = 0; i < 256; i++) {
+          if (i < verified) matrix[i] = 2;
+          else if (state === 'DOWNLOADING' && i < verified + 4) matrix[i] = 1;
+          else matrix[i] = 0;
+        }
+        this.pieceMatrices.set(id, matrix);
+        this.meta.set(id, { pausedBy: state === 'PAUSED' ? 'user' : null, addedAt: seededAt - (parsed.length - index) });
+        const peers = Math.max(0, Math.floor(Number(item.peers) || 0));
+        const seeds = Math.max(0, Math.floor(Number(item.seeds) || 0));
+        const uploadedBytes = Math.max(0, Math.floor(Number(item.uploadedBytes) || 0));
+        const tracker = typeof item.tracker === 'string' && item.tracker ? item.tracker : 'udp://tracker.opentrackr.org:1337/announce';
+        const ratio = typeof item.ratio === 'number' ? item.ratio : downloaded > 0 ? parseFloat((uploadedBytes / downloaded).toFixed(2)) : 0;
+        this.torrents.set(id, {
+          id,
+          name,
+          state,
+          downloadSpeedBytes: state === 'DOWNLOADING' ? 14_800_000 : 0,
+          uploadSpeedBytes: state === 'SEEDING' ? 3_400_000 : 0,
+          progressPercent: progress,
+          downloadedBytes: downloaded,
+          uploadedBytes,
+          totalSizeBytes: total,
+          etaSeconds: state === 'DOWNLOADING' ? Math.max(0, Math.floor((total - downloaded) / 14_800_000)) : 0,
+          peersConnected: state === 'DOWNLOADING' ? peers : 0,
+          peersTotal: 40,
+          seedsConnected: state === 'DOWNLOADING' ? seeds : 0,
+          ratio,
+          sequential: item.sequential === true,
+          seedDurationSeconds: state === 'SEEDING' ? Math.max(0, Math.floor(Number(item.seedDurationSeconds) || 0)) : 0,
+          savePath: this.defaultStoragePath,
+          piecesTotal: 256,
+          piecesVerified: verified,
+          files: [{ index: 0, name, path: name, length: total, progress, priority: 1 }],
+          trackers: [{ url: tracker, status: state === 'PAUSED' ? 'Paused' : 'Working', seeds, peers }],
+        });
+        seeded++;
+        return;
+      }
+      if (item.kind === 'link' || item.kind === 'social') {
+        const url = typeof item.url === 'string' ? item.url : '';
+        if (!url) return;
+        const pageUrl = typeof item.pageUrl === 'string' && item.pageUrl ? item.pageUrl : undefined;
+        const options: DownloadOptions = {
+          ...(typeof item.name === 'string' && item.name ? { name: item.name } : {}),
+          ...(pageUrl ? { pageUrl } : {}),
+          ...(item.kind === 'social' || item.fromRead === true ? { fromRead: true } : {}),
+          ...(typeof item.downLimitBps === 'number' && item.downLimitBps > 0 ? { downLimitBps: Math.floor(item.downLimitBps) } : {}),
+        };
+        void this.downloads.add(url, options);
+        seeded++;
+      }
+    });
+    return seeded > 0;
   }
 
   private seedInitialMockData(): void {
