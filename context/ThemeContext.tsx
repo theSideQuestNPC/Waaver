@@ -74,7 +74,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const legacyTheme = appearance.theme;
   const rawMode = appearance.mode;
   const rawAccent = appearance.accent;
-  // Expressive always uses Plus Jakarta Sans + Roboto Mono, so the two providers never fight over the font.
+  // Expressive always uses Nunito, so the two providers never fight over the font.
   const fontStyle = expressiveColors ? EXPRESSIVE_FONT_STYLE : resolveFontStyle(appearance.fontStyle);
 
   const value = useMemo<Theme>(() => {

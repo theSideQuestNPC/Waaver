@@ -358,7 +358,7 @@ export function previewSentence(p: BackupPreview): string {
  */
 export const NEVER_BACK_UP: Readonly<Record<string, string>> = {
   'assistant.chat.v1': 'past chats',
-  'waaver.theme.lightDefaultV4': 'one-time flag: the default look moved to light once',
+  'waaver.theme.darkDefaultV1': 'one-time flag: the default look moved to dark once',
   'waaver.upNext.v1': 'waits on ids of transfers on this phone, which a restore does not bring back',
   'maglev.assistant.models.v1': 'cache',
   'maglev.backup.includeStats.v1': 'the Backup screen own tick',

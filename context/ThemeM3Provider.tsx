@@ -117,7 +117,7 @@ export function ThemeM3Provider({ children }: ThemeM3ProviderProps) {
   }, [themeSystem, memoizedExpressiveTheme, classicMode]);
   
   const DEFAULTS_V2_KEY = 'waaver.theme.defaultsV2';
-  const LIGHT_DEFAULT_KEY = 'waaver.theme.lightDefaultV4';
+  const DARK_DEFAULT_KEY = 'waaver.theme.darkDefaultV1';
 
   function loadPreferences() {
     // Load theme system
@@ -143,10 +143,10 @@ export function ThemeM3Provider({ children }: ThemeM3ProviderProps) {
     // A palette that no longer exists (Violet, Mono and the others) gives way to Ocean, colours and all.
     const gone = !!savedPreset && !(savedPreset in presetSeeds) && savedPreset !== 'custom';
     const validPreset = (!adoptDefault && !gone && (savedPreset as ExpressivePreset)) || defaultExpressiveTheme.preset;
-    // The default mode is now light: once, a mode saved by an earlier default gives way to it. The palette stays.
-    const adoptLight = kvGet(LIGHT_DEFAULT_KEY) !== '1';
-    if (adoptLight) kvSet(LIGHT_DEFAULT_KEY, '1');
-    const validMode = (!adoptDefault && !adoptLight && (savedMode as ThemeMode)) || defaultExpressiveTheme.mode;
+    // The default mode is now dark: once, a mode saved by an earlier default gives way to it. The palette stays.
+    const adoptDark = kvGet(DARK_DEFAULT_KEY) !== '1';
+    if (adoptDark) kvSet(DARK_DEFAULT_KEY, '1');
+    const validMode = (!adoptDefault && !adoptDark && (savedMode as ThemeMode)) || defaultExpressiveTheme.mode;
     const validContrast = (savedContrast as ContrastLevel) || 'standard';
     const base = presetSeeds[validPreset] ?? presetSeeds.ocean;
     

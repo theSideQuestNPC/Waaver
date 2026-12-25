@@ -41,15 +41,15 @@ export interface ColorSeeds {
 
 /** Preset seed configurations */
 export const presetSeeds: Record<ExpressivePreset, ColorSeeds> = {
-  ocean: { primary: '#8FD3FF', secondary: '#FF9F57', tertiary: '#FFD83D' },
-  lagoon: { primary: '#7FD0C6', secondary: '#FF8F7A', tertiary: '#FFD83D' },
-  fern: { primary: '#9FD6A2', secondary: '#FFB052', tertiary: '#F6DE38' },
-  rose: { primary: '#FFA8CB', secondary: '#5FD6AC', tertiary: '#FFCB42' },
-  plum: { primary: '#D5A6F5', secondary: '#FF9F57', tertiary: '#FFD83D' },
-  coral: { primary: '#F0A28E', secondary: '#E98E73', tertiary: '#F7C0A8' },
-  abyss: { primary: '#7FBBDD', secondary: '#45C2D0', tertiary: '#F0D348' },
-  seaglass: { primary: '#7FD6DD', secondary: '#A78FF5', tertiary: '#FFCB45' },
-  pearl: { primary: '#C5ADEA', secondary: '#EE97C2', tertiary: '#F9D46F' },
+  ocean: { primary: '#8FCBEA', secondary: '#4FBBD0', tertiary: '#FFB877' },
+  lagoon: { primary: '#8ED4C4', secondary: '#63C9A8', tertiary: '#F5C766' },
+  fern: { primary: '#AFD093', secondary: '#A9C865', tertiary: '#E8A45F' },
+  rose: { primary: '#F2A9C0', secondary: '#EE92A8', tertiary: '#F3C280' },
+  plum: { primary: '#C9B0F0', secondary: '#B7A0EE', tertiary: '#F09DBB' },
+  coral: { primary: '#F4AE97', secondary: '#F09C7D', tertiary: '#F1CD8D' },
+  abyss: { primary: '#9DB4F2', secondary: '#7E9BEA', tertiary: '#63D0C0' },
+  seaglass: { primary: '#A9D8D3', secondary: '#9CCFC4', tertiary: '#E8B6A1' },
+  pearl: { primary: '#C8C3E0', secondary: '#C6B6D6', tertiary: '#E6C79D' },
   custom: { primary: '#C8B7FF', secondary: '#FFB3DA', tertiary: '#E4F24B' }, // Default custom
 };
 
@@ -253,7 +253,7 @@ export function classicToM3(c: {
 export const defaultExpressiveTheme: ExpressiveTheme = {
   seeds: presetSeeds.ocean,
   preset: 'ocean',
-  mode: 'light',
+  mode: 'dark',
   contrast: 'standard',
   oledMode: false,
   dynamicColor: false,

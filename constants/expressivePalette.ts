@@ -57,26 +57,28 @@ export interface ExpressiveRoles extends ExpressiveBaseRoles {
 type PresetKey = 'ocean' | 'lagoon' | 'fern' | 'rose' | 'plum' | 'coral' | 'abyss' | 'seaglass' | 'pearl';
 
 const OCEAN: { light: ExpressiveBaseRoles; dark: ExpressiveBaseRoles } = {
-    light: { bg: '#EAF4FB', s1: '#FFFFFF', s2: '#D6E8F5', ink: '#0F1A22', ink2: '#4A5E6E', line: '#BCD3E3', a: '#146E9F', aon: '#FFFFFF', b: '#FF9F57', bon: '#4A2500', c: '#FFD83D', con: '#3A3000', hero: '#146E9F', heron: '#FFFFFF', heroAcc: '#FFD83D', pill: '#1F2D38', pillOn: '#EAF4FB', dock: '#FFFFFF', dockOn: '#4A5E6E' },
+    light: { bg: '#EAF4FB', s1: '#FFFFFF', s2: '#D6E8F5', ink: '#0F1A22', ink2: '#4A5E6E', line: '#BCD3E3', a: '#0B5C8A', aon: '#FFFFFF', b: '#4FBBD0', bon: '#03272F', c: '#FFB877', con: '#3D2100', hero: '#0B5C8A', heron: '#FFFFFF', heroAcc: '#FFB877', pill: '#1F2D38', pillOn: '#EAF4FB', dock: '#FFFFFF', dockOn: '#4A5E6E' },
     dark: { bg: '#10171D', s1: '#19222B', s2: '#243039', ink: '#EAF1F7', ink2: '#A6B6C4', line: '#33404D', a: '#8FD3FF', aon: '#00344F', b: '#FFB784', bon: '#4A2500', c: '#F2E06A', con: '#3A3000', hero: '#F2E06A', heron: '#3A3000', heroAcc: '#4A3F00', pill: '#1C2630', pillOn: '#EAF1F7', dock: '#2C3A46', dockOn: '#BFCDD9' },
 };
 
-/** Every other palette is Ocean's recipe with its own colours: a strong primary under white ink, a soft secondary, a pale tertiary. Surfaces come from the primary's hue. */
+/**
+ * Each palette is one colour family: a deep primary under white ink, a secondary that is its neighbour on the wheel, and
+ * one warm (or, for Abyss, cool) accent used sparingly. Surfaces come from the primary's hue.
+ */
 function likeOcean(a: string, b: string, bon: string, c: string, con: string) {
   return { light: { ...OCEAN.light, a, aon: '#FFFFFF', b, bon, c, con, hero: a, heron: '#FFFFFF', heroAcc: c }, dark: OCEAN.dark };
 }
 
 const ALL: Record<PresetKey, { light: ExpressiveBaseRoles; dark: ExpressiveBaseRoles }> = {
   ocean: OCEAN,
-  lagoon: likeOcean('#00756A', '#FF8F7A', '#43180D', '#FFD83D', '#383000'),
-  fern: likeOcean('#34773A', '#FFB052', '#432806', '#F6DE38', '#353000'),
-  rose: likeOcean('#AD2F6C', '#5FD6AC', '#063629', '#FFCB42', '#382D04'),
-  plum: likeOcean('#7A3AA8', '#FF9F57', '#432605', '#FFD83D', '#383000'),
-  // One dried-coral hue from dark to pale, in place of the old Mono.
-  coral: likeOcean('#9C4A38', '#E98E73', '#3A1B13', '#F7C0A8', '#3A1B13'),
-  abyss: likeOcean('#1F5773', '#45C2D0', '#08262B', '#F0D348', '#2E2A12'),
-  seaglass: likeOcean('#12737F', '#A78FF5', '#1C1442', '#FFCB45', '#352B0C'),
-  pearl: likeOcean('#6B5588', '#EE97C2', '#2F1F2A', '#F9D46F', '#332A14'),
+  lagoon: likeOcean('#0E6A5C', '#63C9A8', '#04291F', '#F5C766', '#382800'),
+  fern: likeOcean('#40692E', '#A9C865', '#1D2805', '#E8A45F', '#3A1F05'),
+  rose: likeOcean('#9C3259', '#EE92A8', '#40091B', '#F3C280', '#3A2405'),
+  plum: likeOcean('#5C3A8A', '#B7A0EE', '#1F1048', '#F09DBB', '#43102A'),
+  coral: likeOcean('#A2452F', '#F09C7D', '#40170A', '#F1CD8D', '#392600'),
+  abyss: likeOcean('#2C4791', '#7E9BEA', '#07123A', '#63D0C0', '#02302A'),
+  seaglass: likeOcean('#2E6C70', '#9CCFC4', '#082824', '#E8B6A1', '#3E1D11'),
+  pearl: likeOcean('#575672', '#C6B6D6', '#271C33', '#E6C79D', '#38280F'),
 };
 
 function parse(hex: string): [number, number, number] {
@@ -90,6 +92,11 @@ export function mixHex(from: string, to: string, t: number): string {
   const b = parse(to);
   const c = a.map((v, i) => Math.round(v + (b[i] - v) * t));
   return `#${c.map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+}
+
+/** A colour washed towards white: 0 is the colour, 1 is white. */
+export function washHex(hex: string, t: number): string {
+  return mixHex(hex, '#FFFFFF', t);
 }
 
 /**
@@ -218,13 +225,19 @@ export function buildExpressiveRoles({ preset, dark, contrast, pureBlack, scheme
     r.s2 = mixHex('#000000', r.s2, 0.7);
     r.dock = mixHex('#000000', r.dock, 0.75);
   }
-  // The page is the lightest tint of the primary; at night a deep shade of it, never plain black (Pure black keeps its own).
+  // The page is the lightest tint of the primary; at night a matte near-black of its hue (Pure black keeps its own).
   if (!dark) {
-    r.bg = mixHex(r.a, '#FFFFFF', 0.85);
+    // A clear step between the page and its cards, or the cards all but vanish.
+    r.bg = washHex(r.a, 0.9);
     r.s1 = '#FFFFFF';
-    r.s2 = mixHex(r.a, '#FFFFFF', 0.76);
+    r.s2 = washHex(r.a, 0.66);
+    r.ink2 = ensureContrast(r.ink2, r.s2, 4.5);
   } else if (!pureBlack) {
-    r.bg = mixHex(r.a, '#000000', 0.48);
+    // Matte: a near-black that clearly leans to the primary. Warm hues take less, or they turn brown.
+    const { h } = hexToHsv(r.a);
+    const s = h >= 8 && h <= 105 ? 0.3 : 0.58;
+    r.bg = hsvToHex({ h, s, v: 0.11 });
+    // Only the page is matte. Cards and chips keep the primary's colour, or the screen goes lifeless.
     r.s1 = mixHex(r.a, '#000000', 0.34);
     r.s2 = mixHex(r.a, '#000000', 0.2);
     r.line = mixHex(r.a, '#000000', 0.06);
