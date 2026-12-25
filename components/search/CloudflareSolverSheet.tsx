@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Modal, StyleSheet, Text, View, findNodeHandle } from 'react-native';
+import { Platform, AccessibilityInfo, Modal, StyleSheet, Text, View, findNodeHandle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import type { WebViewMessageEvent } from 'react-native-webview';
@@ -81,7 +81,7 @@ export function CloudflareSolverSheet({
     shown.current = true;
     if (focusTimer.current) clearTimeout(focusTimer.current);
     focusTimer.current = setTimeout(() => {
-      const tag = titleRef.current ? findNodeHandle(titleRef.current) : null;
+      const tag = titleRef.current && Platform.OS !== 'web' ? findNodeHandle(titleRef.current) : null;
       if (tag) AccessibilityInfo.setAccessibilityFocus(tag);
     }, 100);
   }, []);

@@ -1,7 +1,7 @@
 import { reportDockScroll } from '../../components/tabs/dockScroll';
 import { PopIn } from '../../components/motion/PopIn';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, AppState, Dimensions, ScrollView, StyleSheet, Text, View, findNodeHandle, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Platform, AccessibilityInfo, AppState, Dimensions, ScrollView, StyleSheet, Text, View, findNodeHandle, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { useKeyboardInset } from '../../components/assistant/useKeyboardInset';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
@@ -62,7 +62,7 @@ const announce = (text: string) => AccessibilityInfo.announceForAccessibility(te
 /** Moves screen reader focus to a view after a beat, once the view it replaces has gone. */
 function focusView(node: unknown, delay = 100) {
   setTimeout(() => {
-    const tag = node ? findNodeHandle(node as never) : null;
+    const tag = node && Platform.OS !== 'web' ? findNodeHandle(node as never) : null;
     if (tag) AccessibilityInfo.setAccessibilityFocus(tag);
   }, delay);
 }

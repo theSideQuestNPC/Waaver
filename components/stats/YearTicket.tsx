@@ -4,7 +4,7 @@
  * nothing is sent anywhere until the person picks a target in Android's share sheet.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { findNodeHandle, StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import { Platform, findNodeHandle, StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { maglevEngine } from 'maglev-engine';
 import { useEngineActions } from '../../context/EngineContext';
@@ -402,7 +402,7 @@ export function TicketSheet({ visible, onClose, now }: { visible: boolean; onClo
     });
   }, []);
   const share = useCallback(async () => {
-    const tag = findNodeHandle(ref.current);
+    const tag = Platform.OS === 'web' ? null : findNodeHandle(ref.current);
     if (tag == null || busy) return;
     setBusy(true);
     try {

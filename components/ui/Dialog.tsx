@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Modal, Pressable, ScrollView, StyleProp, StyleSheet, View, findNodeHandle, useWindowDimensions } from 'react-native';
+import { Platform, AccessibilityInfo, Modal, Pressable, ScrollView, StyleProp, StyleSheet, View, findNodeHandle, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { SharedValue, cancelAnimation, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -130,7 +130,7 @@ function DialogContent({
   const focusTitle = useCallback((delay: number) => {
     if (focusTimer.current) clearTimeout(focusTimer.current);
     focusTimer.current = setTimeout(() => {
-      const tag = titleRef.current ? findNodeHandle(titleRef.current) : null;
+      const tag = titleRef.current && Platform.OS !== 'web' ? findNodeHandle(titleRef.current) : null;
       if (tag) AccessibilityInfo.setAccessibilityFocus(tag);
     }, delay);
   }, []);

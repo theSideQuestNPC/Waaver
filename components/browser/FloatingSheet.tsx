@@ -116,7 +116,7 @@ function FloatingSheetContent({
     else progress.value = withTiming(1, { duration: m.base, easing: m.easing });
     if (focusTimer.current) clearTimeout(focusTimer.current);
     focusTimer.current = setTimeout(() => {
-      const tag = titleRef.current ? findNodeHandle(titleRef.current) : null;
+      const tag = titleRef.current && Platform.OS !== 'web' ? findNodeHandle(titleRef.current) : null;
       if (tag) AccessibilityInfo.setAccessibilityFocus(tag);
     }, m.disabled ? 100 : m.base + 100);
   }, [m, progress]);
