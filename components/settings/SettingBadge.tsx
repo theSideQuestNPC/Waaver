@@ -8,9 +8,10 @@ import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-na
 import { useTheme } from '../../context/ThemeContext';
 import { spacing, type } from '../../constants/theme';
 import { mixHex } from '../../constants/expressivePalette';
-import { SETTINGS_ACCENTS, SETTINGS_BLACK, SETTINGS_WHITE } from '../../constants/settingsAccents';
+import { SETTINGS_ACCENTS, SETTINGS_BLACK, SETTINGS_SHAPES, SETTINGS_WHITE } from '../../constants/settingsAccents';
 import { ensureContrast } from '../../utils/color';
 import { PixelIcon, type PixelIconName } from '../PixelIcon';
+import { GoogleIcon, ROW_ICONS } from '../WaaverIcon';
 
 /**
  * The settings route a row belongs to, such as `interface` or `browser-privacy`. `settings`, the main list, takes the
@@ -41,9 +42,19 @@ const BY_TITLE: [RegExp, PixelIconName][] = [
 
 export interface SettingAccent {
   slug: string;
+  /** The lighter fill behind an explanation, and the words on it. */
+  tip: string;
+  onTip: string;
   /** The group's colour at full strength, for the page's big icon, and the ink that reads on it. */
   hex: string;
   onHex: string;
+  /** A deeper step of it that white text reads on: tips, chips and small buttons. */
+  fill: string;
+  onFill: string;
+  /** The fill of the chosen one of a row of them. */
+  chosen: string;
+  /** The page's own shape. */
+  shape: (typeof SETTINGS_SHAPES)[keyof typeof SETTINGS_SHAPES];
   /** The circle's fill. */
   bg: string;
   /** The icon on it. */
@@ -64,7 +75,13 @@ export function useSettingAccent(): SettingAccent | null {
   const main = slug === 'settings';
   const hex = main ? colors.accent : groupColor(slug);
   const bg = mixHex(hex, dark ? SETTINGS_BLACK : SETTINGS_WHITE, dark ? 0.62 : 0.8);
-  return { slug, hex, onHex: ensureContrast(SETTINGS_WHITE, hex, 3), bg, fg: ensureContrast(hex, bg, 4.5), ink: main ? colors.textMuted : ensureContrast(hex, colors.surface, 4.5) };
+  const solid = ensureContrast(hex, SETTINGS_WHITE, 4.5);
+  const fill = dark ? mixHex(solid, SETTINGS_BLACK, 0.12) : solid;
+  const family = slug in SETTINGS_SHAPES ? slug : (FAMILY.find(([re]) => re.test(slug))?.[1] ?? 'about');
+  const shape = SETTINGS_SHAPES[family as keyof typeof SETTINGS_SHAPES] ?? 'circle';
+  // The explanation slice is a lighter take on the group colour than its buttons, with dark words on it.
+  const tip = mixHex(hex, SETTINGS_WHITE, dark ? 0.55 : 0.78);
+  return { slug, shape, tip, onTip: ensureContrast(mixHex(hex, SETTINGS_BLACK, 0.75), tip, 7), fill, onFill: SETTINGS_WHITE, chosen: mixHex(fill, SETTINGS_BLACK, 0.45), hex, onHex: ensureContrast(SETTINGS_WHITE, hex, 3), bg, fg: ensureContrast(hex, bg, 4.5), ink: main ? colors.textMuted : ensureContrast(hex, colors.surface, 4.5) };
 }
 
 export function settingIcon(title: string, slug: string): PixelIconName {
@@ -77,7 +94,11 @@ export function SettingBadge({ title, icon }: { title: string; icon?: PixelIconN
   if (!accent) return null;
   return (
     <View style={[styles.circle, { backgroundColor: accent.bg }]} testID="setting-badge">
-      <PixelIcon name={icon ?? settingIcon(title, accent.slug)} size={20} color={accent.fg} />
+      {ROW_ICONS[title] ? (
+        <GoogleIcon name={ROW_ICONS[title]} size={20} color={accent.fg} />
+      ) : (
+        <PixelIcon name={icon ?? settingIcon(title, accent.slug)} size={20} color={accent.fg} />
+      )}
     </View>
   );
 }

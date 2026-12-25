@@ -1,8 +1,11 @@
 import React from 'react';
 import { Platform } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 export type WaaverIconName =
+  | 'ship'
+  | 'anchor'
   | 'waves'
   | 'search'
   | 'feeds'
@@ -119,6 +122,8 @@ interface WaaverIconProps {
 type Glyph = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 const icons: Record<WaaverIconName, { solid: Glyph; line?: Glyph }> = {
   'waves': { solid: 'waves' },
+  'ship': { solid: 'ferry' },
+  'anchor': { solid: 'anchor' },
   'search': { solid: 'magnify' },
   'feeds': { solid: 'rss' },
   'settings': { solid: 'cog', line: 'cog-outline' },
@@ -227,4 +232,21 @@ export function WaaverIcon({ name, color, selected = false, size = 24 }: WaaverI
   const g = icons[name];
   const glyph = selected || !g.line ? g.solid : g.line;
   return <MaterialCommunityIcons name={glyph} size={size} color={color} {...HIDDEN_FROM_READERS} />;
+}
+
+/** Google's Material icons for rows whose words would otherwise land on the same picture as their neighbours. */
+export const ROW_ICONS: Record<string, React.ComponentProps<typeof MaterialIcons>['name']> = {
+  Theme: 'style', Mode: 'brightness-6', 'Live preview': 'visibility', 'Your three colors': 'colorize', Presets: 'palette', 'Your presets': 'bookmarks',
+  'Colour boldness': 'invert-colors', 'Text contrast': 'text-fields', Contrast: 'contrast', 'Pure black': 'dark-mode',
+  'Recently finished': 'view-carousel', 'Download page look': 'dashboard', 'Transfer name lines': 'short-text', 'File name lines': 'notes',
+  'Speed totals': 'functions', 'Show file type icons in Waves': 'perm-media', 'Top tiles': 'view-week', 'Wave speed': 'speed',
+  Storage: 'sd-storage', 'Speed test': 'network-check', Today: 'today', Animations: 'animation', 'Turning shapes': '360',
+  'Pop-in animations': 'auto-awesome-motion', 'Dock shrinks while scrolling': 'unfold-less', 'Swipe to pause or remove': 'swipe',
+  'Swipe right': 'swipe-right', 'Swipe left': 'swipe-left', Vibration: 'vibration', 'Speed units': 'straighten', Tabs: 'tab',
+  'Clipboard history': 'history', 'Download presets': 'save-alt',
+};
+
+/** One of Google's own Material icons. */
+export function GoogleIcon({ name, size, color }: { name: React.ComponentProps<typeof MaterialIcons>['name']; size: number; color: string }) {
+  return <MaterialIcons name={name} size={size} color={color} />;
 }

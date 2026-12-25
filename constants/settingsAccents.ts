@@ -23,11 +23,37 @@ export const SETTINGS_ACCENTS: Record<string, string> = {
   power: '#46A758',
   backup: '#5E7CE2',
   updates: '#30A46C',
-  about: '#7C7F8A',
+  about: '#8E4EC6',
   tips: '#E93D82',
   guide: '#E93D82',
   '/stats': '#0091FF',
 };
+
+/** Each settings screen's own shape, for its big badge and the soft shape in its top corner. */
+export const SETTINGS_SHAPES = {
+  interface: 'p8',
+  notifications: 'p9',
+  sounds: 'p6',
+  downloads: 'p7',
+  speed: 'p5',
+  storage: 'p10',
+  'video-sites': 'flower',
+  debrid: 'p6',
+  scheduling: 'circle',
+  watch: 'p7',
+  browser: 'p12',
+  feeds: 'p9',
+  assistant: 'flower',
+  'search-providers': 'circle',
+  subtitles: 'oval',
+  network: 'p10',
+  power: 'p5',
+  backup: 'p8',
+  updates: 'p12',
+  about: 'circle',
+  tips: 'p9',
+  guide: 'p6',
+} as const;
 
 /** One colour for each category's own icon. */
 export const CATEGORY_ACCENTS: Record<string, string> = {
