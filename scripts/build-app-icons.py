@@ -261,7 +261,7 @@ W_SRC = open(os.path.join(ROOT, "components/brand/WaaverMark.tsx"), encoding="ut
 def w_src(const):
     return re.search(const + r" =\s*'([^']+)'", W_SRC).group(1)
 def w_pt(x, y):
-    return (54 + (x - 256) * W_S, 54 + (y - 260) * W_S)
+    return (54 + (x - 256) * W_S, 54 + (y - 292) * W_S)
 def w_flat(d, step=0.12):
     """A closed M/L/C/A path (every arc the short way round, clockwise) as points on the 108 tile."""
     pts = []
@@ -304,9 +304,10 @@ def w_stroke_open(pts, hw):
     end = cap(pts[-1], left[-1]); start = cap(pts[0], right[0])
     return left + end + right[::-1] + start
 def waaver(tile):
-    hw = 37 * W_S
-    bars = [((130, 190), (256, 316)), ((256, 316), (382, 190))]
-    d_arrow = w_d([w_stroke_open([w_pt(*a), w_pt(*b)], hw) for a, b in bars] + [w_flat(w_src("MARK_DROP"))])
+    hw = 18 * W_S  # MARK_ARROW is a polygon: filled, plus a round stroke along each side
+    corners = [(float(x), float(y)) for x, y in ((224, 100), (288, 100), (288, 222), (368, 222), (256, 334), (144, 222), (224, 222))]
+    edges = zip(corners, corners[1:] + corners[:1])
+    d_arrow = w_d([w_stroke_open([w_pt(*a), w_pt(*b)], hw) for a, b in edges] + [[w_pt(*c) for c in corners]])
     d_sea, d_tide, d_small = (w_d([w_flat(w_src(c))]) for c in ("MARK_SEA", "MARK_TIDE", "SEA_SMALL"))
     layers = [(W_SEA, d_sea, False, ""), (W_TIDE, d_tide, False, ""), (W_ARROW, d_arrow, False, "")]
     return layers, [(d_small, False, ""), (d_arrow, False, "")], "waaver"

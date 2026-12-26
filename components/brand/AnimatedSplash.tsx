@@ -6,7 +6,7 @@ import { useReduceMotion } from '../motion/useReduceMotion';
 import { useTheme } from '../../context/ThemeContext';
 import { useThemeM3 } from '../../context/ThemeM3Provider';
 import { ensureContrast } from '../../utils/color';
-import { MARK_ARROW, MARK_ARROW_W, MARK_DROP, MARK_SEA, MARK_TIDE, useMarkColors } from './WaaverMark';
+import { MARK_ARROW, MARK_ARROW_W, MARK_SEA, MARK_TIDE, useMarkColors } from './WaaverMark';
 
 /** The ring that spreads under the mark when the arrow lands (Classic). */
 const RIPPLE = 'M140 408C185 440 220 458 256 458C292 458 327 440 372 408';
@@ -95,8 +95,7 @@ function ClassicSplash({ onDone }: { onDone: () => void }) {
         {layer(<><Path d={MARK_SEA} fill={mark.wave} /><Path d={MARK_TIDE} fill={mark.ripple} /></>, { transform: [{ scaleY: waveScaleY }] })}
         <Animated.View style={[styles.layer, { opacity: arrowOpacity, transform: [{ translateY: arrowY }] }]}>
           <Svg width={SIZE} height={SIZE} viewBox={`0 0 ${BOX} ${BOX}`}>
-            <Path d={MARK_DROP} fill={mark.arrow} />
-            <Path d={MARK_ARROW} fill="none" stroke={mark.arrow} strokeWidth={MARK_ARROW_W} strokeLinecap="round" strokeLinejoin="round" />
+            <Path d={MARK_ARROW} fill={mark.arrow} stroke={mark.arrow} strokeWidth={MARK_ARROW_W} strokeLinejoin="round" />
           </Svg>
         </Animated.View>
       </View>
@@ -215,8 +214,7 @@ function ExpressiveSplash({ onDone, r }: { onDone: () => void; r: ExpressiveRole
           </Animated.View>
           <Animated.View style={[styles.layer, { transform: [{ translateY: arrowY }] }]}>
             <Svg width={SIZE} height={SIZE} viewBox={`0 0 ${BOX} ${BOX}`} style={styles.spill}>
-              <Path d={MARK_DROP} fill={on(seeds.primary)} />
-              <Path d={MARK_ARROW} fill="none" stroke={on(seeds.primary)} strokeWidth={MARK_ARROW_W} strokeLinecap="round" strokeLinejoin="round" />
+              <Path d={MARK_ARROW} fill={on(seeds.primary)} stroke={on(seeds.primary)} strokeWidth={MARK_ARROW_W} strokeLinejoin="round" />
             </Svg>
           </Animated.View>
         </View>

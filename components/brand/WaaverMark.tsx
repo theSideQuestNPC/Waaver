@@ -16,13 +16,12 @@ export interface WaaverMarkProps {
 }
 
 /**
- * The mark, drawn in a 512 box: a water drop over a chevron (together the download arrow; MARK_DROP is filled, MARK_ARROW
- * is one round stroke, MARK_ARROW_W wide), the sea that opens around them with an even gap, and the tide, the lower part
- * of that sea. The drop falls in and the water parts.
+ * The mark, drawn in a 512 box: a solid download arrow with a short stem (MARK_ARROW, filled and also stroked
+ * MARK_ARROW_W wide to round its corners), the sea that opens around it with an even gap, and the tide, the lower part of
+ * that sea. The arrow drops in and the water parts.
  */
-export const MARK_ARROW = 'M130 190L256 316L382 190';
-export const MARK_DROP = 'M256 22C277.7 71.5 318 85.5 318 132A62 62 0 0 1 194 132C194 85.5 234.3 71.5 256 22Z';
-export const MARK_ARROW_W = 74;
+export const MARK_ARROW = 'M224 100H288V222H368L256 334L144 222H224Z';
+export const MARK_ARROW_W = 36;
 export const MARK_SEA =
   'M414.4 243.87A26 26 0 0 1 455.4 249.42A66 66 0 0 1 429.3 340.11A20 20 0 0 0 419.63 363.46A66 66 0 0 1 337.46 445.63A20 20 0 0 0 314.11 455.3A66 66 0 0 1 197.89 455.3A20 20 0 0 0 174.54 445.63A66 66 0 0 1 92.37 363.46A20 20 0 0 0 82.7 340.11A66 66 0 0 1 56.6 249.42A26 26 0 0 1 97.6 243.87L212.87 359.13A61 61 0 0 0 299.13 359.13Z';
 export const MARK_TIDE =
@@ -51,11 +50,10 @@ export function WaaverMark({ size = 40, bare = false, arrow, wave, tile, ripple 
   return (
     <Svg width={size} height={size} viewBox="0 0 512 512">
       {bare ? null : <Rect width={512} height={512} rx={112} fill={c.tile} />}
-      <G transform={`translate(256 256) scale(${bare ? 0.98 : 0.68}) translate(-256 -260)`}>
+      <G transform={`translate(256 256) scale(${bare ? 0.98 : 0.68}) translate(-256 -292)`}>
         <Path d={small ? SEA_SMALL : MARK_SEA} fill={c.wave} />
         {small ? null : <Path d={MARK_TIDE} fill={c.ripple} />}
-        <Path d={MARK_DROP} fill={c.arrow} />
-        <Path d={MARK_ARROW} fill="none" stroke={c.arrow} strokeWidth={MARK_ARROW_W} strokeLinecap="round" strokeLinejoin="round" />
+        <Path d={MARK_ARROW} fill={c.arrow} stroke={c.arrow} strokeWidth={MARK_ARROW_W} strokeLinejoin="round" />
       </G>
     </Svg>
   );
