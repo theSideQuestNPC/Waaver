@@ -6,6 +6,11 @@
  */
 import type { SoundEvent, SoundPackId } from './registry';
 
+/** Sounds that are the same in every pack. */
+export const SHARED_FILES: Partial<Record<SoundEvent, number>> = {
+  tear: require('../../assets/sounds/tear.wav'),
+};
+
 export const PACK_FILES: Record<SoundPackId, Partial<Record<SoundEvent, number>>> = {
   ripple: {
     touch: require('../../assets/sounds/ripple/touch.wav'),

@@ -14,5 +14,6 @@ hand: change the pack in the script and render again.
 | `error` | `error.wav` | An action fails or is refused |
 | `touch` | `touch.wav` | A tap or a selection |
 | `toggle` | `toggle.wav` | A switch turns on or off |
+| `tear` | `tear.wav` (one file, every pack) | The ticket on Waves is torn off |
 
 `utils/sounds/packFiles.ts` lists the files (Metro needs static `require`s); `registry.ts` lists the packs.

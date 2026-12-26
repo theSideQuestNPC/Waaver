@@ -91,8 +91,8 @@ export function packFor(event: SoundEvent, prefs: SoundPrefs = getSoundPrefs()):
 function fileFor(event: SoundEvent, prefs: SoundPrefs): number | null {
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { PACK_FILES } = require('./packFiles') as typeof import('./packFiles');
-    return PACK_FILES[packFor(event, prefs)]?.[event] ?? null;
+    const { PACK_FILES, SHARED_FILES } = require('./packFiles') as typeof import('./packFiles');
+    return PACK_FILES[packFor(event, prefs)]?.[event] ?? SHARED_FILES[event] ?? null;
   } catch {
     return null;
   }

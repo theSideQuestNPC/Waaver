@@ -4,8 +4,9 @@
  * The files themselves are listed in `packFiles.ts`, which only Metro can load (it holds static `require`s).
  * The seven packs are rendered from `assets/sounds/Waaver-sounds.html` by `scripts/render-sounds.js`. To add a pack: add its
  * synth settings there, render, list the files in `packFiles.ts`, and add the pack to SOUND_PACKS here.
+ * `tear` is torn paper: the same recording-like sound in every pack.
  */
-export const SOUND_EVENTS = ['touch', 'toggle', 'start', 'finished', 'removed', 'error', 'pause', 'resume'] as const;
+export const SOUND_EVENTS = ['touch', 'toggle', 'start', 'finished', 'removed', 'error', 'pause', 'resume', 'tear'] as const;
 export type SoundEvent = (typeof SOUND_EVENTS)[number];
 
 export const SOUND_PACKS = [
@@ -38,4 +39,5 @@ export const SOUND_FILE_HINT: Record<SoundEvent, string> = {
   error: 'error.wav',
   pause: 'pause.wav',
   resume: 'resume.wav',
+  tear: 'tear.wav',
 };

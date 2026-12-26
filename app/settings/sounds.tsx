@@ -16,9 +16,10 @@ const LABEL: Record<SoundEvent, { title: string; sub: string }> = {
   error: { title: 'Errors', sub: 'When an action fails or is refused' },
   pause: { title: 'Paused', sub: 'When a transfer is paused' },
   resume: { title: 'Resumed', sub: 'When a transfer is resumed' },
+  tear: { title: 'Ticket tear', sub: 'Paper ripping when you pull the ticket on Waves. Tap to hear it.' },
 };
 
-const EVENT_ICON = { touch: 'select', toggle: 'check', start: 'plus', finished: 'download', removed: 'trash', error: 'warning', pause: 'pause', resume: 'play' } as const;
+const EVENT_ICON = { touch: 'select', toggle: 'check', start: 'plus', finished: 'download', removed: 'trash', error: 'warning', pause: 'pause', resume: 'play', tear: 'file' } as const;
 
 const VOLUMES = [
   { value: 0.35, label: 'Low' },
@@ -98,12 +99,13 @@ export default function SoundsSettings() {
         {SOUND_EVENTS.filter((e) => hasSoundFile(e)).map((e) => {
           const pack = packFor(e, prefs);
           const own = prefs.packs[e] !== undefined;
+          const packed = manyPacks && e !== 'tear'; // the tear is the same in every pack
           return (
             <ListRow
               key={e}
               title={LABEL[e].title}
-              subtitle={manyPacks ? `${LABEL[e].sub}. ${soundPackName(pack)}${own ? ' (this event only)' : ''}. Tap to change.` : LABEL[e].sub}
-              onPress={!manyPacks ? undefined : () => {
+              subtitle={packed ? `${LABEL[e].sub}. ${soundPackName(pack)}${own ? ' (this event only)' : ''}. Tap to change.` : LABEL[e].sub}
+              onPress={e === 'tear' ? () => playSound(e) : !packed ? undefined : () => {
                 const next = nextPack(pack);
                 // Back on the app-wide pack means no override, so a later pack change reaches this event again.
                 setSoundPrefs({ packs: { [e]: next === prefs.pack ? null : next } });
