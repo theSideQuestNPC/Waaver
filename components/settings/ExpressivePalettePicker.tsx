@@ -14,6 +14,8 @@ import { PixelIcon } from '../PixelIcon';
 import { WaaverIcon } from '../WaaverIcon';
 import { ColorWheel } from './ColorWheel';
 import { SettingBadge, SettingHead } from './SettingBadge';
+import { PaletteShape } from './PaletteShape';
+import { ensureContrast } from '../../utils/color';
 import { deleteColorPreset, saveColorPreset, useColorPresets } from '../../utils/prefs/colorPresets';
 import { haptic } from '../../constants/haptics';
 import { TILE_INNER_RADIUS } from './SettingsParts';
@@ -49,6 +51,9 @@ export function ExpressivePalettePicker() {
   const wallpaper = useMemo(() => getSystemAccents(), []);
   if (!roles) return null;
   const seeds = m3.expressiveTheme.seeds;
+  // The tick on a picked palette, and the colour its name takes.
+  const tick = { bg: roles.pill, fg: roles.pillOn };
+  const picked = ensureContrast(page.colors.accent, surface, 4.5);
   const roleFor: Record<Slot, { fill: string; on: string }> = {
     primary: { fill: roles.a, on: roles.aon },
     secondary: { fill: roles.b, on: roles.bon },
@@ -131,14 +136,10 @@ export function ExpressivePalettePicker() {
               accessibilityLabel={p.label}
               accessibilityState={{ selected: on, checked: on }}
               containerStyle={styles.presetOuter}
-              style={[styles.preset, on && { backgroundColor: roles.c }]}
+              style={styles.preset}
             >
-              <View style={styles.mark}>
-                <View style={[styles.dot, { backgroundColor: sd.primary }]} />
-                <View style={[styles.pill, { backgroundColor: sd.secondary }]} />
-                <View style={[styles.leaf, { backgroundColor: sd.tertiary }]} />
-              </View>
-              <Text style={[styles.presetLabel, on && { color: roles.con }]}>{p.label}</Text>
+              <PaletteShape colors={[sd.primary, sd.secondary, sd.tertiary]} tick={on ? tick : undefined} />
+              <Text style={[styles.presetLabel, on && { color: picked }]} numberOfLines={1} adjustsFontSizeToFit>{p.label}</Text>
             </PressableScale>
           );
         })}
@@ -157,14 +158,10 @@ export function ExpressivePalettePicker() {
                 accessibilityRole="radio"
                 accessibilityLabel={`${p.name} preset`}
                 accessibilityState={{ selected: on, checked: on }}
-                style={[styles.saved, on && { backgroundColor: roles.c }]}
+                style={styles.saved}
               >
-                <View style={styles.mark}>
-                  <View style={[styles.dot, { backgroundColor: p.primary }]} />
-                  <View style={[styles.pill, { backgroundColor: p.secondary }]} />
-                  <View style={[styles.leaf, { backgroundColor: p.tertiary }]} />
-                </View>
-                <Text style={[styles.presetLabel, on && { color: roles.con }]} numberOfLines={1}>{p.name}</Text>
+                <PaletteShape colors={[p.primary, p.secondary, p.tertiary]} tick={on ? tick : undefined} />
+                <Text style={[styles.presetLabel, on && { color: picked }]} numberOfLines={1}>{p.name}</Text>
               </PressableScale>
               <PressableScale
                 onPress={() => { haptic('warn'); deleteColorPreset(p.id); }}
@@ -204,11 +201,7 @@ export function ExpressivePalettePicker() {
         style={[styles.wallpaper, !wallpaper && styles.wallpaperOff]}
       >
         <SettingBadge title="Wallpaper colours" icon="file-image" />
-        <View style={styles.mark}>
-          <View style={[styles.dot, { backgroundColor: wallpaper?.primary ?? roles.s2 }]} />
-          <View style={[styles.pill, { backgroundColor: wallpaper?.secondary ?? roles.s2 }]} />
-          <View style={[styles.leaf, { backgroundColor: wallpaper?.tertiary ?? roles.s2 }]} />
-        </View>
+        {wallpaper ? <PaletteShape size={44} colors={[wallpaper.primary, wallpaper.secondary, wallpaper.tertiary]} /> : null}
         <View style={styles.wallpaperText}>
           <Text style={styles.wallpaperLabel}>Wallpaper colours</Text>
           <Text style={styles.wallpaperHint}>
@@ -219,11 +212,7 @@ export function ExpressivePalettePicker() {
 
       <Sheet visible={saveOpen} onClose={() => setSaveOpen(false)} title="Save preset">
         <View style={styles.preview} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <View style={styles.mark}>
-            <View style={[styles.dot, { backgroundColor: seeds.primary }]} />
-            <View style={[styles.pill, { backgroundColor: seeds.secondary }]} />
-            <View style={[styles.leaf, { backgroundColor: seeds.tertiary }]} />
-          </View>
+          <PaletteShape size={44} colors={[seeds.primary, seeds.secondary, seeds.tertiary]} />
           <Text style={styles.previewName}>Your three colours, as they are now</Text>
         </View>
         <TextField label="Name" value={presetName} onChangeText={setPresetName} maxLength={24} onSurface />
@@ -268,24 +257,20 @@ const makeStyles = (c: ThemeColors) =>
     swatch: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' }, // design-exception: 38 swatch
     swatchOn: { transform: [{ scale: 1.22 }] }, // design-exception: the chosen swatch grows
     custom: { borderWidth: 2, borderStyle: 'dashed', borderColor: c.textMuted },
-    presets: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-    presetOuter: { flexBasis: '30%', flexGrow: 1 }, // design-exception: three presets to a row
+    presets: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.md },
+    presetOuter: { width: '33.33%' }, // design-exception: three presets to a row
     wallpaper: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: 32, borderTopRightRadius: 12, padding: spacing.lg, backgroundColor: c.surfaceRaised }, // design-exception: sheet tile 32 / 12
     wallpaperOff: { opacity: 0.6 },
     wallpaperText: { flex: 1, gap: 2 }, // design-exception: tight text stack
     wallpaperLabel: { ...type.heading, fontSize: type.size.md, lineHeight: 22, color: c.text }, // design-exception: bolder label
     wallpaperHint: { ...type.body, fontSize: type.size.sm, lineHeight: 18, color: c.textMuted }, // design-exception: compact hint
-    preset: { borderRadius: 32, paddingVertical: spacing.lg, alignItems: 'center', gap: spacing.md, backgroundColor: c.surfaceRaised }, // design-exception: sheet preset tile 32
-    mark: { flexDirection: 'row', gap: 3 }, // design-exception: sheet three-colour mark
-    dot: { width: 22, height: 22, borderRadius: 11 },
-    pill: { width: 12, height: 22, borderRadius: 7 },
-    leaf: { width: 16, height: 22, borderTopLeftRadius: 5, borderBottomRightRadius: 5, borderTopRightRadius: 10, borderBottomLeftRadius: 10 },
+    preset: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs },
     savedGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
     savedOuter: { width: '31%', flexGrow: 1 }, // design-exception: three to a row
-    saved: { borderRadius: 28, paddingVertical: spacing.lg, paddingHorizontal: spacing.sm, alignItems: 'center', gap: spacing.sm, backgroundColor: c.surfaceRaised }, // design-exception: saved preset tile 28
-    savedAdd: { backgroundColor: c.bg },
+    saved: { paddingVertical: spacing.xs, alignItems: 'center', gap: spacing.sm },
+    savedAdd: { borderRadius: 28, justifyContent: 'center', backgroundColor: c.surfaceRaised, paddingVertical: spacing.lg }, // design-exception: add tile
     savedDelete: { position: 'absolute', top: 2, right: 2 }, // design-exception: delete sits on the tile corner
     savedDeleteInner: { width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center' },
-    presetLabel: { ...type.bodyStrong, fontSize: type.size.md, color: c.text },
+    presetLabel: { ...type.bodyStrong, fontSize: type.size.sm, color: c.textMuted },
     sheetAction: { marginTop: spacing.lg },
   });
