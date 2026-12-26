@@ -26,8 +26,8 @@ export function WaveSectionHeader({ title, count, color, animate }: { title: str
 
 const makeStyles = () =>
   StyleSheet.create({
-    row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.xl, paddingTop: spacing.md, paddingBottom: spacing.xs },
-    title: { ...type.bodyStrong, fontSize: 15, letterSpacing: 0.2 }, // design-exception: subheader 15
-    badge: { minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 7, alignItems: 'center', justifyContent: 'center' }, // design-exception: count badge, fully round
-    count: { ...type.mono, fontSize: 12 }, // design-exception: count 12
+    row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.xl, paddingTop: spacing.xs, paddingBottom: spacing.xs },
+    title: { ...type.bodyStrong, fontSize: 19, letterSpacing: 0.2 }, // design-exception: subheader 19
+    badge: { minWidth: 26, height: 26, borderRadius: 13, paddingHorizontal: 7, alignItems: 'center', justifyContent: 'center' }, // design-exception: count badge, fully round
+    count: { ...type.mono, fontSize: 13 }, // design-exception: count 13
   });

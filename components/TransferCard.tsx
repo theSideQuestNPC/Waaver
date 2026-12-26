@@ -300,8 +300,7 @@ function TransferCardImpl({
             pct={pct}
             indeterminate={indeterminate}
             active={action?.kind === 'pause'}
-            speed={t.downloadSpeedBytes}
-            status={<StatusLine status={status} textColor={tilePalette?.foreground} mutedColor={tilePalette?.foreground} />}
+            status={<StatusLine status={showActionChip ? status : { ...status, pct: undefined, amount: undefined }} textColor={tilePalette?.foreground} mutedColor={tilePalette?.foreground} />}
           />
         ) : (
         <>
@@ -366,7 +365,7 @@ function TransferCardImpl({
         </View>
       ) : null}
       {showPlay ? (
-        <View style={[styles.actionAnchor, { right: playRight }]}>
+        <View style={[styles.actionAnchor, expressive && !doneCard && !showActionChip ? styles.playInStub : { right: playRight }]}>
           <IconButton
             icon="file-video"
             color={tilePalette?.foreground ?? colors.text}
@@ -526,6 +525,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
       paddingRight: touch.min + spacing.sm,
       paddingVertical: spacing.md,
     },
+    playInStub: { right: 17, top: 66 }, // design-exception: under the percent in the ticket stub
     pressExpressive: { padding: 0, paddingLeft: 0, paddingRight: 0, paddingVertical: 0, gap: 0 },
     rail: { width: expressive ? 52 : 24, alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
     iconMarkWrap: { width: 52, height: 52, alignSelf: "center", position: 'relative' },

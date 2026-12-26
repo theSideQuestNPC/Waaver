@@ -169,8 +169,7 @@ function DownloadCardImpl({ download: d, onPress, onAction: onActionProp, select
             pct={pct}
             indeterminate={indeterminate}
             active={action?.kind === 'pause'}
-            speed={d.downBps}
-            status={<StatusLine status={status} textColor={tilePalette?.foreground} mutedColor={tilePalette?.foreground} />}
+            status={<StatusLine status={showActionChip ? status : { ...status, pct: undefined, amount: undefined, value: d.state === 'queued' ? undefined : status.value }} textColor={tilePalette?.foreground} mutedColor={tilePalette?.foreground} />}
           />
         ) : (
         <>
