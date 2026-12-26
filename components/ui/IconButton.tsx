@@ -109,7 +109,7 @@ export function IconButton({
           <Text style={[styles.badgeText, expressive && roles ? { color: roles.errOn } : null]}>{badge > 99 ? '99+' : badge}</Text>
         </View>
       ) : null}
-      {dot ? <View style={styles.dot} /> : null}
+      {dot ? <View style={[styles.dot, plain && styles.dotPlain, expressive && roles ? { backgroundColor: roles.err } : null]} /> : null}
     </PressableScale>
   );
 }
@@ -136,5 +136,6 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
       justifyContent: 'center',
     },
     dot: { position: 'absolute', top: 8, right: 8, width: 8, height: 8, borderRadius: 4, backgroundColor: c.accent }, // design-exception: dot is an 8 px circle, radius is half the size
+    dotPlain: { top: 9, right: 9, width: 12, height: 12, borderRadius: 6 }, // design-exception: sits on the corner of the bigger bare icon
     badgeText: { ...type.monoBold, fontSize: 10, color: c.onAccent }, // design-exception: badge digit in a fixed-size badge, 11 would overflow
   });

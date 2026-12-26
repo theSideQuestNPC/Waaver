@@ -2661,6 +2661,8 @@ const ALL_SETTINGS: SettingEntry[] = [
     "open source",
   ],
   ),
+  e("announcements", "Announcements", "announcements", "Announcements", ["news", "horn", "notification dot", "new", "update"]),
+  e("announcements-notes", "Release notes", "announcements", "Announcements", ["what's new", "changes", "version"]),
   e(
     "whats-new-latest",
     "Release notes",

@@ -328,7 +328,7 @@ The screens are approved as mocked. In plain words:
 - **Settings › Updates**: the ad list row becomes "Filter lists", with the same "Updated" line.
 - Later: "Element hiding" and "Scriptlets" as advanced switches, a "My filters" text box, regional lists.
 
-Every new row (Filter lists, each list switch, Update now, Allowed sites, Blocking on this site) gets an entry in `utils/settingsIndex.ts`, as AGENTS rule 7 requires. Copy rules from `constants/copy.ts` apply: plain words, no "Shields", no brand names other than the lists' own.
+Every new row (Filter lists, each list switch, Update now, Allowed sites, Blocking on this site) gets an entry in `utils/settingsIndex.ts`, as RULES rule 7 requires. Copy rules from `constants/copy.ts` apply: plain words, no "Shields", no brand names other than the lists' own.
 
 ## Moving existing settings
 

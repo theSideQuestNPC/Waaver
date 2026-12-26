@@ -146,6 +146,7 @@ test-swipe|transfers|Swipe actions per row state, the setting and the wiring.
 test-resume-held|transfers,torrents|Finished never reads 99%; Resume is not offered for a file-health hold.
 test-subtitles-native|subtitles,engine|Subtitle hash, save and unzip across JS, Kotlin and Rust.
 test-subtitles-settings|subtitles,settings|Subtitles page wiring, language order, Sources screen.
+test-quick-controls|settings,ui|Quick controls list, their wiring and the announcements dot.
 test-highlights|ui|New-feature highlight: decision, setting, sheet and where it mounts.
 test-dialog|ui|The centred Dialog component keeps its source contract.
 test-subtitles-flow|subtitles|Subtitle flow in the app: entry rules, hash gate, errors, sheet states.

@@ -4,8 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { isDownloadLink, maglevEngine, normalizeIncoming, type DownloadOptions, type DownloadSnapshot } from 'maglev-engine';
 import { useTheme } from '../../context/ThemeContext';
-import { M3Radius } from '../../constants/shapesM3';
-import { M3Card, M3Divider, M3Surface } from '../../components/m3';
+import { M3Card, M3Divider } from '../../components/m3';
 import { getM3Typography } from '../../constants/typographyM3';
 
 import { useEngineActions, useEngineTelemetry } from '../../context/EngineContext';
@@ -748,13 +747,7 @@ export default function DownloadScreen() {
       {/* Stats. Compact leaves the boxes and the Timing row out; Detailed shows them. */}
       {!compact ? (
         <View style={styles.block}>
-          {expressive ? (
-            <M3Surface level="low" style={styles.statsSurface}>
-              <DownloadStats download={d} />
-            </M3Surface>
-          ) : (
-            <DownloadStats download={d} />
-          )}
+          <DownloadStats download={d} />
         </View>
       ) : d.boostOff ? (
         <View style={styles.block}>
@@ -879,7 +872,6 @@ const makeStyles = (c: ThemeColors, expressive: boolean) => {
     factCard: { width: '100%' },
     factDivider: { marginVertical: spacing.xs },
     problemCard: { gap: spacing.md },
-    statsSurface: { borderRadius: M3Radius.extraLarge, padding: spacing.md },
     stack: { gap: spacing.sm },
     row: { flexDirection: 'row', gap: spacing.sm },
     half: { flex: 1 },

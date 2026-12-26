@@ -13,7 +13,7 @@ import { sizeLabel } from './format.ts';
  * Notices (toasts)
  *   - Say what happened in the past tense, or what is true now. At most 12 words. Ends with a period.
  *   - An error names the cause in plain words. When the user can do something, the notice carries an
- *     action (Undo, Retry, Open settings), matching AGENTS.md rule 8 (errors) and components/detail/errorActions.ts.
+ *     action (Undo, Retry, Open settings), matching RULES.md rule 8 (errors) and components/detail/errorActions.ts.
  *     Do not repeat that mapping here.
  *
  * Banners
@@ -2878,6 +2878,23 @@ export const wavesHomeCopy = {
   },
   sections: { active: 'In progress', waiting: 'Waiting', errors: 'Needs attention', done: 'Done' },
   shelf: { title: 'Recently finished' },
+} as const;
+
+/** The speed tile on the Waves hero. Paused or done, it says what is left and what is next to finish instead of a big 0. */
+export const speedTileCopy = {
+  downloading: 'Downloading',
+  noData: 'Waiting for data',
+  paused: 'Paused',
+  errors: 'Needs attention',
+  allDone: 'All done',
+  free: (room: string) => `${room} free`,
+  left: (unit: string) => `${unit} left`,
+  onHold: 'on hold',
+  closest: 'Closest to done',
+  closestNote: (percent: number, left: string) => `${percent}% · ${left} left`,
+  last: 'Last finished',
+  waiting: (n: number) => (n === 1 ? '1 wave is waiting for you' : `${n} waves are waiting for you`),
+  finished: (n: number) => `${n} finished`,
 } as const;
 
 /** The Today tile on the Waves hero: real totals from Stats. */

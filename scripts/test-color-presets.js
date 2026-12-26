@@ -42,6 +42,22 @@ async function main() {
       check(`${preset} ${dark ? 'dark' : 'light'}: a container is a different tone from its colour`, r.aC !== r.a && r.bC !== r.b && r.cC !== r.c);
     }
   }
+  // Hue in OKLab, where equal steps look equally different to the eye.
+  const oklab = (hex) => {
+    const [r, g, bl] = [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * bl), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * bl), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * bl);
+    return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+  };
+  const hue = (hex) => { const [, x, y] = oklab(hex); return (Math.atan2(y, x) * 180) / Math.PI; };
+  for (const preset of ['ocean', 'lagoon', 'fern', 'rose', 'plum', 'coral', 'abyss', 'seaglass', 'pearl']) {
+    for (const dark of [false, true]) {
+      const r = pal.buildExpressiveRoles({ preset, dark, contrast: 'standard', pureBlack: false, scheme: undefined, seeds: undefined, boldness: b.boldnessFactor(b.DEFAULT_BOLDNESS), minContrast: k.minContrastRatio(k.DEFAULT_CONTRAST) });
+      const d = Math.abs(hue(r.a) - hue(r.b)), gap = Math.min(d, 360 - d);
+      check(`${preset} ${dark ? 'dark' : 'light'}: the second colour is a neighbour of the first, not the same hue`, gap >= 20 && gap <= 60, `${Math.round(gap)} degrees`);
+      const [p, q] = [oklab(r.b), oklab(r.c)];
+      check(`${preset} ${dark ? 'dark' : 'light'}: the accent stands off the second colour`, Math.hypot(...p.map((v, i) => v - q[i])) >= 0.14);
+    }
+  }
   check('boldness is kept between 0 and 100, 50 is the palette as set', b.normaliseBoldness(150) === 100 && b.normaliseBoldness(-5) === 0 && b.normaliseBoldness('x') === b.DEFAULT_BOLDNESS && Math.abs(b.boldnessFactor(50) - 1) < 1e-9);
   check('red, green and blue come out right', c.hsvToHex({ h: 0, s: 1, v: 1 }) === '#FF0000' && c.hsvToHex({ h: 120, s: 1, v: 1 }) === '#00FF00' && c.hsvToHex({ h: 240, s: 1, v: 1 }) === '#0000FF');
   check('no saturation is a grey, no value is black', c.hsvToHex({ h: 200, s: 0, v: 1 }) === '#FFFFFF' && c.hsvToHex({ h: 200, s: 1, v: 0 }) === '#000000');

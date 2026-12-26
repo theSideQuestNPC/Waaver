@@ -6,7 +6,7 @@ import { useMotionPrefs } from '../../utils/prefs/motionPrefs';
 
 /** How many items in a row wait their turn before popping in. Anything later pops in at once. */
 const STAGGER_COUNT = 8;
-const STAGGER_MS = 70; // design-exception: one beat between neighbouring pop-ins
+const STAGGER_MS = 25; // design-exception: one beat between neighbouring pop-ins, short so a page is there at once
 
 interface PopInProps {
   /** The item's place in its group. Earlier items pop in first. */
@@ -42,14 +42,14 @@ export function PopIn({ index = 0, from = 'below', grow = true, enabled = true, 
     if (!focused) return undefined;
     progress.setValue(0);
     const wait = index < STAGGER_COUNT ? index * STAGGER_MS : 0;
-    const run = Animated.sequence([Animated.delay(wait), Animated.spring(progress, { toValue: 1, damping: 15, stiffness: 190, mass: 0.8, useNativeDriver: true })]);
+    const run = Animated.sequence([Animated.delay(wait), Animated.spring(progress, { toValue: 1, damping: 20, stiffness: 320, mass: 0.7, useNativeDriver: true })]);
     run.start();
     return () => run.stop();
     // Runs on focus only; the index and enabled flag are read at that moment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focused, live]);
 
-  const rise = from === 'above' ? -28 : 28; // design-exception: how far the pop-in travels
+  const rise = from === 'above' ? -16 : 16; // design-exception: how far the pop-in travels
   return (
     <Animated.View
       style={[

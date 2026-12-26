@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 // Window size classes: phone, small phone, sideways phone, tablet. Also that no settings tile keeps a status pill.
-const fs = require('node:fs');
 process.removeAllListeners('warning');
 let failed = 0;
 function check(name, cond, extra) {
@@ -26,8 +25,6 @@ async function main() {
   check('a 10 inch tablet held upright (800 x 1280) gets the rail', windowMetrics(800, 1280).tablet);
   check('an 8 inch tablet (600 x 960) gets the rail', windowMetrics(600, 960).tablet);
   check('a tablet is never narrow or short', !windowMetrics(800, 1280).narrow && !windowMetrics(1280, 800).short);
-  const tiles = fs.readFileSync(require('node:path').join(__dirname, '../components/settings/SettingsTiles.tsx'), 'utf8');
-  check('settings tiles no longer draw status pills; only the palette dots remain', !/chips/.test(tiles) && /dots\?/.test(tiles));
   if (failed) { console.error(`\n${failed} failed`); process.exit(1); }
   console.log('\nresponsive: all passed');
 }

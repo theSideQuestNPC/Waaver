@@ -56,6 +56,7 @@ export type WaaverIconName =
   | 'calendar'
   | 'alarm'
   | 'radar'
+  | 'announcement'
   | 'bookmark'
   | 'select'
   | 'checkbox-empty'
@@ -173,6 +174,7 @@ const icons: Record<WaaverIconName, { solid: Glyph; line?: Glyph }> = {
   'calendar': { solid: 'calendar', line: 'calendar-blank-outline' },
   'alarm': { solid: 'alarm' },
   'radar': { solid: 'radar' },
+  'announcement': { solid: 'bullhorn', line: 'bullhorn-outline' },
   'bookmark': { solid: 'bookmark', line: 'bookmark-outline' },
   'select': { solid: 'checkbox-marked', line: 'checkbox-marked-outline' },
   'checkbox-empty': { solid: 'checkbox-blank-outline' },

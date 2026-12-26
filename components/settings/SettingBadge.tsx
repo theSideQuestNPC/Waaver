@@ -6,7 +6,7 @@
 import React, { createContext, useContext } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
-import { spacing, type } from '../../constants/theme';
+import { alpha, spacing, type } from '../../constants/theme';
 import { mixHex } from '../../constants/expressivePalette';
 import { SETTINGS_ACCENTS, SETTINGS_BLACK, SETTINGS_SHAPES, SETTINGS_WHITE } from '../../constants/settingsAccents';
 import { ensureContrast } from '../../utils/color';
@@ -21,7 +21,7 @@ export const SettingTone = createContext<string | null>(null);
 
 const FAMILY: [RegExp, string][] = [
   [/^browser/, 'browser'], [/subtitle/, 'subtitles'], [/^network/, 'network'], [/^video-sites/, 'video-sites'],
-  [/^saved-folders/, 'storage'], [/^whats-new/, 'updates'], [/^licenses/, 'about'],
+  [/^saved-folders/, 'storage'], [/^whats-new|^announcements/, 'updates'], [/^licenses/, 'about'],
 ];
 
 /** A title's icon: the first pattern that matches, most specific first. */
@@ -79,9 +79,9 @@ export function useSettingAccent(): SettingAccent | null {
   const fill = dark ? mixHex(solid, SETTINGS_BLACK, 0.12) : solid;
   const family = slug in SETTINGS_SHAPES ? slug : (FAMILY.find(([re]) => re.test(slug))?.[1] ?? 'about');
   const shape = SETTINGS_SHAPES[family as keyof typeof SETTINGS_SHAPES] ?? 'circle';
-  // The explanation slice is a lighter take on the group colour than its buttons, with dark words on it.
-  const tip = mixHex(hex, SETTINGS_WHITE, dark ? 0.55 : 0.78);
-  return { slug, shape, tip, onTip: ensureContrast(mixHex(hex, SETTINGS_BLACK, 0.75), tip, 7), fill, onFill: SETTINGS_WHITE, chosen: mixHex(fill, SETTINGS_BLACK, 0.45), hex, onHex: ensureContrast(SETTINGS_WHITE, hex, 3), bg, fg: ensureContrast(hex, bg, 4.5), ink: main ? colors.textMuted : ensureContrast(hex, colors.surface, 4.5) };
+  // The explanation slice is the group colour seen through: a quiet wash with the theme's own words on it.
+  const tip = alpha(hex, dark ? 0.24 : 0.16);
+  return { slug, shape, tip, onTip: colors.text, fill, onFill: SETTINGS_WHITE, chosen: mixHex(fill, SETTINGS_BLACK, 0.45), hex, onHex: ensureContrast(SETTINGS_WHITE, hex, 3), bg, fg: ensureContrast(hex, bg, 4.5), ink: main ? colors.textMuted : ensureContrast(hex, colors.surface, 4.5) };
 }
 
 export function settingIcon(title: string, slug: string): PixelIconName {

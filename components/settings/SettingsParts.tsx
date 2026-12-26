@@ -45,7 +45,8 @@ export function SettingsPage({
   // Expressive: the whole page scrolls, and the back button floats over it once it has moved.
   const [floating, setFloating] = useState(false);
   // The page's own route names its colour, such as `browser-privacy`.
-  const tone = usePathname().split('/').filter(Boolean).pop() ?? null;
+  const pathname = usePathname();
+  const [tone] = useState(() => pathname.split('/').filter(Boolean).pop() ?? null);
   const { width } = useWindowDimensions();
   const pageStyle = useMemo(() => makePageStyle(expressive, width >= 840), [expressive, width]);
   const scrollTo = useCallback((y: number, animated: boolean) => scrollRef.current?.scrollTo({ y, animated }), []);
@@ -67,6 +68,12 @@ export function SettingsPage({
       // Not mounted yet.
     }
   }, [router]);
+  // A long page shows its top at once and draws the rest after the slide, unless search is sending you further down.
+  const [whole, setWhole] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setWhole(true), REST_AFTER_MS);
+    return () => clearTimeout(t);
+  }, []);
   return (
     <SettingTone.Provider value={tone}>
     <SettingsTheme accent={tone ? groupColor(tone) : null}>
@@ -76,7 +83,7 @@ export function SettingsPage({
           {expressive ? <CornerGlow /> : null}
           {expressive ? <SettingsHero title={title} /> : null}
           <SettingsFocusProvider target={target} contentRef={contentRef} scrollTo={scrollTo} onDone={onDone}>
-            {expressive ? joinHeadings(children).map((child, i) => (
+            {expressive ? joinHeadings(children).slice(0, whole || target ? undefined : FIRST_GROUPS).map((child, i) => (
               <PopIn key={i} index={i} grow={false}>{child}</PopIn>
             )) : children}
           </SettingsFocusProvider>
@@ -88,6 +95,9 @@ export function SettingsPage({
     </SettingTone.Provider>
   );
 }
+
+const FIRST_GROUPS = 2;
+const REST_AFTER_MS = 250;
 
 /** Room the floating back button takes above the page's own content. */
 const BACK_ROOM = 64; // design-exception: a 48 button with 8 above and below
@@ -129,6 +139,7 @@ function joinHeadings(children: React.ReactNode): React.ReactNode[] {
 }
 
 const HERO_ICONS: [RegExp, WaaverIconName][] = [
+  [/announce/i, 'announcement'],
   [/appearance/i, 'interface'], [/sound|haptic/i, 'alarm'], [/download|adding|finishing/i, 'download'], [/browser|pop-?up|ad /i, 'browser'], [/network|wi-?fi/i, 'wifi'],
   [/notif|alert/i, 'bell'], [/speed|bandwidth|limit/i, 'bandwidth'], [/power|battery/i, 'power'], [/search/i, 'search'], [/assistant/i, 'assistant'],
   [/about/i, 'about'], [/update/i, 'download'], [/backup|restore/i, 'upload'], [/storage|folder/i, 'folder'], [/schedul/i, 'schedule'],

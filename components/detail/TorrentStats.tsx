@@ -44,7 +44,7 @@ export function TorrentStats(p: TorrentStatsProps) {
         // Expressive: three joined tiles, like the section picker above, but they only show numbers.
         <View style={styles.tiles}>
           {tiles.map((x, i) => (
-            <View key={x.label} style={[styles.slot, { marginTop: i % 2 ? 0 : 14, marginBottom: i % 2 ? 14 : 0 }]}>
+            <View key={x.label} style={styles.slot}>
             <View style={[styles.tile, i === 0 && styles.tileFirst, i === tiles.length - 1 && styles.tileLast, { backgroundColor: colors.surfaceRaised }]} accessible accessibilityLabel={`${x.label} ${x.value}${x.note ? ` ${x.note}` : ''}`}>
               <WaaverIcon name={x.icon} size={24} color={dark ? roles.c : roles.a} />
               <Text style={[type.heading, styles.value, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit>{x.value}</Text>

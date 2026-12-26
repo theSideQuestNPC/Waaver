@@ -25,12 +25,11 @@ export function SectionTiles<T extends string>({ options, value, onChange, acces
   const r = roles as ExpressiveRoles;
   return (
     <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel={accessibilityLabel}>
-      {/* High, low, high, low: the row is a wave. */}
-      {options.map((o, i) => {
+      {options.map((o) => {
         const on = o.value === value;
         const ink = on ? r.con : colors.text;
         return (
-          <View key={o.value} style={[styles.slot, { marginTop: i % 2 ? 0 : CREST, marginBottom: i % 2 ? CREST : 0 }]}>
+          <View key={o.value} style={styles.slot}>
           <PressableScale
             onPress={() => { if (!on) onChange(o.value); }}
             haptic={on ? false : 'select'}
@@ -49,8 +48,6 @@ export function SectionTiles<T extends string>({ options, value, onChange, acces
     </View>
   );
 }
-
-const CREST = 14; // design-exception: how far the low tiles sit under the high ones
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.xs },

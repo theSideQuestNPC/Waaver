@@ -1,9 +1,10 @@
 import { useThemeM3 } from '../../context/ThemeM3Provider';
-import { setSoundPrefs, useSoundPrefs } from '../../utils/sounds';
-import { setMotionPrefs, useMotionPrefs } from '../../utils/prefs/motionPrefs';
-import { setHapticsEnabled } from '../../constants/haptics';
+import { useSoundPrefs } from '../../utils/sounds';
 import { PopIn } from '../../components/motion/PopIn';
-import { QuickToggles, type QuickToggle } from '../../components/settings/SettingsTiles';
+import { QuickControls } from '../../components/settings/QuickControls';
+import { PlainIconButtons } from '../../components/ui/IconButton';
+import { useHasUpdate } from '../../components/settings/updates/useHasUpdate';
+import { announcementIds, useSeenAnnouncements } from '../../utils/prefs/announcements';
 import { soundPackName } from '../../utils/sounds/registry';
 import { reportDockScroll } from '../../components/tabs/dockScroll';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -22,6 +23,7 @@ import { feedAutomationSummary, useFeedAutomation } from '../../utils/prefs/feed
 import { useAssistantPrefs } from '../../utils/prefs/assistantApp';
 import { useBrowserPrefs } from '../../utils/prefs/browser';
 import { Card, formatLimit, friendlyPath } from '../../components/settings/SettingsParts';
+import { haptic } from '../../constants/haptics';
 import { spacing, type } from '../../constants/theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useResponsive } from '../../hooks/useResponsive';
@@ -181,7 +183,7 @@ function NeedsAttention() {
 const APP_VERSION = Constants.expoConfig?.version ?? '';
 
 export default function SettingsIndex() {
-  const { settings, updateSettings } = useSettings();
+  const { settings } = useSettings();
   const { colors, expressive } = useTheme();
   const m3 = useThemeM3();
   const darkOn = m3.isDark;
@@ -191,12 +193,16 @@ export default function SettingsIndex() {
   const [feedAuto] = useFeedAutomation();
   const assistant = useAssistantPrefs();
   const watches = useWatches();
-  const [browserPrefs, setBrowserPrefs] = useBrowserPrefs();
-  const [updatePrefs, setUpdatePrefs] = useUpdatePrefs();
+  const [browserPrefs] = useBrowserPrefs();
+  const [updatePrefs] = useUpdatePrefs();
   const [linkPrefs] = useLinkDownloadPrefs();
   const [subtitles] = useSubtitleSettings();
   const [query, setQuery] = useState('');
   const [stopOpen, setStopOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const update = useHasUpdate();
+  const seenNews = useSeenAnnouncements();
+  const hasNews = announcementIds(APP_VERSION, update.hasUpdate ? update.version : null).some((id) => !seenNews.includes(id));
   const router = useRouter();
   // A search result that points at a row on this tab (Stop Maglev) arrives as a focus param.
   const { focus } = useLocalSearchParams<{ focus?: string }>();
@@ -249,27 +255,6 @@ export default function SettingsIndex() {
   const alerts = permissionStatus?.notifications === 'granted' ? 'On' : 'Off';
 
   const soundPrefs = useSoundPrefs();
-  const motion = useMotionPrefs();
-  const quickItems: QuickToggle[] = [
-    { key: 'dark', title: 'Dark mode', icon: 'moon', on: darkOn, onToggle: (on) => m3.setExpressiveTheme({ mode: on ? 'dark' : 'light' }) },
-    { key: 'wifi', title: 'Wi-Fi only', icon: 'wifi', on: n.wifiOnly, onToggle: (wifiOnly) => updateSettings((prev) => ({ network: { ...prev.network, wifiOnly } })) },
-    { key: 'ads', title: 'Ad blocking', icon: 'shield', on: browserPrefs.adBlock, onToggle: (adBlock) => setBrowserPrefs({ adBlock }) },
-    { key: 'update', title: 'Updates', icon: 'download', on: updatePrefs.updateAutoCheck, onToggle: (updateAutoCheck) => setUpdatePrefs({ updateAutoCheck }) },
-    { key: 'sound', title: 'Sounds', icon: 'alarm', on: soundPrefs.enabled, onToggle: (enabled) => setSoundPrefs({ enabled }) },
-    {
-      key: 'vibe',
-      title: 'Vibration',
-      icon: 'bell',
-      on: a.vibration,
-      onToggle: (vibration) => {
-        updateSettings((prev) => ({ appearance: { ...prev.appearance, vibration } }));
-        setHapticsEnabled(vibration);
-      },
-    },
-    { key: 'anim', title: 'Animations', icon: 'surprise', on: motion.animations, onToggle: (animations) => setMotionPrefs({ animations }) },
-    { key: 'dock', title: 'Dock shrink', icon: 'grid', on: motion.dockShrink, onToggle: (dockShrink) => setMotionPrefs({ dockShrink }) },
-    { key: 'stats', title: 'Stats', icon: 'grid', on: false, onToggle: () => undefined, onOpen: () => router.push('/stats' as never), value: 'Your downloads' },
-  ];
   const soundsOn = soundPrefs.enabled;
   const soundPack = soundPrefs.pack;
   const generalRows: RowSpec[] = [
@@ -336,18 +321,35 @@ export default function SettingsIndex() {
         ) : null}
         <View ref={contentRef} collapsable={false} style={[styles.content, expressive && styles.contentExpressive, { paddingBottom: spacing.xxxl + insets.bottom }]}>
         <SettingsFocusProvider target={focusTarget} contentRef={contentRef} scrollTo={scrollToY} onDone={clearFocus}>
-        <SettingsSearchField query={query} onChangeQuery={setQuery} />
+        {expressive ? (
+          <View style={styles.searchRow}>
+            <View style={styles.searchField}>
+              <SettingsSearchField query={query} onChangeQuery={setQuery} />
+            </View>
+            <PlainIconButtons.Provider value>
+              <IconButton
+                icon={editing ? 'check' : 'pencil'}
+                bare
+                onPress={() => {
+                  haptic('select');
+                  // The controls are not shown while a search is typed.
+                  setQuery('');
+                  setEditing(searching || !editing);
+                }}
+                accessibilityLabel={editing ? 'Done editing quick controls' : 'Edit quick controls'}
+              />
+              <IconButton icon="announcement" bare dot={hasNews} onPress={() => router.push('/settings/announcements' as never)} accessibilityLabel={hasNews ? 'Announcements, new' : 'Announcements'} />
+            </PlainIconButtons.Provider>
+          </View>
+        ) : (
+          <SettingsSearchField query={query} onChangeQuery={setQuery} />
+        )}
         {searching ? (
           <SettingsSearchResults query={query} />
         ) : (
           <>
             <NeedsAttention />
-            {expressive ? (
-              <View style={styles.section}>
-                <SectionHeader title="Quick controls" />
-                <QuickToggles items={quickItems} />
-              </View>
-            ) : null}
+            <QuickControls editing={editing} />
             <PopIn index={1} grow={false}>
             <View style={styles.section}>
               <SectionHeader title="App" />
@@ -435,6 +437,9 @@ const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxxl },
   contentExpressive: { paddingHorizontal: spacing.xl, gap: spacing.xl, width: '100%', maxWidth: 840, alignSelf: 'center' },
   section: { gap: spacing.sm },
+  // The last icon's empty edge hangs into the page margin, so its glyph lines up with the tiles below.
+  searchRow: { flexDirection: 'row', alignItems: 'center', marginRight: -spacing.sm },
+  searchField: { flex: 1, minWidth: 0, marginRight: spacing.xs },
   stopSection: { marginTop: spacing.xxl },
 });
 

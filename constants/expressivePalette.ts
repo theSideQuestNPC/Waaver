@@ -57,12 +57,13 @@ export interface ExpressiveRoles extends ExpressiveBaseRoles {
 type PresetKey = 'ocean' | 'lagoon' | 'fern' | 'rose' | 'plum' | 'coral' | 'abyss' | 'seaglass' | 'pearl';
 
 const OCEAN: { light: ExpressiveBaseRoles; dark: ExpressiveBaseRoles } = {
-    light: { bg: '#EAF4FB', s1: '#FFFFFF', s2: '#D6E8F5', ink: '#0F1A22', ink2: '#4A5E6E', line: '#BCD3E3', a: '#0B5C8A', aon: '#FFFFFF', b: '#4FBBD0', bon: '#03272F', c: '#FFB877', con: '#3D2100', hero: '#0B5C8A', heron: '#FFFFFF', heroAcc: '#FFB877', pill: '#1F2D38', pillOn: '#EAF4FB', dock: '#FFFFFF', dockOn: '#4A5E6E' },
+    light: { bg: '#EAF4FB', s1: '#FFFFFF', s2: '#D6E8F5', ink: '#0F1A22', ink2: '#4A5E6E', line: '#BCD3E3', a: '#0B5C8A', aon: '#FFFFFF', b: '#4FCACB', bon: '#032B2C', c: '#FFB877', con: '#3D2100', hero: '#0B5C8A', heron: '#FFFFFF', heroAcc: '#FFB877', pill: '#1F2D38', pillOn: '#EAF4FB', dock: '#FFFFFF', dockOn: '#4A5E6E' },
     dark: { bg: '#10171D', s1: '#19222B', s2: '#243039', ink: '#EAF1F7', ink2: '#A6B6C4', line: '#33404D', a: '#8FD3FF', aon: '#00344F', b: '#FFB784', bon: '#4A2500', c: '#F2E06A', con: '#3A3000', hero: '#F2E06A', heron: '#3A3000', heroAcc: '#4A3F00', pill: '#1C2630', pillOn: '#EAF1F7', dock: '#2C3A46', dockOn: '#BFCDD9' },
 };
 
 /**
- * Each palette is one colour family: a deep primary under white ink, a secondary that is its neighbour on the wheel, and
+ * Each palette is one colour family: a deep primary under white ink, a secondary that is its neighbour on the wheel (a different
+ * hue, not the primary made lighter; scripts/test-color-presets.js keeps them 20 to 60 degrees apart), and
  * one warm (or, for Abyss, cool) accent used sparingly. Surfaces come from the primary's hue.
  */
 function likeOcean(a: string, b: string, bon: string, c: string, con: string) {
@@ -71,14 +72,14 @@ function likeOcean(a: string, b: string, bon: string, c: string, con: string) {
 
 const ALL: Record<PresetKey, { light: ExpressiveBaseRoles; dark: ExpressiveBaseRoles }> = {
   ocean: OCEAN,
-  lagoon: likeOcean('#0E6A5C', '#63C9A8', '#04291F', '#F5C766', '#382800'),
-  fern: likeOcean('#40692E', '#A9C865', '#1D2805', '#E8A45F', '#3A1F05'),
-  rose: likeOcean('#9C3259', '#EE92A8', '#40091B', '#F3C280', '#3A2405'),
-  plum: likeOcean('#5C3A8A', '#B7A0EE', '#1F1048', '#F09DBB', '#43102A'),
-  coral: likeOcean('#A2452F', '#F09C7D', '#40170A', '#F1CD8D', '#392600'),
-  abyss: likeOcean('#2C4791', '#7E9BEA', '#07123A', '#63D0C0', '#02302A'),
-  seaglass: likeOcean('#2E6C70', '#9CCFC4', '#082824', '#E8B6A1', '#3E1D11'),
-  pearl: likeOcean('#575672', '#C6B6D6', '#271C33', '#E6C79D', '#38280F'),
+  lagoon: likeOcean('#0E6A5C', '#6ACB86', '#04290F', '#F5C766', '#382800'),
+  fern: likeOcean('#336A34', '#B9CD55', '#232B04', '#E8A45F', '#3A1F05'),
+  rose: likeOcean('#9C3259', '#E693CB', '#3D0A2E', '#F3C280', '#3A2405'),
+  plum: likeOcean('#5C3A8A', '#D09CE2', '#310A40', '#F5BB6D', '#3A2405'),
+  coral: likeOcean('#A2452F', '#EE8EA6', '#400A18', '#F1CD8D', '#392600'),
+  abyss: likeOcean('#2C4791', '#6CC2E8', '#042536', '#63D0C0', '#02302A'),
+  seaglass: likeOcean('#2E6C70', '#A2D4B4', '#0A2A16', '#E8B6A1', '#3E1D11'),
+  pearl: likeOcean('#575672', '#D8B3D2', '#331C2E', '#E6C79D', '#38280F'),
 };
 
 function parse(hex: string): [number, number, number] {
@@ -233,13 +234,13 @@ export function buildExpressiveRoles({ preset, dark, contrast, pureBlack, scheme
     r.s2 = washHex(r.a, 0.66);
     r.ink2 = ensureContrast(r.ink2, r.s2, 4.5);
   } else if (!pureBlack) {
-    // Matte: a near-black that clearly leans to the primary. Warm hues take less, or they turn brown.
+    // Matte: a near-black of the primary with a little of the secondary in it, so it is lit, not black. Warm hues take less, or they turn brown.
     const { h } = hexToHsv(r.a);
     const s = h >= 8 && h <= 105 ? 0.3 : 0.58;
-    r.bg = hsvToHex({ h, s, v: 0.11 });
+    r.bg = mixHex(hsvToHex({ h, s, v: 0.11 }), r.b, 0.1);
     // Only the page is matte. Cards and chips keep the primary's colour, or the screen goes lifeless.
-    r.s1 = mixHex(r.a, '#000000', 0.34);
-    r.s2 = mixHex(r.a, '#000000', 0.2);
+    r.s1 = mixHex(r.a, '#000000', 0.26);
+    r.s2 = mixHex(r.a, '#000000', 0.08);
     r.line = mixHex(r.a, '#000000', 0.06);
     r.ink = ensureContrast(r.ink, r.s2, 7);
     r.ink2 = ensureContrast(r.ink2, r.s2, 4.5);

@@ -41,15 +41,15 @@ export interface ColorSeeds {
 
 /** Preset seed configurations */
 export const presetSeeds: Record<ExpressivePreset, ColorSeeds> = {
-  ocean: { primary: '#8FCBEA', secondary: '#4FBBD0', tertiary: '#FFB877' },
-  lagoon: { primary: '#8ED4C4', secondary: '#63C9A8', tertiary: '#F5C766' },
-  fern: { primary: '#AFD093', secondary: '#A9C865', tertiary: '#E8A45F' },
-  rose: { primary: '#F2A9C0', secondary: '#EE92A8', tertiary: '#F3C280' },
-  plum: { primary: '#C9B0F0', secondary: '#B7A0EE', tertiary: '#F09DBB' },
-  coral: { primary: '#F4AE97', secondary: '#F09C7D', tertiary: '#F1CD8D' },
-  abyss: { primary: '#9DB4F2', secondary: '#7E9BEA', tertiary: '#63D0C0' },
-  seaglass: { primary: '#A9D8D3', secondary: '#9CCFC4', tertiary: '#E8B6A1' },
-  pearl: { primary: '#C8C3E0', secondary: '#C6B6D6', tertiary: '#E6C79D' },
+  ocean: { primary: '#8FCBEA', secondary: '#4FCACB', tertiary: '#FFB877' },
+  lagoon: { primary: '#8ED4C4', secondary: '#6ACB86', tertiary: '#F5C766' },
+  fern: { primary: '#AFD093', secondary: '#B9CD55', tertiary: '#E8A45F' },
+  rose: { primary: '#F2A9C0', secondary: '#E693CB', tertiary: '#F3C280' },
+  plum: { primary: '#C9B0F0', secondary: '#D09CE2', tertiary: '#F5BB6D' },
+  coral: { primary: '#F4AE97', secondary: '#EE8EA6', tertiary: '#F1CD8D' },
+  abyss: { primary: '#9DB4F2', secondary: '#6CC2E8', tertiary: '#63D0C0' },
+  seaglass: { primary: '#A9D8D3', secondary: '#A2D4B4', tertiary: '#E8B6A1' },
+  pearl: { primary: '#C8C3E0', secondary: '#D8B3D2', tertiary: '#E6C79D' },
   custom: { primary: '#C8B7FF', secondary: '#FFB3DA', tertiary: '#E4F24B' }, // Default custom
 };
 
