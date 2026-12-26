@@ -3,7 +3,9 @@
 </p>
 
 <p align="center">
-  <b><a href="guide/build.md">Build it</a></b> · <b><a href="guide/user-guide.md">User guide</a></b> · <b><a href="https://github.com/theSideQuestNPC/Waaver/issues">Report a bug</a></b>
+  <a href="guide/build.md"><img src=".github/readme/nav-build.svg" alt="Build it" width="160"></a>
+  <a href="guide/user-guide.md"><img src=".github/readme/nav-guide.svg" alt="User guide" width="160"></a>
+  <a href="https://github.com/theSideQuestNPC/Waaver/issues"><img src=".github/readme/nav-bug.svg" alt="Report a bug" width="160"></a>
 </p>
 
 Waaver is a fork of [Maglev](https://github.com/Kaos599/Maglev) by Kaos599. It keeps Maglev's download engines and puts its own Material 3 Expressive app on top. Free under GPL-3.0.
@@ -14,11 +16,19 @@ Waaver is a fork of [Maglev](https://github.com/Kaos599/Maglev) by Kaos599. It k
 </p>
 
 <p align="center">
+  <picture><source media="(max-width: 700px)" srcset=".github/readme/ticket-m.svg"><img src=".github/readme/ticket.svg" alt="Your ticket: tear it to paste or pause, watch the ship sail to the lighthouse, swipe the tiles, pull to refresh" width="100%"></picture>
+</p>
+
+<p align="center">
   <picture><source media="(max-width: 700px)" srcset=".github/readme/look-m.svg"><img src=".github/readme/look.svg" alt="A quick look in light mode: Waves, a download, Appearance, Settings" width="100%"></picture>
 </p>
 
 <p align="center">
-  <picture><source media="(max-width: 700px)" srcset=".github/readme/voyage-m.svg"><img src=".github/readme/voyage.svg" alt="A cargo ship seen from the front, loaded with files. In the app, a ship sails as far as your downloads have got, then drops anchor" width="100%"></picture>
+  <picture><source media="(max-width: 700px)" srcset=".github/readme/yours-m.svg"><img src=".github/readme/yours.svg" alt="Make it yours: nine palettes, light, dark or pure black, colour boldness, seven sound packs" width="100%"></picture>
+</p>
+
+<p align="center">
+  <picture><source media="(max-width: 700px)" srcset=".github/readme/voyage-m.svg"><img src=".github/readme/voyage.svg" alt="A cargo ship seen from the front, loaded with files. In the app, a ship sails as far as your downloads have got, then the lighthouse lights up" width="100%"></picture>
 </p>
 
 <p align="center">
@@ -38,11 +48,14 @@ Scan the QR code with Expo Go to try the interface with sample data. Real downlo
   <picture><source media="(max-width: 700px)" srcset=".github/readme/more-m.svg"><img src=".github/readme/more.svg" alt="Read more: guides for using and building Waaver" width="100%"></picture>
 </p>
 
-| [User guide](guide/user-guide.md) | [Every feature](guide/features.md) | [Questions](guide/faq.md) |
-|:---:|:---:|:---:|
-| First launch, adding, managing | The full list, in tables | When something does not work |
-| **[Build it](guide/build.md)** | **[Privacy and limits](guide/privacy.md)** | **[Contribute](guide/contributing.md)** |
-| Expo Go, real builds, updates | What it stores and contacts | Commands, layout, licence |
+<p align="center">
+  <a href="guide/user-guide.md"><img src=".github/readme/guide-user.svg" alt="User guide" width="270"></a>
+  <a href="guide/features.md"><img src=".github/readme/guide-features.svg" alt="Every feature" width="270"></a>
+  <a href="guide/faq.md"><img src=".github/readme/guide-faq.svg" alt="Questions" width="270"></a>
+  <a href="guide/build.md"><img src=".github/readme/guide-build.svg" alt="Build it" width="270"></a>
+  <a href="guide/privacy.md"><img src=".github/readme/guide-privacy.svg" alt="Privacy and limits" width="270"></a>
+  <a href="guide/contributing.md"><img src=".github/readme/guide-contribute.svg" alt="Contribute" width="270"></a>
+</p>
 
 <p align="center">
   Free software, made in Addis Ababa

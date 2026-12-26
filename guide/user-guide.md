@@ -20,7 +20,7 @@
 - Tap a card for details. Swipe it right to pause or resume, left to remove it. Hold it for a menu.
 - Use the pills at the top to filter. Use the sort and search icons for order and name search. The three-dot menu has Pause all, Select, Clear finished and Open downloads.
 - A removed wave can be undone from the message that appears. Removing does not delete your files unless you choose to.
-- Pull down on the list to refresh: a ship races across the water to the anchor.
+- Pull down on the list to refresh: a ship races across the water to the lighthouse.
 - On the ticket at the top, pull the left stub to paste a link, or the right one to pause all. Tapping works too.
 
 ## Torrents
