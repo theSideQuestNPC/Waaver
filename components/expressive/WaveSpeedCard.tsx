@@ -1,11 +1,11 @@
 import { useSpeedUnit } from '../../utils/prefs/speedUnit';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import { useResponsive } from '../../hooks/useResponsive';
 import { useTheme } from '../../context/ThemeContext';
 import type { ExpressiveRoles } from '../../constants/expressivePalette';
-import { heroTileRoles, washHex } from '../../constants/expressivePalette';
-import { contrastRatio } from '../../utils/color';
+import { heroTileRoles } from '../../constants/expressivePalette';
+import { boldenHex } from '../../utils/color';
 import { alpha, type } from '../../constants/theme';
 import { SPEED_FONT } from '../../constants/fontStyles';
 import { formatSpeed } from '../../constants/format';
@@ -16,6 +16,8 @@ import { WaaverIcon, type WaaverIconName } from '../WaaverIcon';
 import { SoftShape } from './SoftShape';
 import { PopIn } from '../motion/PopIn';
 
+/** An empty line that keeps its height: a plain space collapses to nothing on the web. */
+const BLANK = '\u00A0';
 const BARS = 16; // design-exception: bars across the chart, as in the sheet's speed card
 const WINDOW_MS = 60_000;
 const DOT_COLS = 22; // design-exception: dot columns across a detail card
@@ -32,7 +34,7 @@ export interface WaveSpeedCardProps {
   bps: number;
   /** Real readings from the last minute. */
   history: readonly SpeedPoint[];
-  /** The state in words: "Downloading", "Paused". Or a node, such as the page's state badge. */
+  /** The state in words: "Downloading", "Paused". Or a node, such as the page's state badge. Null: no waves at all, a shorter card. */
   status: React.ReactNode;
   /** 0 to 1 for the bar under the chart, or null for none. */
   progress: number | null;
@@ -54,14 +56,37 @@ export interface WaveSpeedCardProps {
   flush?: boolean;
   /** A detail page's small fact tiles under the bar. Only values that are really known. */
   stats?: { label: string; value: string }[];
-  /** Nothing is moving: room left on the phone takes the numeral's place and the last finished file the chart's. */
-  idle?: { free?: { value: string; unit: string }; last?: { name: string; size: string } };
+  /** Nothing is moving: what the same slots hold instead of the speed, so the card keeps its size. */
+  idle?: WaveSpeedIdle;
+}
+
+export interface WaveSpeedIdle {
+  /** Changes when the card turns from one kind of rest to another: its slots then pop their new content in. */
+  mode: string;
+  icon: WaaverIconName;
+  /** Instead of the peak. */
+  side: string;
+  /** Instead of the speed. */
+  number?: { value: string; unit: string };
+  /** Instead of the chart: a caption, a file name and a line about it. */
+  fact?: { label: string; name: string; note: string };
 }
 
 /**
  * The wave speed card: a badge and the state, the speed in big numerals, a row of rounded bars for the last minute,
  * and how far along it is. The home screen shows the sum of everything; a detail page shows one transfer.
  */
+/** One column of the dot chart. Memoised: the card ticks every second and most columns have not changed. */
+const DotColumn = memo(function DotColumn({ lit, styles }: { lit: number; styles: ReturnType<typeof makeStyles> }) {
+  return (
+    <View style={styles.dotCol}>
+      {Array.from({ length: DOT_ROWS }, (_, k) => (
+        <View key={k} style={[styles.dot, k < lit ? styles.dotOn : null]} />
+      ))}
+    </View>
+  );
+});
+
 export function WaveSpeedCard({ bps, history, status, progress, progressText, actions, running, bleed, eta, dots, flush, idle, stats }: WaveSpeedCardProps) {
   const { roles } = useTheme();
   const r = useMemo(() => heroTileRoles(roles as ExpressiveRoles), [roles]);
@@ -78,38 +103,41 @@ export function WaveSpeedCard({ bps, history, status, progress, progressText, ac
   const peak = history.reduce((m, p) => Math.max(m, p.value), 0);
   const bars = speedBars(history, running ? now : history[history.length - 1]?.at ?? now, WINDOW_MS, dots ? DOT_COLS : BARS);
   useSpeedUnit(); // rewrite the number when the unit setting changes
-  const [value, unit] = formatSpeed(bps).split(' ');
+  const [value, unit] = idle?.number ? [idle.number.value, idle.number.unit] : formatSpeed(bps).split(' ');
+  // Every row is drawn whether or not bytes arrive: a row that came and went made the card jump on pause and on a stall.
+  const rows = status != null;
+  const mode = idle?.mode ?? 'live';
 
   return (
     <View style={flush ? styles.flush : [styles.card, bleed ? [styles.bleedCard, { paddingTop: bleed.topInset }] : null]}>
       {bleed && !flush ? bleed.header : null}
-      <View style={styles.cardBody} accessible accessibilityLabel={`${typeof status === 'string' ? status : 'Speed'}. ${formatSpeed(bps)}${peak > 0 ? `. Peak ${formatSpeed(peak)}` : ''}${progress != null ? `. ${progressText ?? `${Math.round(progress * 100)} percent`}` : ''}`}>
-      {bps > 0 ? (
-      <PopIn index={1} grow={false} enabled={!flush}>
+      <View style={styles.cardBody} accessible accessibilityLabel={`${typeof status === 'string' ? status : 'Speed'}. ${value} ${unit}${idle ? `. ${idle.side}${idle.fact ? `. ${idle.fact.label}: ${idle.fact.name}, ${idle.fact.note}` : ''}` : peak > 0 ? `. Peak ${formatSpeed(peak)}` : ''}${progress != null ? `. ${progressText ?? `${Math.round(progress * 100)} percent`}` : ''}`}>
+      {rows ? (
+      <PopIn key={`top-${mode}`} index={1} grow={false} enabled={!flush}>
       <View style={styles.top}>
         <View style={styles.status}>
-          <SoftShape spin={running} kind="burst" size={40} fill={r.heroAcc}>
-            <WaaverIcon name="download" size={18} color={r.hero} />
+          <SoftShape spin={running && !idle} kind="burst" size={40} fill={r.heroAcc}>
+            <WaaverIcon name={idle?.icon ?? 'download'} size={18} color={r.hero} />
           </SoftShape>
           {typeof status === 'string' ? <Text style={styles.statusText} numberOfLines={1}>{status}</Text> : status}
         </View>
-        <Text style={styles.peak} numberOfLines={1}>{peak > 0 ? `Peak ${formatSpeed(peak)}` : ''}</Text>
+        <Text style={styles.peak} numberOfLines={1}>{idle ? idle.side : peak > 0 ? `Peak ${formatSpeed(peak)}` : ''}</Text>
       </View>
       </PopIn>
       ) : null}
 
-      <PopIn index={2} grow={false} enabled={!flush}>
+      <PopIn key={`mid-${mode}`} index={2} grow={false} enabled={!flush}>
       <View style={dots ? styles.midDots : styles.mid}>
         <View style={dots ? styles.numbersDots : styles.numbers}>
-          <Text style={styles.num} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{idle?.free?.value ?? value}</Text>
-          <Text style={styles.unit}>{idle?.free?.unit ?? unit}</Text>
+          <Text style={styles.num} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{value}</Text>
+          <Text style={styles.unit} numberOfLines={1}>{unit}</Text>
         </View>
         <View style={styles.chart}>
-          {idle?.last ? (
+          {idle?.fact ? (
             <View style={styles.last}>
-              <Text style={styles.axisText}>Last finished</Text>
-              <Text style={styles.lastName} numberOfLines={2} ellipsizeMode="middle">{idle.last.name}</Text>
-              <Text style={styles.axisText}>{idle.last.size}</Text>
+              <Text style={styles.axisText} numberOfLines={1}>{idle.fact.label}</Text>
+              <Text style={styles.lastName} numberOfLines={2} ellipsizeMode="middle">{idle.fact.name}</Text>
+              <Text style={styles.axisText} numberOfLines={1}>{idle.fact.note}</Text>
             </View>
           ) : (
           <>
@@ -117,14 +145,7 @@ export function WaveSpeedCard({ bps, history, status, progress, progressText, ac
             <View style={styles.dotField} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
               {bars.map((b, i) => {
                 const h = b == null ? 0 : Math.max(0.14, Math.min(1, peak > 0 ? b / peak : 0));
-                const lit = b == null ? 0 : Math.max(1, Math.round(h * DOT_ROWS));
-                return (
-                  <View key={i} style={styles.dotCol}>
-                    {Array.from({ length: DOT_ROWS }, (_, k) => (
-                      <View key={k} style={[styles.dot, k < lit ? styles.dotOn : null]} />
-                    ))}
-                  </View>
-                );
+                return <DotColumn key={i} lit={b == null ? 0 : Math.max(1, Math.round(h * DOT_ROWS))} styles={styles} />;
               })}
             </View>
           ) : null}
@@ -148,11 +169,11 @@ export function WaveSpeedCard({ bps, history, status, progress, progressText, ac
       </View>
       </PopIn>
 
-      {progress != null ? (
-        <PopIn index={3} grow={false} enabled={!flush}>
+      {rows || progress != null ? (
+        <PopIn key={`progress-${mode}`} index={3} grow={false} enabled={!flush}>
         <View style={styles.progress}>
-          <Text style={styles.progressText}>{progress == null ? 'Nothing downloading' : progressText ?? ''}</Text>
-          <Text style={styles.etaText}>{progress == null ? ' ' : eta ?? ' '}</Text>
+          <Text style={styles.progressText} numberOfLines={1}>{(progress != null && progressText) || BLANK}</Text>
+          <Text style={styles.etaText} numberOfLines={1}>{eta || BLANK}</Text>
         </View>
         </PopIn>
       ) : null}
@@ -203,8 +224,8 @@ const makeStyles = (r: ExpressiveRoles, short: boolean) =>
     // No fixed height: the field grows to fit all seven dots, so the top row is never clipped.
     dotField: { flexDirection: 'row', gap: 3, minHeight: short ? 72 : 92 }, // design-exception: dot field height floor
     dotCol: { flex: 1, flexDirection: 'column-reverse', justifyContent: 'flex-start', gap: 3 }, // design-exception: dot gap 3
-    dot: { width: '100%', aspectRatio: 1, borderRadius: 99, backgroundColor: contrastRatio(washHex(r.a, 0.5), r.a) > 1.8 ? washHex(r.a, 0.5) : alpha(r.a, 0.35) },
-    // Lit dots wear the primary; the rest a bright tint of it, so they still read on the card.
+    dot: { width: '100%', aspectRatio: 1, borderRadius: 99, backgroundColor: boldenHex(r.c, 1.3) },
+    // Lit dots wear the primary; the rest the tertiary, a step bolder.
     dotOn: { backgroundColor: r.a },
     hidden: { height: 0, overflow: 'hidden' },
     num: { fontFamily: SPEED_FONT, fontSize: 84, lineHeight: 80, letterSpacing: 0, color: r.heron }, // design-exception: card numeral 56 in the display face

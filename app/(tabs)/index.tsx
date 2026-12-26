@@ -38,7 +38,7 @@ import { WaveBand, WaveRefresh } from '../../components/transfers/WaveRefresh';
 import { AddMenuSheet } from '../../components/add/AddMenuSheet';
 import { reportDockScroll } from '../../components/tabs/dockScroll';
 import { TopFade } from '../../components/expressive/TopFade';
-import Animated, { ZoomIn } from 'react-native-reanimated';
+import Animated, { ZoomIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useReduceMotion } from '../../components/motion/useReduceMotion';
 import { useDockClearance } from '../../components/tabs/ExpressiveTabBar';
 import { type StackPosition } from '../../components/transfers/ExpressiveCardFace';
@@ -126,11 +126,20 @@ function Flare({ color }: { color: string }) {
 function HeroTicket({ roles, page, action, voyage, running, arrived, children }: { roles: ExpressiveRoles; page: string; action: TicketStubProps['action']; voyage: number; running: boolean; arrived: boolean; children: React.ReactNode }) {
   const r = heroTileRoles(roles);
   const { paste, note } = usePasteLink();
+  const reduce = useReduceMotion();
+  // Pausing never changes the height; swiping to a taller or shorter tile does, and the ticket glides there.
+  const tall = useSharedValue(-1);
+  const glide = useAnimatedStyle(() => (tall.value < 0 ? {} : { height: tall.value }));
+  const settle = (h: number) => {
+    tall.value = tall.value < 0 || reduce ? h : withTiming(h, { duration: 260 }); // design-exception: ticket resize
+  };
   return (
     <View>
       <View style={{ backgroundColor: r.hero, overflow: 'hidden' }}>
-        {children}
-        <SailStrip progress={voyage} ink={r.heron} running={running} arrived={arrived} />
+        <Animated.View style={[{ overflow: 'hidden' }, glide]}>
+          <View onLayout={(e) => settle(e.nativeEvent.layout.height)}>{children}</View>
+        </Animated.View>
+        <SailStrip progress={voyage} ink={r.heron} paper={r.hero} running={running} arrived={arrived} />
       </View>
       <TicketStub action={action} paste={{ label: note ?? 'Paste link', icon: 'clipboard', run: () => void paste() }} paper={r.hero} ink={r.heron} page={page} />
     </View>
@@ -807,7 +816,7 @@ export default function TransfersScreen() {
     }
     if (total <= 0) return null;
     const frac = Math.min(1, done / total);
-    return { frac, text: `${Math.round(frac * 100)}%  ·  ${formatBytes(done)} / ${formatBytes(total)}` };
+    return { frac, left: Math.max(0, total - done), text: `${Math.round(frac * 100)}%  ·  ${formatBytes(done)} / ${formatBytes(total)}` };
   }, [all, downloads]);
   // Expressive Waves: the hero runs full width from the very top of the screen and carries the header, so it scrolls away with the list.
   const bleed = expressive && !selectionMode && !bar.shown;
@@ -859,22 +868,27 @@ export default function TransfersScreen() {
     let done = 0;
     let total = 0;
     let open = 0;
-    for (const t of all) {
-      if (t.state !== 'SEEDING' && (t.totalSizeBytes <= 0 || t.downloadedBytes < t.totalSizeBytes)) {
-        open += 1;
-        done += t.downloadedBytes;
-        total += t.totalSizeBytes;
-      }
-    }
-    for (const d of downloads) {
-      if (d.state !== 'finished') {
-        open += 1;
-        done += d.downloaded;
-        total += d.size ?? 0;
-      }
-    }
+    let closest: { name: string; frac: number; left: number } | null = null;
+    const add = (name: string, got: number, size: number) => {
+      open += 1;
+      // A size not known yet cannot say how far along it is, so its bytes count for neither side.
+      if (size <= 0) return;
+      done += got;
+      total += size;
+      const frac = got / size;
+      if (!closest || frac > closest.frac) closest = { name, frac, left: Math.max(0, size - got) };
+    };
+    for (const t of all) if (t.state !== 'SEEDING' && (t.totalSizeBytes <= 0 || t.downloadedBytes < t.totalSizeBytes)) add(t.name, t.downloadedBytes, t.totalSizeBytes);
+    for (const d of downloads) if (d.state !== 'finished') add(d.name, d.downloaded, d.size ?? 0);
     const arrived = open === 0 && all.length + downloads.length > 0;
-    return { arrived, frac: arrived ? 1 : activeProgress?.frac ?? (total > 0 ? done / total : 0) };
+    const frac = total > 0 ? Math.min(1, done / total) : 0;
+    return {
+      arrived,
+      frac: arrived ? 1 : activeProgress?.frac ?? frac,
+      left: Math.max(0, total - done),
+      closest: closest as { name: string; frac: number; left: number } | null,
+      progress: total > 0 ? { frac, text: `${Math.round(frac * 100)}%  ·  ${formatBytes(done)} / ${formatBytes(total)}` } : null,
+    };
   }, [all, downloads, activeProgress]);
   const speedProps = {
     downloadBytes: telemetry.totalDownloadSpeedBytes,
@@ -883,7 +897,9 @@ export default function TransfersScreen() {
     canResume: !anyRunning && anyPaused && !selectionMode,
     onPauseAll: () => void pauseAll(),
     onResumeAll: () => void resumeAll(),
-    progress: activeProgress,
+    // Nothing running: how far along everything unfinished is, so the line under the tile's number stays filled.
+    progress: activeProgress ?? voyage.progress,
+    waves: nothingHere ? undefined : { running: counts.downloading > 0, paused: counts.paused, done: counts.done, errors: counts.errors, left: activeProgress?.left ?? voyage.left, closest: voyage.closest },
   };
   // The same card without its own header, for inside the pager: the pager draws the header once and keeps it still.
   const speedHeroIn = <SpeedTelemetryHeader bleed={{ topInset: 0, header: null }} {...speedProps} canPause={false} canResume={false} />;
@@ -895,7 +911,8 @@ export default function TransfersScreen() {
       canResume={!anyRunning && anyPaused && !selectionMode}
       onPauseAll={() => void pauseAll()}
       onResumeAll={() => void resumeAll()}
-      progress={activeProgress}
+      progress={speedProps.progress}
+      waves={speedProps.waves}
     />
   );
   const tilePrefs = useHeroTiles();
@@ -931,10 +948,11 @@ export default function TransfersScreen() {
     );
   // The quick chips sit above the wave speed tile only when real wave cards are in the list. With no waves, the tips
   // screen shows them itself, above the first tip card. They never sit above the top bar (More, Sort, Search).
-  // They step aside while something is downloading: the + button by the dock is the way to add then.
-  const quickChips = counts.downloading > 0 ? null : <QuickChips noPaste={bleed && headInList && tileIds.length > 0} onScan={() => router.push('/scan-qr' as never)} onOpenFile={() => void openFile()} />;
+  // They step aside while anything is unfinished: the + button by the dock is the way to add then. Paused counts too, or
+  // the row would push the page down on Pause all and pull it back on Resume all.
+  const quickChips = counts.downloading > 0 || counts.paused > 0 ? null : <QuickChips noPaste={bleed && headInList && tileIds.length > 0} onScan={() => router.push('/scan-qr' as never)} onOpenFile={() => void openFile()} />;
   // A normal rounded card under the title, with the page showing round it, not a slab that runs to the top.
-  const heroBlock = bleed && heroTop && heroPaper ? <View>{heroTop}<View>{tileIds.length ? (<View style={styles.flare} pointerEvents="none"><View style={{ height: FLARE_REACH, backgroundColor: heroPaper.hero }} /><Flare color={heroPaper.hero} /></View>) : null}<View style={styles.heroCard}>{heroNode}</View></View>{headInList ? quickChips : null}</View> : headInList ? <View>{quickChips}{heroNode}</View> : heroNode;
+  const heroBlock = bleed && heroTop && heroPaper ? <View>{heroTop}<View style={styles.over}>{tileIds.length ? (<View style={styles.flare} pointerEvents="none"><View style={{ height: FLARE_REACH, backgroundColor: heroPaper.hero }} /><Flare color={heroPaper.hero} /></View>) : null}<View style={styles.heroCard}>{heroNode}</View></View>{headInList ? quickChips : null}</View> : headInList ? <View>{quickChips}{heroNode}</View> : heroNode;
   const clearFinishedRow =
     filter === 'done' && finishedCount > 0 && !selectionMode ? (
       <View style={styles.clearRow}>
@@ -994,7 +1012,9 @@ export default function TransfersScreen() {
   );
   const listHeader = headInList ? (
     <View style={bleed ? undefined : styles.headTop}>
-      <PopIn from="above" grow={false} enabled={expressive}>{heroBlock}</PopIn>
+      <View style={bleed ? styles.over : undefined}>
+        <PopIn from="above" grow={false} enabled={expressive}>{heroBlock}</PopIn>
+      </View>
       {bleed ? filterBox : null}
       <PopIn index={1} grow={false} enabled={expressive}>
       <FilterPills value={filter} counts={counts} onChange={setFilter} fadeColor={pageBg} />
@@ -1168,7 +1188,7 @@ export default function TransfersScreen() {
   })();
 
 
-  return (
+  const view = (
     <BlockContextProvider value={blockCtx}>
     <PageTint>
     <View style={[styles.root, pageBg ? { backgroundColor: pageBg } : null, { paddingTop: bleed ? 0 : insets.top }]}>
@@ -1233,6 +1253,7 @@ export default function TransfersScreen() {
               scrollEventThrottle={100}
               ItemSeparatorComponent={expressive ? GroupSeparator : Separator}
               ListHeaderComponent={listHeader}
+              ListHeaderComponentStyle={bleed ? styles.over : undefined}
               ListEmptyComponent={noMatchState ? noMatchBlock : undefined}
               contentContainerStyle={listContentStyle}
               maintainVisibleContentPosition={NO_ANCHOR}
@@ -1342,6 +1363,13 @@ export default function TransfersScreen() {
     </PageTint>
     </BlockContextProvider>
   );
+  // Behind another page the last drawn tree is handed back as it is, so live ticks never redraw it and slow that page.
+  // The first hidden pass still draws, to stop the animations.
+  const wasFocused = useRef(focused);
+  useEffect(() => {
+    wasFocused.current = focused;
+  }, [focused]);
+  return useHeldWhileBlurred(view, focused || wasFocused.current);
 }
 
 const makeStyles = (c: ThemeColors, expressive: boolean, dockClearance: number) =>
@@ -1377,6 +1405,8 @@ const makeStyles = (c: ThemeColors, expressive: boolean, dockClearance: number) 
     noMatch: { flex: 1, justifyContent: 'center' },
     heroHead: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg },
     heroCard: { marginHorizontal: FLARE_SIDE },
+    // Above the chips and the first cards, so a torn stub passes in front of them.
+    over: { zIndex: 2 },
     // Behind the card's top: full width, then the curve in to the card's sides.
     flare: { position: 'absolute', top: 0, left: 0, right: 0 },
     heroActions: { flexDirection: 'row', alignItems: 'center' },

@@ -761,8 +761,9 @@ export function waveGroupOf<T extends TorrentTelemetry>(item: TransferItem<T>): 
 
 /**
  * The list with a header before each group (Downloading, Waiting, Needs attention, Done), keeping the order the sort gave
- * inside every group. With only one group there is nothing to separate, so no header is added. `tones` numbers the
- * cards alone, so the colour cycle does not skip a step at a header.
+ * inside every group. Running and waiting waves always have theirs, so Pause all renames the header and the list stays
+ * put; a list of only errors or only finished ones needs none. `tones` numbers the cards alone, so the colour cycle does
+ * not skip a step at a header.
  */
 export function groupWaves<T extends TorrentTelemetry>(items: readonly TransferItem<T>[]): { entries: WaveEntry<T>[]; tones: Map<string, number> } {
   const order: WaveGroup[] = ['active', 'waiting', 'errors', 'done'];
@@ -776,7 +777,7 @@ export function groupWaves<T extends TorrentTelemetry>(items: readonly TransferI
   const tones = new Map<string, number>();
   for (const g of present) {
     const list = by.get(g) ?? [];
-    if (present.length > 1) entries.push({ kind: 'section', key: `s:${g}`, group: g, count: list.length });
+    if (present.length > 1 || g === 'active' || g === 'waiting') entries.push({ kind: 'section', key: `s:${g}`, group: g, count: list.length });
     for (const item of list) {
       tones.set(item.key, tones.size);
       entries.push(item);

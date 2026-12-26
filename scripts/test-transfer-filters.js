@@ -129,7 +129,7 @@ async function main() {
   check('removing offers nothing', acts(job('x', 'removing')) === '');
   check('archives are named when a job holds them', m.debridArchiveLine(job('x', 'done', { files: [file('a.rar', 1), file('b.rar', 1), file('c.rar', 1)] })) === 'Saved as they came: 3 .rar files.');
 
-  // Sections: a header before each group, cards numbered without the headers, one group gets no header
+  // Sections: a header before each group, cards numbered without the headers, a group of only errors or only finished ones gets no header
   const wave = (k, state) => (k === 't' ? { kind: 'torrent', key: `t:${state}`, torrent: { id: state, state, pausedBy: null } } : { kind: 'download', key: `d:${state}`, download: { id: state, state } });
   const mixed = [wave('d', 'downloading'), wave('d', 'finished'), wave('d', 'paused'), wave('d', 'error'), wave('t', 'SEEDING')];
   const g = m.groupWaves(mixed);
@@ -137,7 +137,9 @@ async function main() {
   check('seeding counts as active', g.entries.find((e) => e.key === 's:active')?.count === 2);
   check('tones number the cards only', [...g.tones.values()].join() === '0,1,2,3,4');
   const onlyDone = m.groupWaves([wave('d', 'finished'), wave('d', 'finished')]);
-  check('a single group adds no header', onlyDone.entries.every((e) => e.kind !== 'section') && onlyDone.entries.length === 2);
+  check('only finished waves add no header', onlyDone.entries.every((e) => e.kind !== 'section') && onlyDone.entries.length === 2);
+  const heads = (state) => m.groupWaves([wave('d', state), wave('d', state)]).entries.filter((e) => e.kind === 'section').map((e) => e.group).join();
+  check('Pause all renames the header instead of removing it', heads('downloading') === 'active' && heads('paused') === 'waiting');
 
   if (failed) {
     console.error(`\n${failed} failed`);

@@ -11,7 +11,9 @@ import { useEngineTelemetry, useEngineTelemetryTick } from '../context/EngineCon
 import { useFreeSpace } from './expressive/HeroTiles';
 import { shouldRecordSpeedSample } from '../utils/speedTelemetry';
 import { Button } from './ui';
-import { WaveSpeedCard, type WaveSpeedAction } from './expressive/WaveSpeedCard';
+import { WaveSpeedCard, type WaveSpeedAction, type WaveSpeedIdle } from './expressive/WaveSpeedCard';
+import { useEtaPhrase } from './expressive/useEtaPhrase';
+import { speedTileCopy } from '../constants/copy';
 import { WaaverIcon, type WaaverIconName } from './WaaverIcon';
 import type { ExpressiveRoles } from '../constants/expressivePalette';
 
@@ -25,8 +27,22 @@ export interface SpeedTelemetryHeaderProps {
   onResumeAll: () => void;
   /** Across everything that is downloading: how far along it is, and the words for it. Absent when nothing is. */
   progress?: { frac: number; text: string } | null;
+  /** Expressive: what is in the list, so the tile can say something useful while nothing downloads. Absent with no waves. */
+  waves?: WavesAtRest;
   /** Expressive: draw the card full-width from the top of the screen, with this header inside it. */
   bleed?: { topInset: number; header: React.ReactNode };
+}
+
+export interface WavesAtRest {
+  /** Something is downloading or about to. */
+  running: boolean;
+  paused: number;
+  done: number;
+  errors: number;
+  /** Bytes still to come: of what is downloading, or of everything unfinished when nothing is. */
+  left: number;
+  /** The unfinished wave that is furthest along. */
+  closest: { name: string; frac: number; left: number } | null;
 }
 
 interface SpeedSample {
@@ -55,7 +71,7 @@ function smoothPath(points: Array<{ x: number; y: number }>): string {
   return path;
 }
 
-export function SpeedTelemetryHeader({ downloadBytes, uploadBytes, canPause, canResume, onPauseAll, onResumeAll, progress, bleed }: SpeedTelemetryHeaderProps) {
+export function SpeedTelemetryHeader({ downloadBytes, uploadBytes, canPause, canResume, onPauseAll, onResumeAll, progress, waves, bleed }: SpeedTelemetryHeaderProps) {
   useSpeedUnit(); // rewrite the speeds when the unit setting changes
   const { colors, expressive } = useTheme();
   const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
@@ -71,7 +87,7 @@ export function SpeedTelemetryHeader({ downloadBytes, uploadBytes, canPause, can
       : canResume
         ? { label: 'Resume all', icon: 'play' as const, run: onResumeAll }
         : null;
-    return <ExpressiveSpeedTelemetryHeader downloadBytes={downloadBytes} uploadBytes={uploadBytes} actionFn={actionFn} progress={progress} bleed={bleed} />;
+    return <ExpressiveSpeedTelemetryHeader downloadBytes={downloadBytes} uploadBytes={uploadBytes} actionFn={actionFn} progress={progress} waves={waves} bleed={bleed} />;
   }
 
   return (
@@ -94,12 +110,14 @@ function ExpressiveSpeedTelemetryHeader({
   uploadBytes,
   actionFn,
   progress,
+  waves,
   bleed,
 }: {
   bleed?: { topInset: number; header: React.ReactNode };
   downloadBytes: number;
   uploadBytes: number;
   progress?: { frac: number; text: string } | null;
+  waves?: WavesAtRest;
   actionFn: { label: string; icon: WaaverIconName; run: () => void } | null;
 }) {
   const { roles } = useTheme();
@@ -144,18 +162,32 @@ function ExpressiveSpeedTelemetryHeader({
     ]);
   }, [downloadBytes, uploadBytes, isActive, telemetryTick]);
 
-  // Nothing moving: a big 0 says nothing, so show the room left and the newest finished file.
+  // Nothing downloading: a big 0 says nothing. Paused, the slots say what is left and which wave is nearly there;
+  // with nothing unfinished, the room on the phone and the newest finished file.
   const fs = useFreeSpace();
   const { downloads } = useEngineTelemetry();
-  const idle = useMemo(() => {
-    if (downloadBytes > 0 || uploadBytes > 0 || progress) return undefined;
+  const idle = useMemo((): WaveSpeedIdle | undefined => {
+    if (downloadBytes > 0 || waves?.running) return undefined;
     const done = downloads.filter((d) => d.state === 'finished').sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0))[0];
     const [value, unit] = fs ? formatBytes(fs.free).split(' ') : [];
-    return {
-      free: value ? { value, unit: `${unit} free` } : undefined,
-      last: done ? { name: done.name, size: done.size ? formatBytes(done.size) : '' } : undefined,
-    };
-  }, [downloadBytes, uploadBytes, progress, downloads, fs]);
+    const last = done ? { label: speedTileCopy.last, name: done.name, note: done.size ? formatBytes(done.size) : '' } : undefined;
+    if (waves && waves.paused > 0) {
+      const [left, leftUnit] = formatBytes(waves.left).split(' ');
+      const c = waves.closest;
+      return {
+        mode: 'paused',
+        icon: 'pause',
+        side: value ? speedTileCopy.free(`${value} ${unit}`) : '',
+        number: waves.left > 0 ? { value: left, unit: speedTileCopy.left(leftUnit) } : { value: String(waves.paused), unit: speedTileCopy.onHold },
+        fact: c && c.frac > 0 ? { label: speedTileCopy.closest, name: c.name, note: speedTileCopy.closestNote(Math.floor(c.frac * 100), formatBytes(c.left)) } : last,
+      };
+    }
+    return { mode: 'rest', icon: 'check', side: '', number: value ? { value, unit: speedTileCopy.free(unit) } : undefined, fact: last };
+  }, [downloadBytes, waves, downloads, fs]);
+  const status = !waves ? null : downloadBytes > 0 ? speedTileCopy.downloading : waves.running ? speedTileCopy.noData : waves.paused > 0 ? speedTileCopy.paused : waves.errors > 0 ? speedTileCopy.errors : speedTileCopy.allDone;
+  // The time left, while it runs; what is waiting, while it does not.
+  const eta = useEtaPhrase(waves && waves.left > 0 ? waves.left : null, downloadBytes, !!waves?.running);
+  const under = !waves ? null : waves.running ? eta : waves.paused > 0 ? speedTileCopy.waiting(waves.paused) : waves.done > 0 ? speedTileCopy.finished(waves.done) : null;
   const points = useMemo(() => history.map((h) => ({ at: h.at, value: h.download })), [history]);
   const actions: WaveSpeedAction[] = [
     ...(actionFn ? [{ label: actionFn.label, icon: actionFn.icon, onPress: actionFn.run }] : []),
@@ -166,11 +198,12 @@ function ExpressiveSpeedTelemetryHeader({
         bleed={bleed}
         bps={downloadBytes}
         history={points}
-        status={downloadBytes > 0 ? 'Downloading' : 'No waves'}
+        status={status}
         progress={progress ? progress.frac : null}
         progressText={progress ? progress.text : undefined}
         actions={actions}
         running={isActive}
+        eta={under}
         idle={idle}
       />
     </View>
