@@ -335,9 +335,11 @@ Waaver's default look (Material 3 Expressive). Classic keeps everything above as
 
 - **Settings pages** (`components/settings/SettingsParts.tsx`): each group has one colour (`constants/settingsAccents.ts`) and one plump shape (`SETTINGS_SHAPES`, never four-pointed). The page scrolls as a whole; the back button floats and gets a circle once it has moved.
 - **The corner** (`CornerGlow.tsx`): the page's shape in the top corner over a soft wash of the same colour, both fading into the page.
-- **Explanations** are their own tinted slice between rows, lighter than the buttons, with dark words. Never white words on a pale tint.
+- **Explanations** are their own slice between rows: the group colour at low alpha, with the theme's text colour on it.
 - **Headings** are large, in the text colour, close to the card they name.
-- **The ship** (`components/expressive/SailStrip.tsx`, `components/transfers/WaveRefresh.tsx`): seen from the side, bow toward the anchor. On the ticket it sails as far as the downloads have got; on pull to refresh it races across. The water stays calm.
+- **The ship** (`components/expressive/SailStrip.tsx`, `components/transfers/WaveRefresh.tsx`): the ship always faces you, on the ticket and on pull to refresh; never draw it from the side. On the ticket it sails as far as the downloads have got; on refresh it crosses once, with no bounce. When it arrives it drops the anchor from under its hull, on a chain. The water stays calm.
+- **The speed tile** (`components/expressive/WaveSpeedCard.tsx`): pausing, resuming or a stall never changes its height. Every row stays; paused, the same slots say what is left, which wave is closest to done and how many are waiting. The rows below it (chips, group header) hold still too.
+- **The ticket stub** (`components/expressive/TicketStub.tsx`, geometry in `tearShape.ts`): one flat sheet in one colour that bends as it tears (no roll, shadow or highlight), then leaves the way it was pulled while the next stub slides out. It never fades, and it plays the `tear` sound, short and as quiet as a touch.
 - **Motion** stops with reduce motion on, as everywhere else.
 
 ## Copy

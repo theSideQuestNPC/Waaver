@@ -206,7 +206,7 @@ async function main() {
   const SK_MIN = 'SKELETON_FIRST_COUNT = ';
   const n = Number(skeleton.slice(skeleton.indexOf(SK_MIN) + SK_MIN.length).match(/^\d+/)?.[0]);
   check('skeleton: 4 to 6 rows before results', n >= 4 && n <= 6, String(n));
-  check('skeleton: no loop, shimmer or pulse (AGENTS 5)', !/Animated\.loop|withRepeat|shimmer|pulse/i.test(skeleton.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')));
+  check('skeleton: no loop, shimmer or pulse (RULES 5)', !/Animated\.loop|withRepeat|shimmer|pulse/i.test(skeleton.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')));
   check('skeleton: theme tokens only, no hex', !/#[0-9a-fA-F]{3,8}\b/.test(skeleton) && /useTheme\(\)/.test(skeleton));
   check('skeleton: respects reduce motion', /useReduceMotion\(\)/.test(skeleton));
   check('add: uses the background read when there is one', /takePrefetchedMetadata\(source\)/.test(add));

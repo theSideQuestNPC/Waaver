@@ -48,7 +48,7 @@ Recipe: `distribution/fdroid/com.maglev.yml` (copy to `fdroiddata/metadata/com.m
    source. Check that SDK 58 still honours this key (template: `templates/build-react-native.yml` in fdroiddata).
 8. **`expo prebuild` downloads a template from npm** (`expo-template-bare-minimum`, tag from the SDK). That network
    fetch is what `android/` is generated from, so a republished template changes the APK. Options: commit `android/`
-   (violates AGENTS.md "prebuild regenerates"), or pin by installing the template package at an exact version
+   (violates RULES.md "prebuild regenerates"), or pin by installing the template package at an exact version
    with `npx expo prebuild --template <tarball>` after `npm pack expo-template-bare-minimum@<ver>`.
 9. **`npm ci --legacy-peer-deps`.** `--legacy-peer-deps` hides conflicting peer ranges. The recipe adds
    `--ignore-scripts` so no postinstall can download binaries. If a dependency needs its script, run it in

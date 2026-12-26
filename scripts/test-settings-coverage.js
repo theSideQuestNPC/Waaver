@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Settings search coverage: every user-facing setting row on a Settings page has a
 // utils/settingsIndex.ts entry on that page, and every entry points at a row that exists.
-// Rule: anything added to Settings must be searchable (AGENTS.md section 4, rule 7).
+// Rule: anything added to Settings must be searchable (RULES.md section 4, rule 7).
 // ListRow, ChipGroup, SliderSetting and SectionHeader wrap themselves in FocusAnchor by title, so a matching
 // entry is all a row needs. Needs Node 22.18+ (imports the TypeScript files directly).
 
@@ -22,6 +22,8 @@ const ALLOW = {
   "feeds: Added so far": "feed status, read-only",
   "feeds: Waiting to be added": "feed status, read-only",
   "updates: Updates": "info line shown when another app manages updates",
+  "announcements: a.title": "one row per announcement; the page itself is indexed as Announcements",
+  "announcements: `Waaver ${waiting} is here`": "status row built from the new version number",
   "about: Release notes": "link to the What's new page, which is indexed there",
   "debrid: DEBRID_NAMES[service]": "one row per service, each indexed by name (debrid-torbox, debrid-alldebrid, debrid-realdebrid, debrid-offcloud)",
   "debrid: DEBRID_NAMES[id]": "one row per connected service in the picker sheet, found through the Default for new torrents entry",

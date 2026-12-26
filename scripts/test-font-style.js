@@ -149,9 +149,9 @@ async function main() {
   check('copy: descriptions are short sentences', bad.length === 0, bad.join('; '));
   check('copy: preview sample is a filename and a size', /^Big Buck Bunny 1080p/.test(c.sampleName) && /\d+(\.\d)? MB$/.test(c.sampleSize));
 
-  // ---- AGENTS.md
-  const agents = read('AGENTS.md');
-  check('AGENTS.md describes the four styles', /Clean/.test(agents) && /Retro/.test(agents) && /Mono/.test(agents) && /Expressive/.test(agents) && /Never use `fontFamily: 'monospace'`/.test(agents));
+  // ---- RULES.md
+  const agents = read('RULES.md');
+  check('RULES.md describes the four styles', /Clean/.test(agents) && /Retro/.test(agents) && /Mono/.test(agents) && /Expressive/.test(agents) && /Never use `fontFamily: 'monospace'`/.test(agents));
 
   if (failed) {
     console.error(`\n${failed} check(s) failed`);

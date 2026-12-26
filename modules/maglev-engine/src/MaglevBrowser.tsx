@@ -8,7 +8,7 @@ import type { StyleProp, ViewStyle } from 'react-native';
  * Native side: modules/maglev-engine/android/.../browser/.
  *
  * Where the native view does not exist (web, or a build without it) the component shows a plain message. It never
- * shows made-up pages or files (AGENTS.md, reality rules).
+ * shows made-up pages or files (RULES.md, reality rules).
  */
 
 export type FoundKind = 'video' | 'audio' | 'image' | 'document' | 'other';

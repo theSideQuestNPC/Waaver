@@ -39,7 +39,7 @@ async function main() {
   const ktTest = read('modules/maglev-engine/android/src/test/java/com/maglev/engine/share/ShareClassifyTest.kt');
   check('Kotlin test reads the shared fixture', /shareClassify\.fixture\.json/.test(ktTest));
 
-  // --- the setting round trip (AGENTS.md rule 6) ---
+  // --- the setting round trip (RULES.md rule 6) ---
   console.log('setting: add without asking');
   const { DEFAULT_SETTINGS } = await import('../modules/maglev-engine/src/MaglevSettings.types.ts');
   const { migrateSettings, MaglevSettingsStore } = await import('../modules/maglev-engine/src/MaglevSettingsStore.ts');

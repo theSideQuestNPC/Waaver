@@ -2004,7 +2004,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// AGENTS reality rule 2: a download whose server goes quiet shows no speed within a few seconds, over one
+    /// RULES reality rule 2: a download whose server goes quiet shows no speed within a few seconds, over one
     /// connection and over parts. (On the phone a fading average read "15.2 KB/s, 50 min left" while nothing moved.)
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn a_download_that_goes_quiet_shows_no_speed() {

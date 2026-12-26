@@ -97,7 +97,7 @@ check('TS types and calls are present', () => {
   }
 });
 
-check('the mock engine never invents streams (AGENTS 4.1)', () => {
+check('the mock engine never invents streams (RULES 4.1)', () => {
   const m = mock.slice(mock.indexOf('public probeStream'));
   const body = m.slice(0, m.indexOf('\n  }\n'));
   assert(/STREAM_UNSUPPORTED/.test(body), 'mock probeStream must refuse');

@@ -1,4 +1,4 @@
-# AGENTS.md: Operating Guide for AI Agents and Engineers
+# RULES.md: Rules for contributors
 
 > **Project:** Maglev, an Android app that downloads almost any link: video pages, files and torrents
 > **Stack:** React Native 0.88 + Expo SDK 58 (expo-router, Hermes, new arch) · Kotlin Expo Module · Rust (`librqbit` 9.x)

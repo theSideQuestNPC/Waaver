@@ -692,7 +692,7 @@ pub fn waiting_for_server(since_last_byte: Duration) -> bool {
 }
 
 /// After this long without a byte the card shows no speed: a fading average of a connection that
-/// went quiet reads like a live speed ("15 KB/s, 50 min left") while nothing moves (AGENTS reality rule 2).
+/// went quiet reads like a live speed ("15 KB/s, 50 min left") while nothing moves (RULES reality rule 2).
 /// How much of the part file one overlap slice reads from a new link.
 pub const OVERLAP_SLICE: u64 = 64 * 1024;
 

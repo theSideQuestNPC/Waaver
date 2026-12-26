@@ -25,7 +25,7 @@ The models are in [specs/app-updater/](../../specs/app-updater/README.md): `Migr
 10. [Other channels: the F-Droid repo and Obtainium](#other-channels-the-f-droid-repo-and-obtainium)
 11. [Release workflow](#release-workflow)
 12. [Implementation plan](#implementation-plan)
-13. [Policy for AGENTS.md](#policy-for-agentsmd)
+13. [Policy for RULES.md](#policy-for-rulesmd)
 14. [Decisions](#decisions)
 15. [Not settled](#not-settled)
 16. [Sources](#sources)
@@ -318,7 +318,7 @@ Obtainium reads GitHub releases itself. Its "include prereleases" option is off 
 
 ## Implementation plan
 
-**Phase 0: guards that protect what is already installed. No app change.** The checks above in `release-apk.yml` and `check-updater-reach.js`, and the `AGENTS.md` rules.
+**Phase 0: guards that protect what is already installed. No app change.** The checks above in `release-apk.yml` and `check-updater-reach.js`, and the `RULES.md` rules.
 
 **Phase 1: signed manifests, no app change.** The update key and its backup; `scripts/update-manifest.js` (build, sign, verify); the workflow steps above; "pull a release"; the F-Droid repo changes. Old updaters ignore the manifest, so it can run for several releases first and be checked by hand.
 
@@ -326,9 +326,9 @@ Obtainium reads GitHub releases itself. Its "include prereleases" option is off 
 
 **Phase 3: freedom.** At least 3 months after the stone is published, releases may raise minSdk, cross 150 MB or change the tag scheme, with tags old updaters can't read. Drafting superseded releases starts with the first such release, if the fork test has passed by then.
 
-## Policy for AGENTS.md
+## Policy for RULES.md
 
-Already in `AGENTS.md` (true today): the legacy promises, absolute; `make_latest` explicit; never "Set as latest" in the web UI for a non-plain tag. After phase 2, add:
+Already in `RULES.md` (true today): the legacy promises, absolute; `make_latest` explicit; never "Set as latest" in the web UI for a non-plain tag. After phase 2, add:
 
 - Every release carries a signed `maglev-update.json` with the cumulative pulled list. The workflow refuses a release without one.
 - Manifest fields are only added, never renamed or removed.
