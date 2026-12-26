@@ -3,7 +3,7 @@ import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { haptic } from '../../constants/haptics';
 import { alpha, spacing, type } from '../../constants/theme';
 import { soundNext } from '../../utils/sounds';
@@ -11,6 +11,7 @@ import { useReduceMotion } from '../motion/useReduceMotion';
 import { PressableScale } from '../ui/PressableScale';
 import { WaaverIcon, type WaaverIconName } from '../WaaverIcon';
 import { BITE, HANG, SIDE_ROOM, STUB_H, TOOTH, acrossPath, bend, leftTeethPath, sheetPath, sheetStops } from './tearShape';
+import { nearWater } from './SailStrip';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
@@ -21,6 +22,8 @@ const RIP = 190; // design-exception: the rest of the tear
 const WHIP = 260; // design-exception: the loose stub leaves
 const PRINT = 260; // design-exception: a fresh stub comes out
 const PAD = spacing.sm;
+/** How far the sea fades down into the stub. */
+const SPILL = 18; // design-exception: overlay only
 
 export interface TicketAction {
   label: string;
@@ -230,8 +233,18 @@ export function TicketStub({ action, paste, paper, ink, page }: TicketStubProps)
       </GestureDetector>
       {width > 0 ? (
         <View style={StyleSheet.absoluteFill} pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          {/* The sea laps over from above, leaving the tear line on clear paper. */}
+          <Svg width={width} height={SPILL} style={styles.spill}>
+            <Defs>
+              <LinearGradient id="stub-sea" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={nearWater(paper, ink)} stopOpacity={0.75} />
+                <Stop offset="1" stopColor={nearWater(paper, ink)} stopOpacity={0} />
+              </LinearGradient>
+            </Defs>
+            <Rect width={width} height={SPILL} fill="url(#stub-sea)" />
+          </Svg>
           <Svg width={width + SIDE_ROOM * 2} height={TOOTH + 4} style={styles.edge}>
-            <AnimatedPath animatedProps={dashes} stroke={ink} strokeOpacity={0.4} strokeWidth={2} strokeLinecap="round" strokeDasharray="6 6" />
+            <AnimatedPath animatedProps={dashes} stroke={ink} strokeOpacity={0.9} strokeWidth={2.5} strokeLinecap="round" strokeDasharray="7 7" />
           </Svg>
           <Svg width={width + SIDE_ROOM * 2} height={TOOTH} style={styles.sheet}>
             <AnimatedPath animatedProps={teeth} fill={paper} />
@@ -265,6 +278,7 @@ const styles = StyleSheet.create({
   slot: { height: STUB_H, overflow: 'hidden' },
   stub: { flexDirection: 'row', height: STUB_H, paddingHorizontal: PAD },
   sheet: { position: 'absolute', left: -SIDE_ROOM, top: 0 },
+  spill: { position: 'absolute', left: 0, top: 5 }, // design-exception: clear paper around the perforation
   edge: { position: 'absolute', left: -SIDE_ROOM, top: -4 }, // design-exception: centred on the perforation
   bite: { position: 'absolute', top: -BITE, width: BITE * 2, height: BITE, borderTopLeftRadius: BITE, borderTopRightRadius: BITE },
   biteLeft: { left: -BITE },
