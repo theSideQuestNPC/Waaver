@@ -19,7 +19,7 @@ export const SOUND_PACKS = [
   { id: 'spark', name: 'Spark', blurb: 'A tiny, crisp double chime' },
 ] as const;
 export type SoundPackId = (typeof SOUND_PACKS)[number]['id'];
-export const DEFAULT_SOUND_PACK: SoundPackId = 'ripple';
+export const DEFAULT_SOUND_PACK: SoundPackId = 'bubble';
 
 export function isSoundPack(id: unknown): id is SoundPackId {
   return SOUND_PACKS.some((p) => p.id === id);
