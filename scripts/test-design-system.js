@@ -41,8 +41,7 @@ function scan(dirs, { skip = () => false, test }) {
   for (const d of dirs) {
     for (const f of walk(path.join(root, d))) {
       const r = rel(f);
-      // Lovable's preview helpers (error reporter, emulated safe area, simulator guard) are platform files, not app screens.
-      if (isGenerated(r) || skip(r) || r.startsWith('components/lovable-')) continue;
+      if (isGenerated(r) || skip(r)) continue;
       read(f).split('\n').forEach((line, i) => {
         if (isCommentLine(line)) return;
         const msg = test(line, r);

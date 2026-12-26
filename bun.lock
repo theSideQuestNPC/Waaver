@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "lovable-app",
+      "name": "waaver",
       "dependencies": {
         "@expo-google-fonts/dela-gothic-one": "^0.4.1",
         "@expo-google-fonts/inter": "^0.4.2",

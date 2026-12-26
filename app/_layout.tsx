@@ -31,11 +31,6 @@ import { installGlobalHandler, setCurrentRoute } from '../utils/crashLog';
 import { watchRollup } from '../utils/stats';
 import { UiTraceHost } from '../components/debug/UiTraceHost';
 import { DebugActionHost } from '../components/debug/DebugActionHost';
-// Lovable preview helpers: error reporting to the editor, emulated safe areas in Quick view and the simulator guard.
-import { LovablePreviewErrorReporter } from '../components/lovable-preview-error-reporter';
-import { LovablePreviewSafeArea } from '../components/lovable-preview-safe-area';
-import { LovablePreviewTextSelection } from '../components/lovable-preview-text-selection';
-import { LovableSimulatorGuard } from '../components/lovable-simulator-guard';
 
 // Every haptic verb also plays its sound (utils/sounds). Silent until sound files are listed in utils/sounds/registry.ts.
 setHapticListener(playSoundForVerb);
@@ -271,6 +266,7 @@ function AppNavigation() {
           <Stack.Screen name="settings/updates" />
           <Stack.Screen name="settings/video-sites" />
           <Stack.Screen name="settings/video-sites-sign-in" />
+          <Stack.Screen name="settings/announcements" />
           <Stack.Screen name="settings/whats-new" />
           <Stack.Screen name="settings/watch" />
           <Stack.Screen name="stats" />
@@ -299,23 +295,16 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <LovablePreviewErrorReporter>
-          <LovablePreviewSafeArea>
-            <LovableSimulatorGuard>
-              <LovablePreviewTextSelection />
-              <SettingsProvider>
-                <ThemeM3Provider>
-                  <ThemeProvider>
-                    <EngineProvider>
-                      <AppNavigation />
-                      {splashDone ? null : <AnimatedSplash onDone={() => setSplashDone(true)} />}
-                    </EngineProvider>
-                  </ThemeProvider>
-                </ThemeM3Provider>
-              </SettingsProvider>
-            </LovableSimulatorGuard>
-          </LovablePreviewSafeArea>
-        </LovablePreviewErrorReporter>
+        <SettingsProvider>
+          <ThemeM3Provider>
+            <ThemeProvider>
+              <EngineProvider>
+                <AppNavigation />
+                {splashDone ? null : <AnimatedSplash onDone={() => setSplashDone(true)} />}
+              </EngineProvider>
+            </ThemeProvider>
+          </ThemeM3Provider>
+        </SettingsProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
