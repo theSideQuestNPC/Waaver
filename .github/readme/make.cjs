@@ -98,7 +98,7 @@ const water = (w, top, bottom, amp, len, fill, drift = 0) => {
   return `<g style="animation:${id} ${drift}s linear infinite">${body}</g>`;
 };
 const mark = (x, y, s, sea = C.blue, tide = C.teal, arrow = C.ink) =>
-  `<g transform="translate(${x} ${y}) scale(${s})"><path d="${shapeOf('MARK_SEA')}" fill="${sea}"/><path d="${shapeOf('MARK_TIDE')}" fill="${tide}"/><path d="${shapeOf('MARK_DROP')}" fill="${arrow}"/><path d="${shapeOf('MARK_ARROW')}" fill="none" stroke="${arrow}" stroke-width="74" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  `<g transform="translate(${x} ${y}) scale(${s})"><path d="${shapeOf('MARK_SEA')}" fill="${sea}"/><path d="${shapeOf('MARK_TIDE')}" fill="${tide}"/><path d="${shapeOf('MARK_ARROW')}" fill="${arrow}" stroke="${arrow}" stroke-width="36" stroke-linejoin="round"/></g>`;
 const save = (name, w, h, label, body) => {
   const style = rules.size ? `<style>${[...rules].join('')}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>` : '';
   const letters = defs.size ? `<defs>${[...defs.values()].map((g) => `<path id="${g.id}" d="${g.d}"/>`).join('')}</defs>` : '';
@@ -116,94 +116,110 @@ const framed = (w, h, r, fill, body) => `<clipPath id="frame">${rect(0, 0, w, h,
 
 for (const file of fs.readdirSync(out)) if (file.endsWith('.svg')) fs.unlinkSync(path.join(out, file));
 
-// ---- hero
-{
-  let b = shape('sunny', 930, 260, 620, C.sea);
-  b += mark(54, 46, 0.28);
-  b += text('Waaver', 62, 372, 200, C.ink, F.title);
-  b += text('Download almost any link.', 66, 434, 44, C.ink, F.xb);
-  b += text('Videos, files, magnets and torrents. One Android app.', 66, 480, 25, C.muted);
-  b += phone('h1', 'waves', 718, 52, 226, -5) + phone('h2', 'download', 942, 84, 208, 5);
-  b += water(1200, 540, 600, 13, 240, C.teal) + water(1200, 562, 600, 11, 200, C.high);
-  save('hero', 1200, 580, 'Waaver: download almost any link', framed(1200, 580, 56, C.bg, b));
-}
+// Few, light images on purpose: on a slow connection every extra request is one more that can time out and show as a
+// bare link. Each picture has a wide drawing and, for phone screens, a tall one (<picture> in the README).
 
-// ---- buttons
-const button = (name, label, ic, tone) => {
-  const w = Math.round(width(label, 30, F.b) + 132);
-  const bg = tone === 'high' ? C.high : C[tone];
-  save(name, w + 8, 96, label, rect(4, 4, w, 88, 44, bg) + icon(ic, 58, 48, 38, ON[tone]) + text(label, 90, 59, 30, ON[tone], F.b));
-};
-button('btn-build', 'Build it', 'hammer-wrench', 'orange');
-button('btn-guide', 'User guide', 'book-open-variant', 'blue');
-button('btn-bug', 'Report a bug', 'bug', 'high');
-
-// ---- built on
-{
-  const items = [['Maglev by Kaos599', 'source-fork', 'orange'], ['React Native', 'react', 'blue'], ['Expo', 'cellphone-cog', 'high'],
-    ['TypeScript', 'language-typescript', 'high'], ['Kotlin', 'language-kotlin', 'teal'], ['Rust', 'language-rust', 'teal'], ['yt-dlp', 'download-box', 'high'], ['librqbit', 'magnet', 'high']];
-  const size = 27, pad = 30, h = 68, gap = 14;
-  const widths = items.map(([label]) => width(label, size, F.b) + pad * 2 + 42);
-  const rows = [[0, 1, 2, 3], [4, 5, 6, 7]];
+// ---- hero, with what it is built on
+const BUILT = [['Maglev by Kaos599', 'source-fork', 'orange'], ['React Native', 'react', 'blue'], ['Kotlin', 'language-kotlin', 'teal'],
+  ['Rust', 'language-rust', 'teal'], ['yt-dlp', 'download-box', 'high'], ['librqbit', 'magnet', 'high']];
+const chips = (rows, mid, top, size) => {
+  const pad = 24, h = size * 2.3, gap = 12;
   let b = '';
   rows.forEach((row, r) => {
-    let x = (1200 - row.reduce((n, i) => n + widths[i], 0) - gap * (row.length - 1)) / 2;
-    const y = r * (h + gap);
-    for (const i of row) {
-      const [label, ic, tone] = items[i];
-      b += rect(x, y, widths[i], h, i === 0 ? 34 : 20, tone === 'high' ? C.high : C[tone]);
-      b += icon(ic, x + pad + 15, y + h / 2, 34, ON[tone]) + text(label, x + pad + 42, y + 44, size, ON[tone], F.b);
-      x += widths[i] + gap;
-    }
+    const widths = row.map((i) => width(BUILT[i][0], size, F.b) + pad * 2 + size * 1.5);
+    let x = mid - (widths.reduce((n, w) => n + w, 0) + gap * (row.length - 1)) / 2;
+    const y = top + r * (h + gap);
+    row.forEach((i, k) => {
+      const [label, ic, tone] = BUILT[i];
+      b += rect(x, y, widths[k], h, h / 2, tone === 'high' ? C.high : C[tone]);
+      b += icon(ic, x + pad + size * 0.5, y + h / 2, size * 1.25, ON[tone]) + text(label, x + pad + size * 1.5, y + h / 2 + size * 0.36, size, ON[tone], F.b);
+      x += widths[k] + gap;
+    });
   });
-  save('built-on', 1200, h * 2 + gap, 'Built on ' + items.map((i) => i[0]).join(', '), b);
-}
-
-// ---- core features, three to a row
-const card = (name, title, desc, ic, kind, tone) => {
-  let b = rect(6, 6, 388, 338, 46, C.surface) + shape(kind, 80, 82, 100, C[tone]) + icon(ic, 80, 82, 46, ON[tone]);
-  b += text(title, 34, 182, 34, C.ink, F.xb);
-  const lines = wrap(desc, 336, 23);
-  if (lines.length > 4) throw new Error(name + ': description too long');
-  lines.forEach((l, i) => { b += text(l, 34, 224 + i * 32, 23, C.muted); });
-  if (width(title, 34, F.xb) > 340) throw new Error(name + ': title too wide');
-  save('card-' + name, 400, 350, `${title}. ${desc}`, b);
+  return b;
 };
-card('waves', 'Waves', 'Every download is a card with its speed and time left. Swipe to pause or remove.', 'download', 'sunny', 'orange');
-card('video', 'Video sites', 'Save video or audio from many sites. Pick the quality or a whole playlist.', 'play-box-multiple', 'puffy', 'blue');
-card('torrents', 'Torrents', 'Choose files and priorities, watch peers, and play while it downloads.', 'magnet', 'c8', 'teal');
-card('browser', 'Browser', 'Finds files and streams on a page, and blocks ads and pop-ups.', 'web', 'c9', 'blue');
-card('search', 'Search', 'Search many sources at once and add a result in one tap.', 'magnify', 'p10', 'teal');
-card('share', 'Share to Waaver', 'Share a link, magnet or torrent from any app and it starts.', 'share-variant', 'flower', 'orange');
-card('feeds', 'Feeds and Radar', 'Follow RSS feeds, add matches by rule and watch for a title.', 'rss', 'c8', 'teal');
-card('rules', 'Rules', 'Wi-Fi or VPN only, battery limits, schedules and speed limits.', 'tune-variant', 'burst', 'orange');
-card('controls', 'Quick controls', 'Forty switches and shortcuts. Put the ones you use on top of Settings.', 'view-grid-plus', 'sunny', 'blue');
-card('looks', 'Your colours', 'Material 3 Expressive with nine palettes or your own. Light and dark.', 'palette', 'flower', 'orange');
-card('sounds', 'Sounds and haptics', 'Seven sound packs and vibration, each with its own switch.', 'music', 'p8', 'blue');
-card('private', 'Private', 'Stays on your phone. No ads, no analytics, no trackers.', 'shield-check', 'puffy', 'teal');
-
-// ---- phones
-for (const [name, label] of [['waves', 'Waves'], ['download', 'A download'], ['appearance', 'Appearance'], ['settings', 'Settings']]) {
-  let b = phone('p-' + name, name, 16, 16, 368);
-  const w = width(label, 30, F.b) + 64;
-  b += rect(200 - w / 2, 832, w, 64, 32, C.surface) + text(label, 200, 875, 30, C.ink, F.b, 'middle');
-  save('phone-' + name, 400, 904, label + ' screen', b);
+const BUILT_LABEL = 'Built on ' + BUILT.map((i) => i[0]).join(', ');
+{
+  let b = shape('sunny', 958, 196, 440, C.sea) + mark(799, 4, 0.62);
+  b += text('Waaver', 62, 232, 200, C.ink, F.title);
+  b += text('Download almost any link.', 66, 304, 46, C.ink, F.xb);
+  b += text('Videos, files, magnets and torrents. One Android app.', 66, 350, 27, C.muted);
+  b += text('BUILT ON', 600, 424, 20, C.muted, F.xb, 'middle') + chips([[0, 1, 2, 3, 4, 5]], 600, 442, 21);
+  b += water(1200, 540, 600, 13, 240, C.teal) + water(1200, 562, 600, 11, 200, C.high);
+  save('hero', 1200, 580, 'Waaver: download almost any link. ' + BUILT_LABEL, framed(1200, 580, 56, C.bg, b));
 }
+{
+  let b = shape('sunny', 300, 170, 330, C.sea) + mark(172, 14, 0.5);
+  b += text('Waaver', 300, 450, 150, C.ink, F.title, 'middle');
+  b += text('Download almost any link.', 300, 505, 36, C.ink, F.xb, 'middle');
+  b += text('Videos, files, magnets and torrents.', 300, 548, 26, C.muted, F.m, 'middle');
+  b += text('BUILT ON', 300, 614, 22, C.muted, F.xb, 'middle') + chips([[0, 1], [2, 3], [4, 5]], 300, 634, 24);
+  b += water(600, 850, 910, 11, 200, C.teal) + water(600, 872, 910, 10, 150, C.high);
+  save('hero-m', 600, 900, 'Waaver: download almost any link. ' + BUILT_LABEL, framed(600, 900, 48, C.bg, b));
+}
+
+// ---- core features
+const FEATURES = [
+  ['Waves', 'Every download is a card with its speed and time left. Swipe to pause or remove.', 'download', 'sunny', 'orange'],
+  ['Video sites', 'Save video or audio from many sites. Pick the quality or a whole playlist.', 'play-box-multiple', 'puffy', 'blue'],
+  ['Torrents', 'Choose files and priorities, watch peers, and play while it downloads.', 'magnet', 'c8', 'teal'],
+  ['Browser', 'Finds files and streams on a page, and blocks ads and pop-ups.', 'web', 'c9', 'blue'],
+  ['Search', 'Search many sources at once and add a result in one tap.', 'magnify', 'p10', 'teal'],
+  ['Share to Waaver', 'Share a link, magnet or torrent from any app and it starts.', 'share-variant', 'flower', 'orange'],
+  ['Feeds and Radar', 'Follow RSS feeds, add matches by rule and watch for a title.', 'rss', 'c8', 'teal'],
+  ['Rules', 'Wi-Fi or VPN only, battery limits, schedules and speed limits.', 'tune-variant', 'burst', 'orange'],
+  ['Quick controls', 'Forty switches and shortcuts. Put the ones you use on top of Settings.', 'view-grid-plus', 'sunny', 'blue'],
+  ['Your colours', 'Material 3 Expressive with nine palettes or your own. Light and dark.', 'palette', 'flower', 'orange'],
+  ['Sounds and haptics', 'Seven sound packs and vibration, each with its own switch.', 'music', 'p8', 'blue'],
+  ['Private', 'Stays on your phone. No ads, no analytics, no trackers.', 'shield-check', 'puffy', 'teal'],
+];
+const FEATURES_LABEL = 'Core features: ' + FEATURES.map((f) => f[0]).join(', ');
+const lines = (s, max, limit, size, x, y, step) => {
+  const list = wrap(s, max, size);
+  if (list.length > limit) throw new Error('too long: ' + s);
+  return list.map((l, i) => text(l, x, y + i * step, size, C.muted)).join('');
+};
+{
+  let b = '';
+  FEATURES.forEach(([title, desc, ic, kind, tone], i) => {
+    const x = (i % 3) * 402, y = Math.floor(i / 3) * 342;
+    b += rect(x + 4, y + 4, 388, 328, 46, C.surface) + shape(kind, x + 78, y + 78, 96, C[tone]) + icon(ic, x + 78, y + 78, 44, ON[tone]);
+    b += text(title, x + 32, y + 172, 34, C.ink, F.xb) + lines(desc, 336, 4, 23, x + 32, y + 212, 31);
+  });
+  save('features', 1200, 1364, FEATURES_LABEL, b);
+}
+{
+  let b = '';
+  FEATURES.forEach(([title, desc, ic, kind, tone], i) => {
+    const y = i * 176;
+    b += rect(0, y, 600, 164, 40, C.surface) + shape(kind, 76, y + 82, 100, C[tone]) + icon(ic, 76, y + 82, 46, ON[tone]);
+    b += text(title, 146, y + 52, 32, C.ink, F.xb) + lines(desc, 428, 3, 23, 146, y + 90, 30);
+  });
+  save('features-m', 600, FEATURES.length * 176 - 12, FEATURES_LABEL, b);
+}
+
+// ---- a quick look
+const SCREENS = [['waves', 'Waves'], ['download', 'A download'], ['appearance', 'Appearance'], ['settings', 'Settings']];
+const look = (name, w, h, perRow, step, left) => {
+  let b = '';
+  SCREENS.forEach(([file, label], i) => {
+    const x = left + (i % perRow) * step, y = 16 + Math.floor(i / perRow) * 668;
+    b += phone('p' + i, file, x, y, 260);
+    const lw = width(label, 26, F.b) + 52;
+    b += rect(x + 130 - lw / 2, y + 586, lw, 54, 27, C.surface) + text(label, x + 130, y + 622, 26, C.ink, F.b, 'middle');
+  });
+  save(name, w, h, 'Screens: ' + SCREENS.map((s) => s[1]).join(', '), b);
+};
+look('look', 1200, 676, 4, 302, 17);
+look('look-m', 600, 1344, 2, 304, 18);
 
 // ---- the ship: front on, carrying your files (the app's ferry, SailStrip.tsx, grown into a cargo ship)
-{
-  let b = shape('sunny', 862, 190, 470, C.high);
-  b += text('Your files,', 64, 112, 74, C.ink, F.title) + text('aboard.', 64, 190, 74, C.orange, F.title);
-  wrap('In the app, a ship sails as far as your downloads have got. When they all arrive, it drops anchor.', 400, 25).forEach((l, i) => {
-    b += text(l, 66, 246 + i * 36, 25, C.ink);
-  });
-  b += water(1200, 368, 460, 9, 200, C.teal, 9);
-
-  let ship = '';
-  // bridge, behind the cargo
-  ship += rect(790, 62, 144, 68, 24, C.ink) + rect(852, 38, 20, 32, 8, C.ink) + shape('p8', 862, 34, 30, C.teal);
+const SHIP_SAYS = 'In the app, a ship sails as far as your downloads have got. When they all arrive, it drops anchor.';
+const SHIP_LABEL = 'A cargo ship seen from the front, loaded with files. ' + SHIP_SAYS;
+// Drawn once for the wide banner, around x 862; the tall one moves it.
+const cargo = () => {
+  let ship = rect(790, 62, 144, 68, 24, C.ink) + rect(852, 38, 20, 32, 8, C.ink) + shape('p8', 862, 34, 30, C.teal);
   for (let i = 0; i < 3; i++) ship += rect(806 + i * 40, 78, 32, 24, 9, C.deep);
-  // cargo: one container per file
   const tones = { blue: C.blue, teal: C.teal, orange: C.orange, ink: C.ink, high: C.deep };
   const stack = (row, y) => {
     const cw = 84, gap = 6;
@@ -223,30 +239,20 @@ for (const [name, label] of [['waves', 'Waves'], ['download', 'A download'], ['a
   ship += `<path d="M672 318V362" stroke="${C.muted}" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 13" fill="none"/>`;
   ship += `<g transform="translate(636 354) scale(3)" fill="none" stroke="${C.ink}" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="2.5" stroke-width="2"/><path d="M12 7.4V20.4M8.2 10.4H15.8" stroke-width="2.8"/><path d="M2.4 12.2L7.6 15.4L6.3 16.4C7.6 18 9.6 19 12 19C14.4 19 16.4 18 17.7 16.4L16.4 15.4L21.6 12.2C21.8 18 17.4 22 12 22C6.6 22 2.2 18 2.4 12.2Z" fill="${C.ink}" stroke-width="1"/></g>`;
   rules.add('@keyframes ride{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}');
-  b += `<g style="animation:ride 4.5s ease-in-out infinite">${ship}</g>`;
-  b += water(1200, 414, 470, 11, 240, C.high, 7);
-  save('voyage', 1200, 450, 'A cargo ship seen from the front, loaded with files. In the app, a ship sails as far as your downloads have got, then drops anchor.', framed(1200, 450, 56, C.sea, b));
-}
-
-// ---- read more: cards that open a page
-const more = (name, title, sub, ic, kind, tone) => {
-  let b = rect(6, 6, 388, 208, 46, C.surface) + shape(kind, 70, 70, 80, C[tone]) + icon(ic, 70, 70, 36, ON[tone]);
-  b += icon('arrow-top-right', 342, 62, 44, C.muted) + text(title, 32, 150, 32, C.ink, F.xb) + text(sub, 32, 188, 21, C.muted);
-  if (width(title, 32, F.xb) > 340 || width(sub, 21) > 340) throw new Error(name + ': too wide');
-  save('more-' + name, 400, 220, `${title}. ${sub}`, b);
+  return `<g style="animation:ride 4.5s ease-in-out infinite">${ship}</g>`;
 };
-more('guide', 'User guide', 'First launch, adding, managing', 'book-open-variant', 'sunny', 'blue');
-more('features', 'Every feature', 'The full list, in tables', 'view-list', 'puffy', 'teal');
-more('faq', 'Questions', 'When something does not work', 'help', 'c9', 'orange');
-more('build', 'Build it', 'Expo Go, real builds, updates', 'hammer-wrench', 'p8', 'orange');
-more('privacy', 'Privacy and limits', 'What it stores and contacts', 'shield-lock', 'burst', 'blue');
-more('develop', 'Contribute', 'Commands, layout, licence', 'code-braces', 'flower', 'teal');
-
-// ---- footer
 {
-  let b = water(1200, 150, 220, 12, 240, C.teal) + water(1200, 174, 220, 10, 200, C.high);
-  b += mark(562, 8, 0.15);
-  b += text('Free software, made in Addis Ababa', 600, 124, 28, C.ink, F.b, 'middle');
-  save('footer', 1200, 200, 'Waaver: free software, made in Addis Ababa', framed(1200, 200, 56, C.bg, b));
+  let b = shape('sunny', 862, 190, 470, C.high);
+  b += text('Your files,', 64, 112, 74, C.ink, F.title) + text('aboard.', 64, 190, 74, C.orange, F.title);
+  wrap(SHIP_SAYS, 400, 25).forEach((l, i) => { b += text(l, 66, 246 + i * 36, 25, C.ink); });
+  b += water(1200, 368, 460, 9, 200, C.teal, 9) + cargo() + water(1200, 414, 470, 11, 240, C.high, 7);
+  save('voyage', 1200, 450, SHIP_LABEL, framed(1200, 450, 56, C.sea, b));
 }
-console.log('ok', fs.readdirSync(out).filter((f) => f.endsWith('.svg')).length, 'files');
+{
+  let b = shape('sunny', 300, 440, 500, C.high);
+  b += text('Your files,', 40, 96, 72, C.ink, F.title) + text('aboard.', 40, 172, 72, C.orange, F.title);
+  wrap(SHIP_SAYS, 520, 26).forEach((l, i) => { b += text(l, 42, 222 + i * 36, 26, C.ink); });
+  b += water(600, 638, 730, 9, 200, C.teal, 9) + `<g transform="translate(-562 270)">${cargo()}</g>` + water(600, 684, 740, 11, 150, C.high, 7);
+  save('voyage-m', 600, 720, SHIP_LABEL, framed(600, 720, 48, C.sea, b));
+}
+console.log('ok', fs.readdirSync(out).filter((f) => f.endsWith('.svg')).join(' '));
