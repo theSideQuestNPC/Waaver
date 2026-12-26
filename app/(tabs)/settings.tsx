@@ -2,7 +2,6 @@ import { useThemeM3 } from '../../context/ThemeM3Provider';
 import { useSoundPrefs } from '../../utils/sounds';
 import { PopIn } from '../../components/motion/PopIn';
 import { QuickControls } from '../../components/settings/QuickControls';
-import { PlainIconButtons } from '../../components/ui/IconButton';
 import { useHasUpdate } from '../../components/settings/updates/useHasUpdate';
 import { announcementIds, useSeenAnnouncements } from '../../utils/prefs/announcements';
 import { soundPackName } from '../../utils/sounds/registry';
@@ -326,20 +325,19 @@ export default function SettingsIndex() {
             <View style={styles.searchField}>
               <SettingsSearchField query={query} onChangeQuery={setQuery} />
             </View>
-            <PlainIconButtons.Provider value>
-              <IconButton
-                icon={editing ? 'check' : 'pencil'}
-                bare
-                onPress={() => {
-                  haptic('select');
-                  // The controls are not shown while a search is typed.
-                  setQuery('');
-                  setEditing(searching || !editing);
-                }}
-                accessibilityLabel={editing ? 'Done editing quick controls' : 'Edit quick controls'}
-              />
-              <IconButton icon="announcement" bare dot={hasNews} onPress={() => router.push('/settings/announcements' as never)} accessibilityLabel={hasNews ? 'Announcements, new' : 'Announcements'} />
-            </PlainIconButtons.Provider>
+            <IconButton
+              icon={editing ? 'check' : 'pencil'}
+              bare
+              color={colors.accent}
+              onPress={() => {
+                haptic('select');
+                // The controls are not shown while a search is typed.
+                setQuery('');
+                setEditing(searching || !editing);
+              }}
+              accessibilityLabel={editing ? 'Done editing quick controls' : 'Edit quick controls'}
+            />
+            <IconButton icon="announcement" bare color={colors.accent} dot={hasNews} onPress={() => router.push('/settings/announcements' as never)} accessibilityLabel={hasNews ? 'Announcements, new' : 'Announcements'} />
           </View>
         ) : (
           <SettingsSearchField query={query} onChangeQuery={setQuery} />
