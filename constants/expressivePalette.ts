@@ -62,24 +62,43 @@ const OCEAN: { light: ExpressiveBaseRoles; dark: ExpressiveBaseRoles } = {
 };
 
 /**
+ * Night accents, as a Material 3 dark scheme has them: the palette's own hues as soft, light tones with a deep ink of the
+ * same hue. The daytime colours are too strong on a dark page. `hues` overrides where the daytime hue looks wrong at night.
+ */
+function atNight(light: ExpressiveBaseRoles, hues?: { a?: number; b?: number; c?: number }): ExpressiveBaseRoles {
+  const tone = (hex: string, s: number, v: number, hue?: number) => {
+    const own = hexToHsv(hex);
+    const grey = own.s < 0.08;
+    const h = hue ?? own.h;
+    return { bg: hsvToHex({ h, s: grey ? 0 : s, v }), fg: hsvToHex({ h, s: grey ? 0 : 0.7, v: 0.2 }) };
+  };
+  const a = tone(light.a, 0.34, 0.93, hues?.a);
+  const b = tone(light.b, 0.4, 0.76, hues?.b);
+  const c = tone(light.c, 0.48, 0.95, hues?.c);
+  return { ...OCEAN.dark, a: a.bg, aon: a.fg, b: b.bg, bon: b.fg, c: c.bg, con: c.fg, hero: a.bg, heron: a.fg, heroAcc: c.fg };
+}
+
+/**
  * Each palette is one colour family: a deep primary under white ink, a secondary that is its neighbour on the wheel (a different
  * hue, not the primary made lighter; scripts/test-color-presets.js keeps them 20 to 60 degrees apart), and
  * one warm (or, for Abyss, cool) accent used sparingly. Surfaces come from the primary's hue.
  */
-function likeOcean(a: string, b: string, bon: string, c: string, con: string) {
-  return { light: { ...OCEAN.light, a, aon: '#FFFFFF', b, bon, c, con, hero: a, heron: '#FFFFFF', heroAcc: c }, dark: OCEAN.dark };
+function likeOcean(a: string, b: string, bon: string, c: string, con: string, night?: { b?: number; c?: number }) {
+  const light = { ...OCEAN.light, a, aon: '#FFFFFF', b, bon, c, con, hero: a, heron: '#FFFFFF', heroAcc: c };
+  return { light, dark: atNight(light, night) };
 }
 
 const ALL: Record<PresetKey, { light: ExpressiveBaseRoles; dark: ExpressiveBaseRoles }> = {
-  ocean: OCEAN,
+  // Night Ocean is a calm blue with a slate second colour and sand, not the daytime teal.
+  ocean: { light: OCEAN.light, dark: atNight(OCEAN.light, { a: 222, b: 200, c: 34 }) },
   lagoon: likeOcean('#0E6A5C', '#6ACB86', '#04290F', '#F5C766', '#382800'),
-  fern: likeOcean('#336A34', '#B9CD55', '#232B04', '#E8A45F', '#3A1F05'),
-  rose: likeOcean('#9C3259', '#E693CB', '#3D0A2E', '#F3C280', '#3A2405'),
-  plum: likeOcean('#5C3A8A', '#D09CE2', '#310A40', '#F5BB6D', '#3A2405'),
+  fern: likeOcean('#336A34', '#B9CD55', '#232B04', '#E8A45F', '#3A1F05', { b: 78, c: 14 }),
+  rose: likeOcean('#9C3259', '#E693CB', '#3D0A2E', '#F3C280', '#3A2405', { b: 310 }),
+  plum: likeOcean('#5C3A8A', '#D89ADF', '#340A3D', '#F5BB6D', '#3A2405', { b: 298 }),
   coral: likeOcean('#A2452F', '#EE8EA6', '#400A18', '#F1CD8D', '#392600'),
-  abyss: likeOcean('#2C4791', '#6CC2E8', '#042536', '#63D0C0', '#02302A'),
-  seaglass: likeOcean('#2E6C70', '#A2D4B4', '#0A2A16', '#E8B6A1', '#3E1D11'),
-  pearl: likeOcean('#575672', '#D8B3D2', '#331C2E', '#E6C79D', '#38280F'),
+  abyss: likeOcean('#2C4791', '#6CC2E8', '#042536', '#5ED99E', '#02301F'),
+  seaglass: likeOcean('#2E6C70', '#A2D4B4', '#0A2A16', '#EFA98C', '#3E1D11'),
+  pearl: likeOcean('#575672', '#D8B3D2', '#331C2E', '#EDB868', '#38280F'),
 };
 
 function parse(hex: string): [number, number, number] {
@@ -113,7 +132,8 @@ export function roleCycle(r: Pick<ExpressiveBaseRoles, 'a' | 'aon' | 'b' | 'bon'
   }
   if (t === 1) return { bg: r.b, fg: r.bon };
   // The third is a lighter tone of the primary, not the tertiary, so no card looks like the dock's yellow Add button.
-  const bg = mixHex(r.a, '#FFFFFF', 0.35);
+  const night = contrastRatio(r.ink, '#000000') > contrastRatio(r.ink, '#FFFFFF');
+  const bg = night ? mixHex(r.a, '#000000', 0.55) : mixHex(r.a, '#FFFFFF', 0.35);
   return { bg, fg: ensureContrast(r.ink, bg, 4.5) };
 }
 
@@ -183,28 +203,14 @@ function tonalSurfaces(primary: string, dark: boolean): Pick<ExpressiveBaseRoles
   return { bg: tone(s, 0.975), s1: '#FFFFFF', s2: tone(s * 1.8, 0.93), line: tone(s * 2.4, 0.86), dock: '#FFFFFF', pill: tone(warm ? 0.12 : 0.28, 0.18) };
 }
 
+function calm(hex: string): string {
+  const { h, s, v } = hexToHsv(hex);
+  return hsvToHex({ h, s: s * 0.68, v });
+}
+
 export function buildExpressiveRoles({ preset, dark, contrast, pureBlack, scheme, boldness = 1, minContrast }: BuildRolesInput): ExpressiveRoles {
-  const lightBase = preset === 'custom' ? undefined : ALL[preset].light;
   const base = preset === 'custom' ? fromScheme(scheme, dark) : ALL[preset][dark ? 'dark' : 'light'];
   const r: ExpressiveBaseRoles = { ...base };
-  // A preset keeps its colours in both modes: only the surfaces, ink and contrast change in dark mode. Custom already
-  // comes from the mode's own M3 scheme.
-  if (dark && lightBase) {
-    r.a = lightBase.a;
-    r.aon = lightBase.aon;
-    r.b = lightBase.b;
-    r.bon = lightBase.bon;
-    r.c = lightBase.c;
-    r.con = lightBase.con;
-    r.hero = lightBase.hero;
-    r.heron = lightBase.heron;
-    r.heroAcc = lightBase.heroAcc;
-    // A little deeper at night. Text is re-checked below.
-    r.a = mixHex(r.a, '#000000', 0.18);
-    r.b = mixHex(r.b, '#000000', 0.08);
-    r.c = mixHex(r.c, '#000000', 0.05);
-    r.hero = mixHex(r.hero, '#000000', 0.18);
-  }
   // Ocean keeps its pinned charcoal in dark; every other preset takes surfaces derived from its hue (see above).
   if (preset !== 'custom' && !(dark && preset === 'ocean')) {
     Object.assign(r, tonalSurfaces(r.a, dark));
@@ -228,20 +234,25 @@ export function buildExpressiveRoles({ preset, dark, contrast, pureBlack, scheme
   }
   // The page is the lightest tint of the primary; at night a matte near-black of its hue (Pure black keeps its own).
   if (!dark) {
+    // Big blocks of full-strength colour glare on a light screen, so the accents give up some of theirs.
+    r.a = calm(r.a);
+    r.b = calm(r.b);
+    r.hero = calm(r.hero);
     // A clear step between the page and its cards, or the cards all but vanish.
     r.bg = washHex(r.a, 0.9);
     r.s1 = '#FFFFFF';
     r.s2 = washHex(r.a, 0.66);
     r.ink2 = ensureContrast(r.ink2, r.s2, 4.5);
   } else if (!pureBlack) {
-    // Matte: a near-black of the primary with a little of the secondary in it, so it is lit, not black. Warm hues take less, or they turn brown.
+    // Matte: the primary's hue at low strength for the page, a clearer step for cards and chips so they keep colour.
+    // Warm hues take less, or they turn brown.
     const { h } = hexToHsv(r.a);
-    const s = h >= 8 && h <= 105 ? 0.3 : 0.58;
-    r.bg = mixHex(hsvToHex({ h, s, v: 0.11 }), r.b, 0.1);
-    // Only the page is matte. Cards and chips keep the primary's colour, or the screen goes lifeless.
-    r.s1 = mixHex(r.a, '#000000', 0.26);
-    r.s2 = mixHex(r.a, '#000000', 0.08);
-    r.line = mixHex(r.a, '#000000', 0.06);
+    const warm = h >= 8 && h <= 105;
+    const tone = (s: number, v: number) => hsvToHex({ h, s: warm ? s * 0.6 : s, v });
+    r.bg = tone(0.22, 0.095);
+    r.s1 = tone(0.34, 0.17);
+    r.s2 = tone(0.42, 0.25);
+    r.line = tone(0.34, 0.32);
     r.ink = ensureContrast(r.ink, r.s2, 7);
     r.ink2 = ensureContrast(r.ink2, r.s2, 4.5);
   }
@@ -291,9 +302,9 @@ export function tonalTile(r: Pick<ExpressiveBaseRoles, 'a' | 'b' | 'c'>, which: 
   return { bg, fg };
 }
 
-/** The dock's fill: the secondary colour made a little bolder, so the dock stands out from the page. */
+/** The dock's fill: the secondary colour made a touch bolder, so the dock stands out from the page. */
 export function dockSurface(r: ExpressiveRoles): string {
-  return boldenHex(r.b, 1.35);
+  return boldenHex(r.b, 1.1);
 }
 
 /** The selected item in the dock: a lighter tone of the dock's own colour, with its ink checked. */

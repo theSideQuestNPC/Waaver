@@ -124,10 +124,9 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       colors.textFaint = mixHex(r.ink2, r.bg, 0.3);
       // Primary is the action fill and the text/icon accent, so the palette's main colour (violet by default) carries the
       // app's buttons and selected states. Tertiary stays for highlights that name it (the Add button, refresh).
-      // At night the surfaces are shades of the primary too, so the accent is a step lighter to stand out from them.
-      colors.accent = expressiveDark ? liftHex(r.a) : r.a;
-      colors.onAccent = expressiveDark ? ensureContrast(r.aon, colors.accent, 4.5) : r.aon;
-      // The accent colour stays the same in both modes. As text on a surface it is lifted only as far as it must be to read.
+      colors.accent = r.a;
+      colors.onAccent = r.aon;
+      // As text on a surface the accent is lifted only as far as it must be to read.
       colors.accentText = ensureContrast(r.a, r.bg, 4.5);
       colors.download = r.a;
       colors.upload = r.a;

@@ -9,7 +9,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { alpha, spacing, type } from '../../constants/theme';
 import { mixHex } from '../../constants/expressivePalette';
 import { SETTINGS_ACCENTS, SETTINGS_BLACK, SETTINGS_SHAPES, SETTINGS_WHITE } from '../../constants/settingsAccents';
-import { ensureContrast } from '../../utils/color';
+import { ensureContrast, boldenHex } from '../../utils/color';
 import { PixelIcon, type PixelIconName } from '../PixelIcon';
 import { GoogleIcon, ROW_ICONS } from '../WaaverIcon';
 
@@ -65,7 +65,7 @@ export interface SettingAccent {
 
 /** A settings route's group colour. */
 export function groupColor(slug: string): string {
-  return SETTINGS_ACCENTS[slug] ?? SETTINGS_ACCENTS[FAMILY.find(([re]) => re.test(slug))?.[1] ?? 'about'];
+  return boldenHex(SETTINGS_ACCENTS[slug] ?? SETTINGS_ACCENTS[FAMILY.find(([re]) => re.test(slug))?.[1] ?? 'about'], 0.72);
 }
 
 export function useSettingAccent(): SettingAccent | null {

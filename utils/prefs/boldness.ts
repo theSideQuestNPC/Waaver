@@ -3,8 +3,8 @@ import { useSyncExternalStore } from 'react';
 import { kvGet, kvSet } from './kv.ts';
 
 export const BOLDNESS_KEY = 'waaver.theme.boldness.v1';
-/** Bolder than the plain palette from the start; 50 is the palette exactly as defined. */
-export const DEFAULT_BOLDNESS = 75;
+/** A touch bolder than the plain palette from the start; 50 is the palette exactly as defined. */
+export const DEFAULT_BOLDNESS = 58;
 
 const listeners = new Set<() => void>();
 let cache: number | null = null;
