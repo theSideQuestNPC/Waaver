@@ -252,16 +252,31 @@ def m_keycap(tile, outline, side, face, m):
     ring = outer + " " + cells_path(KEY_SIDE, u, o, o + u)
     return layers, [(ring, True, ""), (mp, False, "")], "keycap"
 
-# ---- the Waaver icon: a download arrow over a wave, as filled polygons ----------------------
-# Drawn like assets/app-icons/waaver-icon.svg (512 canvas, artwork at .6), mapped onto the 108 tile. Strokes are
-# turned into outlines here, so the icon is plain filled paths like every other one (no strokes, no PNGs).
-W_TILE, W_WAVE, W_ARROW = "#1E1E1E", "#B68CFF", "#4C14BE"
-W_S = 0.6 * 108 / 512
-def w_pt(x, y, rot=0.0):
-    if rot:
-        a = math.radians(rot); c, s_ = math.cos(a), math.sin(a)
-        x, y = 256 + (x - 256) * c - (y - 190) * s_, 190 + (x - 256) * s_ + (y - 190) * c
-    return (54 + (x - 256) * W_S, 54 + (y - 259) * W_S)
+# ---- the Waaver icon: an arrow diving into the sea, as filled polygons ------------------------
+# The same 512-box shapes as components/brand/WaaverMark.tsx, mapped onto the 108 tile. Curves and strokes are turned
+# into outlines here, so the icon is plain filled paths like every other one (no strokes, no PNGs).
+W_TILE, W_ARROW, W_SEA, W_TIDE = "#0F5E8C", "#F3FAFD", "#8FCBEA", "#2DB4BC"
+W_S = 0.55 * 108 / 512
+W_SRC = open(os.path.join(ROOT, "components/brand/WaaverMark.tsx"), encoding="utf-8").read()
+def w_src(const):
+    return re.search(const + r" =\s*'([^']+)'", W_SRC).group(1)
+def w_pt(x, y):
+    return (54 + (x - 256) * W_S, 54 + (y - 260) * W_S)
+def w_flat(d, step=0.12):
+    """A closed M/L/C/A path (every arc the short way round, clockwise) as points on the 108 tile."""
+    pts = []
+    for cmd, nums in re.findall(r"([MLCAZ])([^MLCAZ]*)", d):
+        n = [float(v) for v in nums.split()]
+        if cmd in "ML": pts.append((n[0], n[1]))
+        elif cmd == "C": pts += w_bez(pts[-1], n[0:2], n[2:4], n[4:6])[1:]
+        elif cmd == "A":
+            (x0, y0), r, x1, y1 = pts[-1], n[0], n[5], n[6]
+            q = math.hypot(x1 - x0, y1 - y0); h = math.sqrt(max(r * r - q * q / 4, 0)) * (1 if n[4] else -1)
+            cx, cy = (x0 + x1) / 2 - (y1 - y0) / q * h, (y0 + y1) / 2 + (x1 - x0) / q * h
+            a0 = math.atan2(y0 - cy, x0 - cx); turn = 2 * math.asin(min(q / 2 / r, 1)) * (1 if n[4] else -1)
+            k = max(2, math.ceil(abs(turn) / step))
+            pts += [(cx + r * math.cos(a0 + turn * i / k), cy + r * math.sin(a0 + turn * i / k)) for i in range(1, k + 1)]
+    return [w_pt(*p) for p in pts]
 def w_bez(p0, p1, p2, p3, n=28):
     out = []
     for i in range(n + 1):
@@ -273,8 +288,6 @@ def w_area(pts):
     return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1])) / 2
 def w_ccw(pts):
     return pts if w_area(pts) >= 0 else pts[::-1]
-def w_circle(c, r, n=18):
-    return [(c[0] + r * math.cos(2 * math.pi * i / n), c[1] + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
 def w_d(polys):
     return " ".join("M" + "L".join(f"{num(x, 2)} {num(y, 2)}" for x, y in w_ccw(p)) + "Z" for p in polys)
 def w_stroke_open(pts, hw):
@@ -290,24 +303,13 @@ def w_stroke_open(pts, hw):
         return [(c[0] + hw * math.cos(a0 - math.pi * j / k), c[1] + hw * math.sin(a0 - math.pi * j / k)) for j in range(1, k)]
     end = cap(pts[-1], left[-1]); start = cap(pts[0], right[0])
     return left + end + right[::-1] + start
-def w_stroke_closed(pts, hw):
-    """Fill + round-join stroke of a closed polygon: the polygon, a bar on every edge and a disc on every corner."""
-    polys = [pts]
-    for a, b in zip(pts, pts[1:] + pts[:1]):
-        dx, dy = b[0] - a[0], b[1] - a[1]; ln = math.hypot(dx, dy) or 1
-        nx, ny = -dy / ln * hw, dx / ln * hw
-        polys.append([(a[0] + nx, a[1] + ny), (b[0] + nx, b[1] + ny), (b[0] - nx, b[1] - ny), (a[0] - nx, a[1] - ny)])
-        polys.append(w_circle(a, hw))
-    return polys
 def waaver(tile):
-    wave = w_bez(w_pt(96, 316), w_pt(150, 352), w_pt(200, 400), w_pt(256, 400)) + w_bez(w_pt(256, 400), w_pt(312, 400), w_pt(362, 352), w_pt(416, 316))[1:]
-    thin = w_bez(w_pt(140, 408), w_pt(185, 440), w_pt(220, 458), w_pt(256, 458)) + w_bez(w_pt(256, 458), w_pt(292, 458), w_pt(327, 440), w_pt(372, 408))[1:]
-    arrow = [w_pt(x, y, 5) for x, y in [(224, 78), (288, 78), (288, 196), (364, 196), (256, 300), (148, 196), (224, 196)]]
-    d_wave = w_d([w_stroke_open(wave, 30 * W_S)])
-    d_thin = w_d([w_stroke_open(thin, 1.25 * W_S)])
-    d_arrow = w_d(w_stroke_closed(arrow, 18 * W_S))
-    layers = [(W_WAVE, d_wave, False, ""), (W_WAVE, d_thin, False, ""), (W_ARROW, d_arrow, False, "")]
-    return layers, [(d_wave, False, ""), (d_thin, False, ""), (d_arrow, False, "")], "waaver"
+    hw = 37 * W_S
+    bars = [((130, 190), (256, 316)), ((256, 316), (382, 190))]
+    d_arrow = w_d([w_stroke_open([w_pt(*a), w_pt(*b)], hw) for a, b in bars] + [w_flat(w_src("MARK_DROP"))])
+    d_sea, d_tide, d_small = (w_d([w_flat(w_src(c))]) for c in ("MARK_SEA", "MARK_TIDE", "SEA_SMALL"))
+    layers = [(W_SEA, d_sea, False, ""), (W_TIDE, d_tide, False, ""), (W_ARROW, d_arrow, False, "")]
+    return layers, [(d_small, False, ""), (d_arrow, False, "")], "waaver"
 
 # ---- the catalogue: the 20 icons offered, in picker order -----------------------------
 TEAL, VOID, CARD, BORDER, MUTED = "#0B2A30", "#05070A", "#0D1117", "#1F2937", "#8B949E"

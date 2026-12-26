@@ -1,14 +1,15 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
-import { SoftShape } from '../expressive/SoftShape';
+import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import type { ExpressiveRoles } from '../../constants/expressivePalette';
 import { useReduceMotion } from '../motion/useReduceMotion';
 import { useTheme } from '../../context/ThemeContext';
-import { MARK_ARROW, MARK_RIPPLE, MARK_WAVE, useMarkColors } from './WaaverMark';
+import { useThemeM3 } from '../../context/ThemeM3Provider';
+import { ensureContrast } from '../../utils/color';
+import { MARK_ARROW, MARK_ARROW_W, MARK_DROP, MARK_SEA, MARK_TIDE, useMarkColors } from './WaaverMark';
 
-const WAVE = MARK_WAVE;
-const RIPPLE = MARK_RIPPLE;
+/** The ring that spreads under the mark when the arrow lands (Classic). */
+const RIPPLE = 'M140 408C185 440 220 458 256 458C292 458 327 440 372 408';
 /** The native splash screen's background (Void), so the hand-over from it is seamless. */
 const VOID = '#05070A';
 const SIZE = 160; // design-exception: same width the native splash draws the mark at (app.json imageWidth)
@@ -16,7 +17,7 @@ const BOX = 512;
 let played = false;
 
 /**
- * The Waaver splash (waaver-splash.svg): the arrow drops onto the wave, the wave squashes and ripples spread below it,
+ * The Classic splash: the arrow drops into the sea, the sea squashes and ripples spread below it,
  * then the splash fades out. It plays once per launch, over the app, and is skipped (a short still hold) with reduce motion.
  */
 function ClassicSplash({ onDone }: { onDone: () => void }) {
@@ -34,9 +35,11 @@ function ClassicSplash({ onDone }: { onDone: () => void }) {
       onDone();
       return undefined;
     }
-    played = true;
-    const scale = SIZE / BOX;
-    void scale;
+    // Only a splash that ran to its end counts: a saved Classic look arrives a moment after the first frame and takes over.
+    const end = () => {
+      played = true;
+      onDone();
+    };
     const sequence = reduce
       ? Animated.sequence([Animated.delay(500), Animated.timing(fade, { toValue: 0, duration: 200, useNativeDriver: true })]) // design-exception: splash choreography timing
       : Animated.sequence([
@@ -52,10 +55,10 @@ function ClassicSplash({ onDone }: { onDone: () => void }) {
           Animated.timing(fade, { toValue: 0, duration: 220, useNativeDriver: true }), // design-exception: splash choreography timing
         ]);
     sequence.start(({ finished }) => {
-      if (finished) onDone();
+      if (finished) end();
     });
     // Never let a stalled animation keep the app covered.
-    const guard = setTimeout(onDone, 3500); // design-exception: splash safety net
+    const guard = setTimeout(end, 3500); // design-exception: splash safety net
     return () => {
       clearTimeout(guard);
       sequence.stop();
@@ -89,11 +92,11 @@ function ClassicSplash({ onDone }: { onDone: () => void }) {
             </Svg>
           </Animated.View>
         ))}
-        {layer(<Path d={WAVE} stroke={mark.wave} strokeWidth={60} strokeLinecap="round" strokeLinejoin="round" fill="none" />, { transform: [{ scaleY: waveScaleY }] })}
-        {layer(<Path d={RIPPLE} stroke={mark.wave} strokeWidth={2.5} strokeLinecap="round" fill="none" />)}
+        {layer(<><Path d={MARK_SEA} fill={mark.wave} /><Path d={MARK_TIDE} fill={mark.ripple} /></>, { transform: [{ scaleY: waveScaleY }] })}
         <Animated.View style={[styles.layer, { opacity: arrowOpacity, transform: [{ translateY: arrowY }] }]}>
           <Svg width={SIZE} height={SIZE} viewBox={`0 0 ${BOX} ${BOX}`}>
-            <Path d={MARK_ARROW} transform="rotate(5 256 190)" fill={mark.arrow} stroke={mark.arrow} strokeWidth={36} strokeLinejoin="round" />
+            <Path d={MARK_DROP} fill={mark.arrow} />
+            <Path d={MARK_ARROW} fill="none" stroke={mark.arrow} strokeWidth={MARK_ARROW_W} strokeLinecap="round" strokeLinejoin="round" />
           </Svg>
         </Animated.View>
       </View>
@@ -104,22 +107,27 @@ function ClassicSplash({ onDone }: { onDone: () => void }) {
 /** Starts `anim` after `ms`, without blocking the animations beside it. */
 const at = (ms: number, anim: Animated.CompositeAnimation) => Animated.sequence([Animated.delay(ms), anim]);
 
-const BURST = 208; // design-exception: splash burst size
-const MARK = 112; // design-exception: logo size inside the burst
+const CREST = 44; // design-exception: height of the flood's wavy edge
+const SPARE = 0.3; // how much taller than the screen the flood is, so it hides the whole screen for a moment
+const LAND = 400; // design-exception: when the arrow hits the water
+const CREST_TOP = 'M0 22C60 0 140 0 200 22S340 44 400 22V45H0Z';
+const CREST_END = 'M0 -1H400V22C340 44 260 44 200 22S60 0 0 22Z';
+/** Where each drop flies when the arrow lands: how far out, how high, and its size. */
+const DROPS = [[-104, 74, 13], [-70, 112, 9], [-34, 88, 7], [38, 100, 8], [74, 118, 12], [108, 66, 9]] as const; // design-exception: splash drops
 
 /**
- * The Expressive splash: a soft burst springs in turning, the Waaver mark drops into it and rings spread out, then the
- * burst swells until its colour fills the screen and the splash fades away over the app. Skipped to a still hold with
- * reduce motion.
+ * The Expressive splash. It opens as the native splash leaves off (the still mark on Void), so nothing jumps. The arrow
+ * lifts, dives into the sea and throws up drops, then a flood in the theme's three colours rolls up the screen: while it
+ * covers everything the Void behind it goes, and its tail uncovers the app. Reduce motion gets a still hold and a fade.
  */
 function ExpressiveSplash({ onDone, r }: { onDone: () => void; r: ExpressiveRoles }) {
   const reduce = useReduceMotion();
-  const pop = useRef(new Animated.Value(0)).current;
-  const turn = useRef(new Animated.Value(0)).current;
-  const drop = useRef(new Animated.Value(0)).current;
-  const waveIn = useRef(new Animated.Value(0)).current;
-  const rings = useRef(new Animated.Value(0)).current;
-  const bloom = useRef(new Animated.Value(0)).current;
+  const { width, height } = useWindowDimensions();
+  const { seeds } = useThemeM3().expressiveTheme;
+  const dive = useRef(new Animated.Value(0)).current;
+  const squash = useRef(new Animated.Value(0)).current;
+  const drops = useRef(new Animated.Value(0)).current;
+  const flood = useRef(new Animated.Value(0)).current;
   const fade = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
@@ -127,24 +135,30 @@ function ExpressiveSplash({ onDone, r }: { onDone: () => void; r: ExpressiveRole
       onDone();
       return undefined;
     }
-    played = true;
+    // Only a splash that ran to its end counts: a saved Classic look arrives a moment after the first frame and takes over.
+    const end = () => {
+      played = true;
+      onDone();
+    };
     const sequence = reduce
-      ? Animated.sequence([Animated.timing(pop, { toValue: 1, duration: 1, useNativeDriver: true }), Animated.timing(drop, { toValue: 1, duration: 1, useNativeDriver: true }), Animated.timing(waveIn, { toValue: 1, duration: 1, useNativeDriver: true }), Animated.delay(500), Animated.timing(fade, { toValue: 0, duration: 200, useNativeDriver: true })]) // design-exception: splash choreography timing
-      : // One continuous run: every piece starts on its own offset while the one before it is still moving, so the burst,
-        // the wave, the arrow, the rings and the bloom overlap and nothing waits for a gap.
-        Animated.parallel([
-          Animated.spring(pop, { toValue: 1, damping: 9, stiffness: 190, mass: 0.8, useNativeDriver: true }),
-          Animated.timing(turn, { toValue: 1, duration: 620, easing: Easing.out(Easing.cubic), useNativeDriver: true }), // design-exception: splash choreography timing
-          at(110, Animated.timing(waveIn, { toValue: 1, duration: 300, easing: Easing.out(Easing.cubic), useNativeDriver: true })), // design-exception: splash choreography timing
-          at(190, Animated.spring(drop, { toValue: 1, damping: 10, stiffness: 240, mass: 0.7, useNativeDriver: true })), // design-exception: splash choreography timing
-          at(330, Animated.timing(rings, { toValue: 1, duration: 600, easing: Easing.out(Easing.cubic), useNativeDriver: true })), // design-exception: splash choreography timing
-          at(500, Animated.timing(bloom, { toValue: 1, duration: 360, easing: Easing.in(Easing.cubic), useNativeDriver: true })), // design-exception: splash choreography timing
-          at(850, Animated.timing(fade, { toValue: 0, duration: 200, useNativeDriver: true })), // design-exception: splash choreography timing
+      ? Animated.sequence([Animated.delay(500), Animated.timing(fade, { toValue: 0, duration: 200, useNativeDriver: true })]) // design-exception: splash choreography timing
+      : Animated.parallel([
+          at(60, Animated.sequence([
+            Animated.timing(dive, { toValue: -1, duration: 200, easing: Easing.out(Easing.cubic), useNativeDriver: true }), // design-exception: splash choreography timing
+            Animated.timing(dive, { toValue: 0.3, duration: 150, easing: Easing.in(Easing.quad), useNativeDriver: true }), // design-exception: splash choreography timing
+            Animated.spring(dive, { toValue: 0, damping: 9, stiffness: 260, mass: 0.7, useNativeDriver: true }),
+          ])),
+          at(LAND - 20, Animated.sequence([
+            Animated.timing(squash, { toValue: 1, duration: 90, easing: Easing.out(Easing.quad), useNativeDriver: true }), // design-exception: splash choreography timing
+            Animated.spring(squash, { toValue: 0, damping: 7, stiffness: 240, mass: 0.7, useNativeDriver: true }),
+          ])),
+          at(LAND, Animated.timing(drops, { toValue: 1, duration: 560, easing: Easing.linear, useNativeDriver: true })), // design-exception: splash choreography timing
+          at(780, Animated.timing(flood, { toValue: 1, duration: 820, easing: Easing.inOut(Easing.quad), useNativeDriver: true })), // design-exception: splash choreography timing
         ]);
     sequence.start(({ finished }) => {
-      if (finished) onDone();
+      if (finished) end();
     });
-    const guard = setTimeout(onDone, 2200); // design-exception: splash safety net
+    const guard = setTimeout(end, 2600); // design-exception: splash safety net
     return () => {
       clearTimeout(guard);
       sequence.stop();
@@ -152,43 +166,74 @@ function ExpressiveSplash({ onDone, r }: { onDone: () => void; r: ExpressiveRole
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const swell = bloom.interpolate({ inputRange: [0, 1], outputRange: [1, 11] });
-  const scale = Animated.multiply(pop, swell);
-  const rotate = turn.interpolate({ inputRange: [0, 1], outputRange: ['-120deg', '0deg'] });
-  const k = MARK / BOX;
-  const arrowY = drop.interpolate({ inputRange: [0, 1], outputRange: [-150 * k, 0] });
-  const fadeMark = bloom.interpolate({ inputRange: [0, 0.35], outputRange: [1, 0], extrapolate: 'clamp' });
-  const arrowOpacity = Animated.multiply(drop.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 1, 1] }), fadeMark);
-  const waveOpacity = Animated.multiply(waveIn, fadeMark);
-  const waveY = waveIn.interpolate({ inputRange: [0, 1], outputRange: [10 * k, 0] });
-  const ring = (i: number) => ({
-    opacity: rings.interpolate({ inputRange: [0, 0.1, 1], outputRange: [0, 0.55 - i * 0.18, 0] }),
-    transform: [{ scale: rings.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1.5 + i * 0.35] }) }],
-  });
+  const k = SIZE / BOX;
+  const body = height * (1 + SPARE);
+  const tall = body + CREST * 2;
+  // The front layer hides the whole screen from `full` to `full + spare`, in the flood's own progress; the Void goes in between.
+  const lag = 0.12; // design-exception: how far the front colour trails the first one
+  const travel = height + tall;
+  const covered = lag + (1 - lag) * ((height + CREST + (height * SPARE) / 2) / travel);
+  const behind = flood.interpolate({ inputRange: [0, covered - 0.01, covered + 0.01, 1], outputRange: [1, 1, 0, 0] });
+  const arrowY = dive.interpolate({ inputRange: [-1, 0, 1], outputRange: [-96 * k, 0, 60 * k] });
+  const seaStyle = {
+    transformOrigin: '50% 90%',
+    transform: [
+      { scaleX: squash.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) },
+      { scaleY: squash.interpolate({ inputRange: [0, 1], outputRange: [1, 0.84] }) },
+    ],
+  };
+  // On Void whatever the theme, so each colour is lifted until it reads there.
+  const on = (hex: string) => ensureContrast(hex, VOID, 4.5);
+  const steps = [0, 0.25, 0.5, 0.75, 1];
+
   return (
-    <Animated.View style={[styles.root, { backgroundColor: r.bg, opacity: fade }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {[0, 1].map((i) => (
-        <Animated.View key={i} style={[styles.ringLayer, ring(i)]}>
-          <Svg width={BURST} height={BURST} viewBox="0 0 100 100">
-            <Circle cx={50} cy={50} r={46} stroke={r.a} strokeWidth={2.5 - i * 0.8} fill="none" />
-          </Svg>
+    <Animated.View style={[styles.flood, { opacity: fade }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Animated.View style={[styles.root, styles.under, { opacity: behind }]}>
+        <View style={styles.stage}>
+          {DROPS.map(([x, up, size], i) => (
+            <Animated.View
+              key={i}
+              style={[
+                styles.drop,
+                { width: size, height: size, borderRadius: size / 2, backgroundColor: on(i % 2 ? seeds.tertiary : seeds.secondary) },
+                {
+                  opacity: drops.interpolate({ inputRange: [0, 0.02, 0.7, 1], outputRange: [0, 1, 1, 0] }),
+                  transform: [
+                    { translateX: drops.interpolate({ inputRange: [0, 1], outputRange: [x * 0.35, x] }) },
+                    // Up and back down: a thrown drop, sampled at five points.
+                    { translateY: drops.interpolate({ inputRange: steps, outputRange: steps.map((p) => -up * 4 * p * (1.1 - p)) }) },
+                  ],
+                },
+              ]}
+            />
+          ))}
+          <Animated.View style={[styles.layer, seaStyle]}>
+            <Svg width={SIZE} height={SIZE} viewBox={`0 0 ${BOX} ${BOX}`}>
+              <Path d={MARK_SEA} fill={on(seeds.secondary)} />
+              <Path d={MARK_TIDE} fill={on(seeds.tertiary)} />
+            </Svg>
+          </Animated.View>
+          <Animated.View style={[styles.layer, { transform: [{ translateY: arrowY }] }]}>
+            <Svg width={SIZE} height={SIZE} viewBox={`0 0 ${BOX} ${BOX}`} style={styles.spill}>
+              <Path d={MARK_DROP} fill={on(seeds.primary)} />
+              <Path d={MARK_ARROW} fill="none" stroke={on(seeds.primary)} strokeWidth={MARK_ARROW_W} strokeLinecap="round" strokeLinejoin="round" />
+            </Svg>
+          </Animated.View>
+        </View>
+      </Animated.View>
+      {reduce ? null : [seeds.tertiary, seeds.secondary, r.a].map((color, i) => (
+        <Animated.View
+          key={i}
+          style={[
+            styles.sheet,
+            { height: tall, transform: [{ translateY: flood.interpolate({ inputRange: [(lag * i) / 2, 1 - (lag * (2 - i)) / 2], outputRange: [height, -tall], extrapolate: 'clamp' }) }, { scaleX: i === 1 ? -1 : 1 }] },
+          ]}
+        >
+          <Svg width={width} height={CREST} viewBox="0 0 400 44" preserveAspectRatio="none"><Path d={CREST_TOP} fill={color} /></Svg>
+          <View style={[styles.body, { backgroundColor: color }]} />
+          <Svg width={width} height={CREST} viewBox="0 0 400 44" preserveAspectRatio="none"><Path d={CREST_END} fill={color} /></Svg>
         </Animated.View>
       ))}
-      <Animated.View style={{ transform: [{ scale }, { rotate }] }}>
-        <SoftShape kind="burst" size={BURST} fill={r.a} />
-      </Animated.View>
-      <View style={styles.markLayer}>
-        <Animated.View style={{ opacity: waveOpacity, transform: [{ translateY: waveY }] }}>
-          <Svg width={MARK} height={MARK} viewBox={`0 0 ${BOX} ${BOX}`} style={styles.markStack}>
-            <Path d={WAVE} stroke={r.aon} strokeWidth={60} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-          </Svg>
-        </Animated.View>
-        <Animated.View style={[styles.markStack, { opacity: arrowOpacity, transform: [{ translateY: arrowY }] }]}>
-          <Svg width={MARK} height={MARK} viewBox={`0 0 ${BOX} ${BOX}`}>
-            <Path d={MARK_ARROW} transform="rotate(5 256 190)" fill={r.aon} stroke={r.aon} strokeWidth={36} strokeLinejoin="round" />
-          </Svg>
-        </Animated.View>
-      </View>
     </Animated.View>
   );
 }
@@ -204,7 +249,10 @@ const styles = StyleSheet.create({
   root: { ...StyleSheet.absoluteFill, backgroundColor: VOID, alignItems: 'center', justifyContent: 'center', zIndex: 100 },
   stage: { width: SIZE, height: SIZE },
   layer: { position: 'absolute', left: 0, top: 0, width: SIZE, height: SIZE },
-  ringLayer: { position: 'absolute' },
-  markLayer: { position: 'absolute', width: MARK, height: MARK },
-  markStack: { position: 'absolute', left: 0, top: 0 },
+  flood: { ...StyleSheet.absoluteFill, zIndex: 100, overflow: 'hidden' },
+  under: { zIndex: 0 },
+  sheet: { position: 'absolute', left: 0, right: 0, top: 0 },
+  body: { flex: 1, marginVertical: -1 },
+  drop: { position: 'absolute', left: SIZE / 2, top: SIZE / 2 },
+  spill: { overflow: 'visible' },
 });
