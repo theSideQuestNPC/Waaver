@@ -65,5 +65,7 @@ const snapshot = () => reduceMotion;
 /** True when the system asks for less motion, or the person turned Animations off in Settings. Updates live. */
 export function useReduceMotion(): boolean {
   const system = useSyncExternalStore(subscribe, snapshot, snapshot);
-  return system || !useMotionPrefs().animations;
+  // Read before the `||`: behind it the hook would be skipped once the system flag turns on, and React crashes the app.
+  const { animations } = useMotionPrefs();
+  return system || !animations;
 }

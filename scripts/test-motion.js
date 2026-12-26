@@ -195,6 +195,23 @@ async function main() {
     check('message bar: Boost is like a rule (waits, hideable, no revive)', MB.SETTLE.boost.show > 0 && MB.hideable(item('boost')) && !MB.revives(item('boost')));
   }
 
+  // ---- hooks: one behind ||, && or ?? is skipped once the left side decides, and React then crashes the app
+  {
+    const fs = require('fs');
+    const path = require('path');
+    const root = path.join(__dirname, '..');
+    const bad = [];
+    const walk = (dir) => {
+      for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
+        const rel = `${dir}/${e.name}`;
+        if (e.isDirectory()) walk(rel);
+        else if (/\.tsx?$/.test(e.name) && /(\|\||&&|\?\?)\s*!?use[A-Z]\w*\(/.test(fs.readFileSync(path.join(root, rel), 'utf8'))) bad.push(rel);
+      }
+    };
+    ['app', 'components', 'context', 'utils'].forEach(walk);
+    check('hooks: none sits behind ||, && or ??', bad.length === 0, bad.join(', '));
+  }
+
   console.log(`\n${passed} passed, ${failed} failed`);
   if (failed) process.exit(1);
 }
