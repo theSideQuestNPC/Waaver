@@ -158,6 +158,41 @@ const BUILT_LABEL = 'Built on ' + BUILT.map((i) => i[0]).join(', ');
   save('hero-m', 600, 900, 'Waaver: download almost any link. ' + BUILT_LABEL, framed(600, 900, 48, C.bg, b));
 }
 
+// ---- section headers, drawn into the picture below them so they cost no extra request
+// The Material 3 Expressive wavy progress bar: the done part waves, the rest is a flat track with a stop dot.
+const wavy = (x, y, w, fill) => {
+  const done = Math.round((w * 0.62) / 40) * 40;
+  let d = `M${x} ${y}q10 -14 20 0`;
+  for (let i = 20; i < done; i += 20) d += 't20 0';
+  return `<path d="${d}" fill="none" stroke="${fill}" stroke-width="9" stroke-linecap="round"/><path d="M${x + done + 18} ${y}H${x + w}" stroke="${fill}" stroke-width="9" stroke-linecap="round" opacity=".35"/><circle cx="${x + w}" cy="${y}" r="4.5" fill="${fill}"/>`;
+};
+const HEADS = {
+  features: { fill: C.orange, on: ON.orange, chip: '12 THINGS IT DOES', ic: 'star-four-points', title: 'Core features', desc: 'Everything a download needs, from the first link to the finished file.', shapes: [['puffy', 'download'], ['sunny', 'magnet'], ['flower', 'web']] },
+  look: { fill: C.teal, on: ON.teal, chip: 'MATERIAL 3 EXPRESSIVE', ic: 'palette', title: 'A quick look', desc: 'Big numbers, soft shapes and your own colours, in light or dark.', shapes: [['flower', 'palette'], ['c8', 'white-balance-sunny'], ['p10', 'shape']] },
+  start: { fill: C.blue, on: ON.blue, chip: '3 STEPS', ic: 'rocket-launch', title: 'Get started', desc: 'Try the interface on your own phone with sample data. No account needed.', shapes: [['c9', 'qrcode'], ['burst', 'cellphone'], ['p8', 'play']] },
+  more: { fill: C.high, on: C.ink, chip: 'GUIDES', ic: 'book-open-variant', title: 'Read more', desc: 'For people who use Waaver and people who want to build it.', shapes: [['sunny', 'help'], ['puffy', 'shield-check'], ['flower', 'code-tags']] },
+};
+const SPOTS = [C.ink, C.deep, C.blue];
+const header = (key, narrow) => {
+  const h = HEADS[key];
+  const w = narrow ? 600 : 1200;
+  const height = narrow ? 388 : 332;
+  const x = narrow ? 40 : 60;
+  let b = rect(0, 0, w, height, narrow ? 48 : 56, h.fill);
+  const spots = narrow ? [[524, 80, 104], [436, 58, 62], [408, 112, 30]] : [[1056, 160, 210], [884, 108, 128], [900, 246, 92]];
+  spots.forEach(([cx, cy, size], i) => {
+    const fill = SPOTS[i] === h.fill ? C.sea : SPOTS[i];
+    b += shape(h.shapes[i][0], cx, cy, size, fill) + icon(h.shapes[i][1], cx, cy, size * 0.42, fill === C.ink || fill === C.blue ? C.deep : C.ink);
+  });
+  const cw = width(h.chip, 20, F.xb) + 76;
+  b += rect(x, 36, cw, 48, 24, C.deep) + icon(h.ic, x + 30, 60, 24, C.ink) + text(h.chip, x + 52, 67, 20, C.ink, F.xb);
+  b += text(h.title, x, narrow ? 196 : 180, narrow ? 92 : 104, h.on, F.title);
+  wrap(h.desc, narrow ? 520 : 640, 27, F.b).forEach((l, i) => { b += text(l, x, (narrow ? 250 : 224) + i * 36, 27, h.on, F.b); });
+  b += wavy(x + 5, narrow ? 346 : 298, narrow ? 510 : 560, h.on);
+  return { b, height, label: `${h.title}. ${h.desc}` };
+};
+const under = (top, body) => `<g transform="translate(0 ${top})">${body}</g>`;
+
 // ---- core features
 const FEATURES = [
   ['Waves', 'Every download is a card with its speed and time left. Swipe to pause or remove.', 'download', 'sunny', 'orange'],
@@ -180,38 +215,69 @@ const lines = (s, max, limit, size, x, y, step) => {
   return list.map((l, i) => text(l, x, y + i * step, size, C.muted)).join('');
 };
 {
+  const head = header('features');
   let b = '';
   FEATURES.forEach(([title, desc, ic, kind, tone], i) => {
     const x = (i % 3) * 402, y = Math.floor(i / 3) * 342;
     b += rect(x + 4, y + 4, 388, 328, 46, C.surface) + shape(kind, x + 78, y + 78, 96, C[tone]) + icon(ic, x + 78, y + 78, 44, ON[tone]);
     b += text(title, x + 32, y + 172, 34, C.ink, F.xb) + lines(desc, 336, 4, 23, x + 32, y + 212, 31);
   });
-  save('features', 1200, 1364, FEATURES_LABEL, b);
+  save('features', 1200, head.height + 14 + 1364, `${head.label} ${FEATURES_LABEL}`, head.b + under(head.height + 14, b));
 }
 {
+  const head = header('features', true);
   let b = '';
   FEATURES.forEach(([title, desc, ic, kind, tone], i) => {
     const y = i * 176;
     b += rect(0, y, 600, 164, 40, C.surface) + shape(kind, 76, y + 82, 100, C[tone]) + icon(ic, 76, y + 82, 46, ON[tone]);
     b += text(title, 146, y + 52, 32, C.ink, F.xb) + lines(desc, 428, 3, 23, 146, y + 90, 30);
   });
-  save('features-m', 600, FEATURES.length * 176 - 12, FEATURES_LABEL, b);
+  save('features-m', 600, head.height + 14 + FEATURES.length * 176 - 12, `${head.label} ${FEATURES_LABEL}`, head.b + under(head.height + 14, b));
 }
 
 // ---- a quick look
-const SCREENS = [['waves', 'Waves'], ['download', 'A download'], ['appearance', 'Appearance'], ['settings', 'Settings']];
-const look = (name, w, h, perRow, step, left) => {
+const SCREENS = [['waves', 'Waves', 'Speed and every card', 'download', 'orange'], ['download', 'A download', 'A live speed graph', 'speedometer', 'teal'],
+  ['appearance', 'Appearance', 'Colours and modes', 'palette', 'blue'], ['settings', 'Settings', 'Quick controls on top', 'tune-variant', 'orange']];
+const look = (name, narrow) => {
+  const head = header('look', narrow);
+  const perRow = narrow ? 2 : 4, step = narrow ? 304 : 302, left = narrow ? 18 : 17, row = 736;
   let b = '';
-  SCREENS.forEach(([file, label], i) => {
-    const x = left + (i % perRow) * step, y = 16 + Math.floor(i / perRow) * 668;
+  SCREENS.forEach(([file, label, line, ic, tone], i) => {
+    const x = left + (i % perRow) * step, y = head.height + 30 + Math.floor(i / perRow) * row;
     b += phone('p' + i, file, x, y, 260);
-    const lw = width(label, 26, F.b) + 52;
-    b += rect(x + 130 - lw / 2, y + 586, lw, 54, 27, C.surface) + text(label, x + 130, y + 622, 26, C.ink, F.b, 'middle');
+    b += rect(x - 8, y + 588, 276, 112, 34, C.surface) + shape(['sunny', 'c8', 'flower', 'puffy'][i], x + 130, y + 588, 62, C[tone]) + icon(ic, x + 130, y + 588, 28, ON[tone]);
+    b += text(label, x + 130, y + 652, 27, C.ink, F.xb, 'middle') + text(line, x + 130, y + 682, 19, C.muted, F.b, 'middle');
   });
-  save(name, w, h, 'Screens: ' + SCREENS.map((s) => s[1]).join(', '), b);
+  const h = head.height + 30 + Math.ceil(SCREENS.length / perRow) * row - 26;
+  save(name, narrow ? 600 : 1200, h, `${head.label} Screens: ${SCREENS.map((x) => x[1]).join(', ')}`, head.b + b);
 };
-look('look', 1200, 676, 4, 302, 17);
-look('look-m', 600, 1344, 2, 304, 18);
+look('look', false);
+look('look-m', true);
+
+// ---- get started, in three steps, and the header over the guide links
+const STEPS = [['Clone', 'Get the code from GitHub.', 'source-branch', 'sunny', 'orange'], ['Install', 'npm fetches what the app needs.', 'package-down', 'c8', 'teal'], ['Scan', 'Scan the QR code with Expo Go.', 'qrcode-scan', 'puffy', 'blue']];
+const start = (name, narrow) => {
+  const head = header('start', narrow);
+  const top = head.height + 14;
+  let b = '';
+  STEPS.forEach(([title, desc, ic, kind, tone], i) => {
+    const x = narrow ? 0 : i * 402 + 4, y = narrow ? top + i * 156 : top;
+    const w = narrow ? 600 : 388, h = narrow ? 144 : 220;
+    b += rect(x, y, w, h, 40, C.surface);
+    b += shape(kind, x + 72, y + 72, 92, C[tone]) + icon(ic, x + 72, y + 72, 42, ON[tone]);
+    b += text(String(i + 1), x + w - 36, y + 86, 84, C.high, F.title, 'end');
+    b += text(title, narrow ? x + 140 : x + 32, narrow ? y + 66 : y + 162, 32, C.ink, F.xb);
+    b += text(desc, narrow ? x + 140 : x + 32, narrow ? y + 106 : y + 198, 20, C.muted, F.b);
+  });
+  const h = narrow ? top + STEPS.length * 156 - 12 : top + 220;
+  save(name, narrow ? 600 : 1200, h, `${head.label} ${STEPS.map((x, i) => `${i + 1}. ${x[0]}: ${x[1]}`).join(' ')}`, head.b + b);
+};
+start('start', false);
+start('start-m', true);
+for (const [name, narrow] of [['more', false], ['more-m', true]]) {
+  const head = header('more', narrow);
+  save(name, narrow ? 600 : 1200, head.height, head.label, head.b);
+}
 
 // ---- the ship: front on, carrying your files (the app's ferry, SailStrip.tsx, grown into a cargo ship)
 const SHIP_SAYS = 'In the app, a ship sails as far as your downloads have got. When they all arrive, it drops anchor.';
