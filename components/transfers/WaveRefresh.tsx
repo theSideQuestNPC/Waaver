@@ -17,16 +17,16 @@ import { PullContext } from './RefreshTrain';
 /** Where the band rests while a refresh runs. */
 const HOLD_PX = 84; // design-exception: band that stays open while refreshing
 /** A refresh shows for at least this long, so a quick one still reads as a refresh. */
-const MIN_SHOW_MS = 1050; // design-exception: shortest visible refresh: one crossing, the anchor down, and a beat
+const MIN_SHOW_MS = 1050; // design-exception: shortest visible refresh: one crossing, the lamp lit, and a beat
 const TWO_PI = Math.PI * 2;
 /** One full tour of the shapes, in ms: about 0.65 s for each shape, the pace of Material's loading indicator. */
 const TOUR_MS = 3300; // design-exception: loading indicator shape tour
 const SIDE = 20; // design-exception: room at both ends
 /** How far the ship comes out while you pull. */
 const NOSE = 0.18; // design-exception: share of the crossing
-/** The one dash from the left to the anchor, then the drop. */
+/** The one dash from the left to the lighthouse, then the lamp. */
 const RACE_MS = 460; // design-exception: a fast crossing
-const DROP_MS = 480; // design-exception: the anchor goes down
+const DROP_MS = 480; // design-exception: the lamp flares
 
 interface Band {
   off: SharedValue<number>;
@@ -37,8 +37,8 @@ const BandContext = createContext<Band | null>(null);
 
 /**
  * Pull to refresh for the Expressive look: Material 3 Expressive's loading indicator. Pulling at the top opens a band
- * right above the first wave with water, a ship and an anchor. Past the threshold the phone ticks once. Let go there and
- * the band stays open while the ship crosses to the anchor, once; when the refresh ends the band drops away. Let go early and it falls back. Give the list `renderRefreshScroll` (from RefreshTrain) so a pull can only start
+ * right above the first wave with water, a ship and a lighthouse. Past the threshold the phone ticks once. Let go there and
+ * the band stays open while the ship crosses to the lighthouse, once; when the refresh ends the band drops away. Let go early and it falls back. Give the list `renderRefreshScroll` (from RefreshTrain) so a pull can only start
  * at the top and never fights a normal scroll, and put `WaveBand` in the list's header.
  */
 export function WaveRefresh({ onRefresh, children }: { onRefresh: () => Promise<unknown> | void; children: ReactNode }) {
@@ -209,8 +209,8 @@ export function WaveBand() {
 }
 
 /**
- * Pulling down brings a ship out on the water at the left, with an anchor waiting at the right. On release it crosses once,
- * drops the anchor and stays there while the band closes. The ship faces you the whole way, like the one on the ticket.
+ * Pulling down brings a ship out on the water at the left, with a lighthouse waiting at the right. On release it crosses once,
+ * lights the lamp and stays there while the band closes. The ship faces you the whole way, like the one on the ticket.
  */
 function BandBody({ band, r }: { band: Band; r: ExpressiveRoles }) {
   const { off, phase, busy } = band;
@@ -252,7 +252,7 @@ function BandBody({ band, r }: { band: Band; r: ExpressiveRoles }) {
     <Animated.View style={[styles.band, frame]} pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
       {width > 0 ? (
         <Animated.View style={[styles.stage, fade]}>
-          <Voyage width={width - SIDE * 2} ink={ink} paper={colors.bg} sail={sail} drop={drop} phase={wave} lean={lean} />
+          <Voyage width={width - SIDE * 2} bleed={SIDE} ink={ink} paper={colors.bg} sail={sail} lit={drop} phase={wave} lean={lean} />
         </Animated.View>
       ) : null}
     </Animated.View>

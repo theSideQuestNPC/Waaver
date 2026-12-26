@@ -9,7 +9,6 @@ import { SurpriseSheet } from '../../components/add/SurpriseSheet';
 import { HeroPager, SpeedTestTile, StorageTile, TodayTile } from '../../components/expressive/HeroTiles';
 import { TicketStub, type TicketStubProps } from '../../components/expressive/TicketStub';
 import { SailStrip } from '../../components/expressive/SailStrip';
-import Svg, { Path } from 'react-native-svg';
 import { useHeroTiles, visibleHeroTiles } from '../../utils/prefs/heroTiles';
 import { useFinishedShelf } from '../../utils/prefs/finishedShelf';
 import { PopIn } from '../../components/motion/PopIn';
@@ -104,23 +103,8 @@ function ListShell({ expressive, fade, fadeColor, onRefresh, children }: { expre
     <RefreshTrain onRefresh={onRefresh}>{children}</RefreshTrain>
   );
 }
-/** How far the ticket's top stands in from the screen edges, and how tall the curve out to the full width is. */
-const FLARE_SIDE = 24; // design-exception: ticket inset
-const FLARE_HEIGHT = 40; // design-exception: flare curve
-/** How far down the card the paper stays full width: the curve starts at the status line. */
-const FLARE_REACH = 28; // design-exception: flare start
-
-/** The curve from the full-width header down into the ticket. */
-function Flare({ color }: { color: string }) {
-  const d = `M0 0 H${FLARE_SIDE} V${FLARE_HEIGHT} C${FLARE_SIDE} ${FLARE_HEIGHT * 0.35} ${FLARE_SIDE * 0.55} 0 0 0 Z`;
-  return (
-    <View style={{ flexDirection: 'row', height: FLARE_HEIGHT }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-      <Svg width={FLARE_SIDE} height={FLARE_HEIGHT}><Path d={d} fill={color} /></Svg>
-      <View style={{ flex: 1, backgroundColor: color }} />
-      <Svg width={FLARE_SIDE} height={FLARE_HEIGHT} style={{ transform: [{ scaleX: -1 }] }}><Path d={d} fill={color} /></Svg>
-    </View>
-  );
-}
+/** Page-wide paper behind the card's rounded top corners, so it joins the header. */
+const TOP_FILL = 40; // design-exception: covers the card's top radius
 
 /** The top of the page as a ticket: the tiles, a perforation, and the stub that rips off to pause, resume or paste. */
 function HeroTicket({ roles, page, action, voyage, running, arrived, children }: { roles: ExpressiveRoles; page: string; action: TicketStubProps['action']; voyage: number; running: boolean; arrived: boolean; children: React.ReactNode }) {
@@ -952,7 +936,7 @@ export default function TransfersScreen() {
   // the row would push the page down on Pause all and pull it back on Resume all.
   const quickChips = counts.downloading > 0 || counts.paused > 0 ? null : <QuickChips noPaste={bleed && headInList && tileIds.length > 0} onScan={() => router.push('/scan-qr' as never)} onOpenFile={() => void openFile()} />;
   // A normal rounded card under the title, with the page showing round it, not a slab that runs to the top.
-  const heroBlock = bleed && heroTop && heroPaper ? <View>{heroTop}<View style={styles.over}>{tileIds.length ? (<View style={styles.flare} pointerEvents="none"><View style={{ height: FLARE_REACH, backgroundColor: heroPaper.hero }} /><Flare color={heroPaper.hero} /></View>) : null}<View style={styles.heroCard}>{heroNode}</View></View>{headInList ? quickChips : null}</View> : headInList ? <View>{quickChips}{heroNode}</View> : heroNode;
+  const heroBlock = bleed && heroTop && heroPaper ? <View>{heroTop}<View style={styles.over}>{tileIds.length ? (<View style={[styles.topFill, { backgroundColor: heroPaper.hero }]} pointerEvents="none" />) : null}{heroNode}</View>{headInList ? quickChips : null}</View> : headInList ? <View>{quickChips}{heroNode}</View> : heroNode;
   const clearFinishedRow =
     filter === 'done' && finishedCount > 0 && !selectionMode ? (
       <View style={styles.clearRow}>
@@ -1404,11 +1388,9 @@ const makeStyles = (c: ThemeColors, expressive: boolean, dockClearance: number) 
     searchWrap: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
     noMatch: { flex: 1, justifyContent: 'center' },
     heroHead: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg },
-    heroCard: { marginHorizontal: FLARE_SIDE },
     // Above the chips and the first cards, so a torn stub passes in front of them.
     over: { zIndex: 2 },
-    // Behind the card's top: full width, then the curve in to the card's sides.
-    flare: { position: 'absolute', top: 0, left: 0, right: 0 },
+    topFill: { position: 'absolute', top: 0, left: 0, right: 0, height: TOP_FILL },
     heroActions: { flexDirection: 'row', alignItems: 'center' },
     headTop: { paddingTop: 24 }, // design-exception: clears the top fade at rest
     listContent: { paddingTop: expressive ? 0 : spacing.xs, paddingBottom: expressive ? dockClearance + spacing.lg : LIST_END },
