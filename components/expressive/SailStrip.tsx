@@ -10,8 +10,8 @@ import { useTheme } from '../../context/ThemeContext';
 /** The height of the sea, with the far lighthouse behind it. The pull to refresh draws the same one. */
 export const SEA_HEIGHT = 68; // design-exception: ship above, water below
 const SEA = 31; // design-exception: waterline
-/** How far the water stands from the strip's foot: short of the tear line, which wants clear paper around it. */
-const SKIRT = -1; // design-exception: water floor
+/** How far the water runs past the strip's foot: across its margin, down to the tear line, so no bare paper is left. */
+const SKIRT = 4; // design-exception: water floor
 /**
  * The sea seen head on: rows from the horizon to your feet. The nearer a row is, the longer and taller its waves and the
  * deeper its colour. The ship rides the middle one, which laps over the bottom of its hull.
