@@ -11,7 +11,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { ThemeColors, radius, spacing, touch, type } from '../../constants/theme';
 import { M3Radius } from '../../constants/shapesM3';
 import { PixelIcon } from '../../components/PixelIcon';
-import { Button, ButtonPair, Chip, EmptyBlock, IconButton, PressableScale, Screen, EDGES_NO_BOTTOM, Sheet, TextField, type TextFieldRef } from '../../components/ui';
+import { Collapse, Button, ButtonPair, Chip, EmptyBlock, IconButton, PressableScale, Screen, EDGES_NO_BOTTOM, Sheet, TextField, type TextFieldRef } from '../../components/ui';
 import { ResultRow } from '../../components/search/ResultRow';
 import { SKELETON_FIRST_COUNT, SKELETON_MORE_COUNT, SkeletonRows } from '../../components/search/SkeletonRows';
 import { seenRowCount, stableOrder } from '../../components/search/stableOrder';
@@ -81,7 +81,7 @@ export default function SearchScreen() {
   // The tab already ends above the dock, so the bar only needs a small gap; with the keyboard open it rides on top of it.
   const bottomBar = expressive;
   const { ref: kbRef, inset: kbInset } = useKeyboardInset(bottomBar);
-  const barBottom = kbInset + spacing.sm;
+  const barBottom = kbInset + spacing.xs;
   const { telemetry, downloads } = useMaglevEngine();
   const { settings } = useSettings();
   const [prefs, updatePrefs] = useSearchPrefs();
@@ -398,6 +398,8 @@ export default function SearchScreen() {
 
   // Rows the user has had on screen keep their slots while later sources answer; new rows are ranked
   // below them. A new sort, source filter or search ranks everything again (and the list starts at the top).
+  // Scrolled down the results, the title goes and the count shrinks to one line.
+  const [compact, setCompact] = useState(false);
   const rankKey = `${prefs.sort}|${sourceFilter ?? ''}|${rankTick}|${hideNoShare}|${sizeFilter.minBytes ?? ''}-${sizeFilter.maxBytes ?? ''}`;
   const lastRankKey = useRef(rankKey);
   const shown = useMemo(() => {
@@ -422,7 +424,10 @@ export default function SearchScreen() {
   }, []);
   const onListScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
     reportDockScroll(e.nativeEvent.contentOffset.y);
-    const { contentOffset, layoutMeasurement } = e.nativeEvent;
+    const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
+    // Back only at the very top, and only on a list long enough to stay scrolled with the header gone, so it cannot flicker.
+    if (contentOffset.y <= 4) setCompact(false);
+    else if (contentOffset.y > 80 && contentSize.height - layoutMeasurement.height > 200) setCompact(true);
     const edge = contentOffset.y + layoutMeasurement.height;
     if (edge > highWater.current) highWater.current = edge;
   }, []);
@@ -591,6 +596,8 @@ export default function SearchScreen() {
     focusView(inputRef.current);
   }, []);
   const hasResults = (update?.results.length ?? 0) > 0;
+  const isCompact = bottomBar && compact && hasResults && !searching;
+  useEffect(() => setCompact(false), [rankKey, trimmed]);
 
   const enabledCount = prefs.enabled.length;
   const offCount = useMemo(() => countOffSources([...providers.values()], prefs.enabled, prefs.adult), [providers, prefs.enabled, prefs.adult]);
@@ -699,46 +706,57 @@ export default function SearchScreen() {
               </View>
             </>
           ) : (
-            <View style={styles.summaryRow}>
-              <View style={styles.summaryText}>
-                <Text style={styles.count} numberOfLines={1}>{`${stopped ? 'Stopped · ' : ''}${shown.length} ${shown.length === 1 ? 'result' : 'results'}`}</Text>
-                {srcLine ? (
-                  <View style={styles.noteRow}>
-                    <PressableScale
-                      pressableRef={noteBtnRef}
-                      onPress={() => setUnansweredOpen(true)}
-                      style={styles.noteBtn}
-                      hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${resultsSummary(shown.length, tally, stopped)}. Show which sources did not respond`}
-                    >
-                      <Text style={[styles.note, srcLine.bad && styles.noteBad]} numberOfLines={1}>
-                        {srcLine.text}
-                      </Text>
-                      <PixelIcon name="chevron-right" size={16} color={srcLine.bad ? colors.danger : colors.textMuted} />
-                    </PressableScale>
+            <View>
+              <Collapse open={!isCompact}>
+                <View style={styles.summaryRow}>
+                  <View style={styles.summaryText}>
+                    <Text style={styles.count} numberOfLines={1}>{`${stopped ? 'Stopped · ' : ''}${shown.length} ${shown.length === 1 ? 'result' : 'results'}`}</Text>
+                    {srcLine ? (
+                      <View style={styles.noteRow}>
+                        <PressableScale
+                          pressableRef={noteBtnRef}
+                          onPress={() => setUnansweredOpen(true)}
+                          style={styles.noteBtn}
+                          hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+                          accessibilityRole="button"
+                          accessibilityLabel={`${resultsSummary(shown.length, tally, stopped)}. Show which sources did not respond`}
+                        >
+                          <Text style={[styles.note, srcLine.bad && styles.noteBad]} numberOfLines={1}>
+                            {srcLine.text}
+                          </Text>
+                          <PixelIcon name="chevron-right" size={16} color={srcLine.bad ? colors.danger : colors.textMuted} />
+                        </PressableScale>
+                      </View>
+                    ) : null}
                   </View>
-                ) : null}
-              </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Button
-                  label={watchCopy.watchButton}
-                  icon="radar"
-                  variant="ghost"
-                  onPress={watchThisSearch}
-                  accessibilityLabel={watchCopy.watchHint}
-                />
-                {hasResults ? (
-                  <Button
-                    label={SORT_LABEL[prefs.sort]}
-                    icon="sort"
-                    variant="ghost"
-                    buttonRef={sortBtnRef}
-                    onPress={() => setSortOpen(true)}
-                    accessibilityLabel={`Sort: ${SORT_LABEL[prefs.sort]}`}
-                  />
-                ) : null}
-              </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <Button
+                      label={watchCopy.watchButton}
+                      icon="radar"
+                      variant="ghost"
+                      onPress={watchThisSearch}
+                      accessibilityLabel={watchCopy.watchHint}
+                    />
+                    {hasResults ? (
+                      <Button
+                        label={SORT_LABEL[prefs.sort]}
+                        icon="sort"
+                        variant="ghost"
+                        buttonRef={isCompact ? undefined : sortBtnRef}
+                        onPress={() => setSortOpen(true)}
+                        accessibilityLabel={`Sort: ${SORT_LABEL[prefs.sort]}`}
+                      />
+                    ) : null}
+                  </View>
+                </View>
+              </Collapse>
+              <Collapse open={isCompact}>
+                <View style={styles.compactRow}>
+                  <Text style={styles.compactCount} numberOfLines={1}>{`${stopped ? 'Stopped · ' : ''}${shown.length} ${shown.length === 1 ? 'result' : 'results'}`}</Text>
+                  <IconButton icon="radar" color={colors.accent} onPress={watchThisSearch} accessibilityLabel={watchCopy.watchHint} />
+                  <IconButton icon="sort" color={colors.accent} pressableRef={isCompact ? sortBtnRef : undefined} onPress={() => setSortOpen(true)} accessibilityLabel={`Sort: ${SORT_LABEL[prefs.sort]}`} />
+                </View>
+              </Collapse>
             </View>
           )}
           {hasSizeFilter(sizeFilter) ? (
@@ -839,6 +857,7 @@ export default function SearchScreen() {
   return (
     <Screen
       title="Search"
+      headerCollapsed={isCompact}
       edges={EDGES_NO_BOTTOM}
       actions={
         <>
@@ -1017,6 +1036,8 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
     summaryText: { flex: 1, minWidth: 0, justifyContent: 'center', minHeight: touch.min, ...(expressive ? { flexBasis: '100%' as const } : null) },
     count: { ...(expressive ? type.heading : type.bodyStrong), fontVariant: ['tabular-nums'], fontSize: expressive ? 24 : type.size.md, lineHeight: expressive ? 28 : 18, color: c.text }, // design-exception: sheet section title 24
     noteRow: { flexDirection: 'row' },
+    compactRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+    compactCount: { ...type.heading, flex: 1, minWidth: 0, fontSize: type.size.lg, fontVariant: ['tabular-nums'], color: c.text },
     chipRow: { flexDirection: 'row' },
     noteBtn: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start' },
     note: { ...type.body, fontSize: type.size.sm, lineHeight: 17, color: c.textMuted },

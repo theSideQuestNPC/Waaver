@@ -5,21 +5,26 @@ import { M3Radius } from '../../constants/shapesM3';
 import { ThemeColors, radius, spacing, type } from '../../constants/theme';
 import { PixelIcon, PixelIconName } from '../PixelIcon';
 import { LongName, PressableScale } from '../ui';
+import { DETAIL_TOOLBAR_SPACE, DetailToolbar, type ToolbarAction } from '../detail/DetailToolbar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export interface BulkBarProps {
   disabled: boolean;
   onPause: () => void;
   onResume: () => void;
   onDelete: () => void;
-  /** The one selected transfer's name, shown whole above the buttons. Null with none or several selected. */
+  /** Expressive: the selected ones go first and the rest wait for them. */
+  onRush: () => void;
+  /** Classic: the one selected transfer's name, shown whole above the buttons. Null with none or several selected. */
   name?: string | null;
   /** The bar's height as it changes (it grows with the name), so the list can end above it. */
   onHeight?: (height: number) => void;
 }
 
-export function BulkBar({ disabled, onPause, onResume, onDelete, name, onHeight }: BulkBarProps) {
+export function BulkBar({ disabled, onPause, onResume, onDelete, onRush, name, onHeight }: BulkBarProps) {
   const { colors, expressive } = useTheme();
   const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
+  const insets = useSafeAreaInsets();
   const cell = (label: string, icon: PixelIconName, onPress: () => void, tint: string) => (
     <PressableScale
       onPress={onPress}
@@ -35,9 +40,26 @@ export function BulkBar({ disabled, onPause, onResume, onDelete, name, onHeight 
       </Text>
     </PressableScale>
   );
+  const measure = onHeight ? (e: { nativeEvent: { layout: { height: number } } }) => onHeight(Math.ceil(e.nativeEvent.layout.height)) : undefined;
+  // Expressive: the dock is away while selecting, and these float where it was, like the detail page's toolbar.
+  if (expressive) {
+    const actions: ToolbarAction[] = [
+      { key: 'pause', icon: 'pause', label: 'Pause', spoken: 'Pause selected', onPress: onPause, primary: true, disabled },
+      { key: 'resume', icon: 'play', label: 'Resume', spoken: 'Resume selected', onPress: onResume, disabled },
+      { key: 'rush', icon: 'boost', label: 'Rush', spoken: 'Rush selected', onPress: onRush, disabled },
+      { key: 'delete', icon: 'trash', label: 'Delete', spoken: 'Delete selected', onPress: onDelete, disabled },
+    ];
+    return (
+      <View style={styles.float} pointerEvents="box-none" onLayout={measure}>
+        <View style={{ height: DETAIL_TOOLBAR_SPACE + insets.bottom }} pointerEvents="box-none">
+          <DetailToolbar actions={actions} />
+        </View>
+      </View>
+    );
+  }
   return (
     // The tab bar below already clears the system navigation bar, so no safe-area inset here.
-    <View style={styles.bar} onLayout={onHeight ? (e) => onHeight(Math.ceil(e.nativeEvent.layout.height)) : undefined}>
+    <View style={styles.bar} onLayout={measure}>
       {name ? (
         <View style={styles.nameStrip}>
           <LongName name={name} size="line" testID="bulk-bar-name" />
@@ -54,6 +76,7 @@ export function BulkBar({ disabled, onPause, onResume, onDelete, name, onHeight 
 
 const makeStyles = (c: ThemeColors, expressive: boolean) =>
   StyleSheet.create({
+    float: { position: 'absolute', left: 0, right: 0, bottom: 0 },
     bar: {
       position: 'absolute',
       left: 0,

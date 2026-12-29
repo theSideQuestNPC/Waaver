@@ -225,7 +225,7 @@ export function useMessageBar(p: MessageBarInputs): MessageBarState {
       const press = () => {
         if (model.button === 'stop') void maglevEngine.boostStop().then(readBoost, readBoost);
         else if (model.button === 'changeLimit') router.push({ pathname: '/settings/speed', params: { focus: 'speed-boost-limit' } } as never);
-        else if (model.button === 'openSettings') void Linking.openSettings();
+        else if (model.button === 'openSettings') void Linking.openSettings?.();
       };
       out.push({
         // One key for every Boost state: boosting, waiting and stopping are the same thing on the bar, so a flip

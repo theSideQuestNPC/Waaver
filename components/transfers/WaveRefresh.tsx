@@ -3,7 +3,9 @@ import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { Easing, cancelAnimation, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
-import { SEA_HEIGHT, Voyage } from '../expressive/SailStrip';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { SEA_HEIGHT, Voyage, nearWater } from '../expressive/SailStrip';
+import { useGround } from '../expressive/Scene';
 import { ensureContrast } from '../../utils/color';
 import { useTheme } from '../../context/ThemeContext';
 import type { SharedValue } from 'react-native-reanimated';
@@ -15,13 +17,16 @@ import { useReduceMotion } from '../motion';
 import { PullContext } from './RefreshTrain';
 
 /** Where the band rests while a refresh runs. */
-const HOLD_PX = 84; // design-exception: band that stays open while refreshing
+const HOLD_PX = 104; // design-exception: band that stays open while refreshing
 /** A refresh shows for at least this long, so a quick one still reads as a refresh. */
 const MIN_SHOW_MS = 1050; // design-exception: shortest visible refresh: one crossing, the lamp lit, and a beat
 const TWO_PI = Math.PI * 2;
 /** One full tour of the shapes, in ms: about 0.65 s for each shape, the pace of Material's loading indicator. */
 const TOUR_MS = 3300; // design-exception: loading indicator shape tour
 const SIDE = 20; // design-exception: room at both ends
+const TOP = 6; // design-exception: air above the sea
+/** Where the sea's flat foot is, and how far it then thins into the page. */
+const FOOT = TOP + SEA_HEIGHT + 3; // design-exception: one px up, so no seam shows
 /** How far the ship comes out while you pull. */
 const NOSE = 0.18; // design-exception: share of the crossing
 /** The one dash from the left to the lighthouse, then the lamp. */
@@ -218,6 +223,7 @@ function BandBody({ band, r }: { band: Band; r: ExpressiveRoles }) {
   const reduce = useReduceMotion();
   const [width, setWidth] = useState(0);
   const ink = dark ? r.c : ensureContrast(r.a, colors.bg, 3);
+  const ground = useGround(ink);
   const sail = useSharedValue(0);
   const drop = useSharedValue(0);
   /** Set once a refresh has finished, so the ship keeps its place until the band is shut. */
@@ -253,6 +259,17 @@ function BandBody({ band, r }: { band: Band; r: ExpressiveRoles }) {
       {width > 0 ? (
         <Animated.View style={[styles.stage, fade]}>
           <Voyage width={width - SIDE * 2} bleed={SIDE} ink={ink} paper={colors.bg} sail={sail} lit={drop} phase={wave} lean={lean} />
+          <View style={styles.bleed}>
+            <Svg width={width} height={HOLD_PX - FOOT}>
+              <Defs>
+                <LinearGradient id="wvFoot" x1="0" y1="0" x2="0" y2="1">
+                  <Stop offset="0" stopColor={nearWater(colors.bg, ground)} stopOpacity={1} />
+                  <Stop offset="1" stopColor={nearWater(colors.bg, ground)} stopOpacity={0} />
+                </LinearGradient>
+              </Defs>
+              <Rect width={width} height={HOLD_PX - FOOT} fill="url(#wvFoot)" />
+            </Svg>
+          </View>
         </Animated.View>
       ) : null}
     </Animated.View>
@@ -262,5 +279,6 @@ function BandBody({ band, r }: { band: Band; r: ExpressiveRoles }) {
 const styles = StyleSheet.create({
   frame: { flex: 1 },
   band: { overflow: 'hidden', justifyContent: 'center' },
-  stage: { height: HOLD_PX, paddingHorizontal: SIDE, paddingTop: (HOLD_PX - SEA_HEIGHT) / 2 },
+  stage: { height: HOLD_PX, paddingHorizontal: SIDE, paddingTop: TOP },
+  bleed: { position: 'absolute', left: 0, top: FOOT },
 });

@@ -181,7 +181,7 @@ export default function TabLayout() {
           : {
               title,
               // The expressive dock floats over the screen, so every tab but the Waves list (which scrolls under it) stops above it. Settings has no dock on a phone, so it runs to the bottom edge.
-              sceneStyle: expressive ? { backgroundColor: colors.bg, ...(name !== 'index' && !(name === 'settings' && !tabletRail) ? { paddingBottom: dockClearance } : null) } : undefined,
+              sceneStyle: expressive ? { backgroundColor: colors.bg, ...(name !== 'index' && !(name === 'settings' && !tabletRail) ? { paddingBottom: name === 'search' || name === 'browse' ? dockClearance - spacing.sm : dockClearance } : null) } : undefined,
               tabBarAccessibilityLabel: title,
               // TabButton draws the icon and label itself (see the note on TabButton).
               tabBarButton: (props) => <TabButton {...props} icon={icon} title={title} badge={badge} dot={dot} />,

@@ -1,3 +1,5 @@
+import { PALETTE_PRESETS } from '../../constants/themeM3';
+import { useUiLayout } from '../../utils/prefs/uiLayout';
 import { useThemeM3 } from '../../context/ThemeM3Provider';
 import { useSoundPrefs } from '../../utils/sounds';
 import { PopIn } from '../../components/motion/PopIn';
@@ -24,6 +26,7 @@ import { useBrowserPrefs } from '../../utils/prefs/browser';
 import { Card, formatLimit, friendlyPath } from '../../components/settings/SettingsParts';
 import { haptic } from '../../constants/haptics';
 import { spacing, type } from '../../constants/theme';
+import { mixHex } from '../../constants/expressivePalette';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useResponsive } from '../../hooks/useResponsive';
 import { audioCopy, banners, watchCopy } from '../../constants/copy';
@@ -31,6 +34,7 @@ import { useWatches } from '../../utils/watch/store';
 import { useUpdatePrefs } from '../../utils/prefs/update';
 import { useStatsPrefs } from '../../utils/stats/prefs';
 import { useLinkDownloadPrefs } from '../../utils/prefs/linkDownloads';
+import { useTransferNameLines } from '../../utils/prefs/transfers';
 import { useSubtitleSettings } from '../../components/subtitles-settings/useSubtitleSettings';
 import { guideCopy } from '../../constants/guideCopy';
 import { debridSettingsCopy } from '../../constants/debridSettingsCopy';
@@ -41,6 +45,13 @@ import { SETTINGS_INDEX } from '../../utils/settingsIndex';
 import { StopWaaverDialog, StopWaaverRow } from '../../components/settings/StopWaaver';
 import { SettingTone } from '../../components/settings/SettingBadge';
 import { SettingsSearchField, SettingsSearchResults } from '../../components/settings/SettingsSearch';
+import { devModeCopy, profileCopy } from '../../constants/copy';
+import { Avatar } from '../../components/medals/Avatar';
+import { useMedals } from '../../components/medals/useMedals';
+import { useProfile } from '../../utils/prefs/profile';
+import { PressableScale } from '../../components/ui/PressableScale';
+import { WaaverIcon } from '../../components/WaaverIcon';
+import { DEV_CODE, isDevMode, toggleDevMode } from '../../utils/stats/devMode';
 
 const ACCENT_LABEL = {
   lime: 'Lime',
@@ -67,6 +78,30 @@ const SettingsRow = React.memo(function SettingsRow({ icon, title, value, route 
   const onPress = useCallback(() => router.push(`/settings/${route}` as never), [router, route]);
   return <ListRow icon={icon} title={title} value={value} onPress={onPress} />;
 });
+
+/** The captain's card at the top: emblem, name, rank. Opens the profile with its medals. */
+function ProfileRow() {
+  const router = useRouter();
+  const { colors } = useTheme();
+  const profile = useProfile();
+  const { rank } = useMedals();
+  return (
+    <PressableScale scaleTo={0.97} haptic="select" onPress={() => router.push('/settings/profile' as never)} accessibilityRole="button" accessibilityLabel={`${profileCopy.title}, ${profile.name.trim() || profileCopy.namePlaceholder}, ${rank.name}`}>
+      <View style={[styles.profile, { backgroundColor: mixHex(colors.surface, colors.accent, 0.2) }]}>
+        <View style={styles.profileTop}>
+          <Avatar emblem={profile.emblem} size={64} />
+          <View style={styles.profileText}>
+            <Text style={[type.heading, styles.profileName, { color: colors.text }]} numberOfLines={1}>{profile.name.trim() || profileCopy.namePlaceholder}</Text>
+            <View style={[styles.profileRank, { backgroundColor: colors.surface }]}>
+              <Text style={[type.bodyStrong, { color: colors.text, fontSize: type.size.sm }]} numberOfLines={1}>{rank.name}</Text>
+            </View>
+          </View>
+          <WaaverIcon name="chevron-right" size={24} color={colors.text} />
+        </View>
+      </View>
+    </PressableScale>
+  );
+}
 
 /** Stats row: opens the Stats screen, which lives outside /settings. The year card is shared from Stats itself. */
 function StatsRow() {
@@ -113,7 +148,7 @@ function NeedsAttention() {
           title={banners.settings.notificationsOff.title}
           body={banners.settings.notificationsOff.body}
           actionLabel="Open settings"
-          onAction={() => void Linking.openSettings()}
+          onAction={() => void Linking.openSettings?.()}
           actionBeside
         />,
       );
@@ -184,6 +219,7 @@ const APP_VERSION = Constants.expoConfig?.version ?? '';
 export default function SettingsIndex() {
   const { settings } = useSettings();
   const { colors, expressive } = useTheme();
+  const compact = useUiLayout() === 'compact';
   const m3 = useThemeM3();
   const darkOn = m3.isDark;
   const { permissionStatus } = useEngine();
@@ -196,6 +232,7 @@ export default function SettingsIndex() {
   const [updatePrefs] = useUpdatePrefs();
   const [linkPrefs] = useLinkDownloadPrefs();
   const [subtitles] = useSubtitleSettings();
+  const [transferNameLines] = useTransferNameLines();
   const [query, setQuery] = useState('');
   const [stopOpen, setStopOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -229,6 +266,12 @@ export default function SettingsIndex() {
     }, []),
   );
   const searching = query.trim().length > 0;
+  // The hidden test switch (utils/stats/devMode.ts) also works from this search field.
+  const [devOn, setDevOn] = useState(isDevMode);
+  const onQuery = (next: string) => {
+    if (next.trim() === DEV_CODE && query.trim() !== DEV_CODE) setDevOn(toggleDevMode());
+    setQuery(next);
+  };
   const { bandwidth: b, network: n, power: p, appearance: a } = settings;
 
   // Strings only, so the memoised rows below see equal props until a value really changes.
@@ -243,8 +286,9 @@ export default function SettingsIndex() {
         ? 'Charging only'
         : 'Off';
   const queue = `${b.maxActiveDownloads} at a time`;
-  const presetName = m3.expressiveTheme.preset.charAt(0).toUpperCase() + m3.expressiveTheme.preset.slice(1);
+  const presetName = PALETTE_PRESETS.find((p) => p.id === m3.expressiveTheme.preset)?.label ?? 'Custom';
   const interfaceValue = expressive ? `${presetName} · ${darkOn ? 'Dark' : 'Light'}` : `${MODE_LABEL[a.mode]} · ${ACCENT_LABEL[a.accent]}`;
+  const nameLinesValue = transferNameLines === 0 ? 'Full names' : `${transferNameLines} name ${transferNameLines === 1 ? 'line' : 'lines'}`;
   const network = n.wifiOnly ? 'Wi-Fi only' : 'Any network';
   const scheduling = scheduleSummary(schedule);
   const providers = `${searchPrefs.enabled.length} on`;
@@ -258,6 +302,7 @@ export default function SettingsIndex() {
   const soundPack = soundPrefs.pack;
   const generalRows: RowSpec[] = [
     { icon: 'interface', title: 'Appearance', value: interfaceValue, route: 'interface' },
+    { icon: 'queue', title: 'Interface', value: nameLinesValue, route: 'interface-waves' },
     { icon: 'assistant', title: 'Assistant', value: assistant.enabled ? 'Experimental · On' : 'Experimental · Off', route: 'assistant' },
     { icon: 'browser', title: 'Browser', value: browserPrefs.adBlock ? 'Ad blocking on' : 'Ad blocking off', route: 'browser' },
     { icon: 'bell', title: 'Notifications', value: alerts, route: 'notifications' },
@@ -289,7 +334,8 @@ export default function SettingsIndex() {
   const tipsRow: RowSpec = { icon: 'card-text', title: guideCopy.title, value: guideCopy.rowValue, route: 'guide' };
   const appRows: RowSpec[] = [
     { icon: 'about', title: 'About', value: APP_VERSION, route: 'about' },
-    { icon: 'download', title: 'Updates', value: updatePrefs.updateAutoCheck ? 'Checks daily' : 'Manual', route: 'updates' },
+    ...(devOn ? [{ icon: 'code', title: devModeCopy.title, value: devModeCopy.value, route: 'developer' } as const] : []),
+    { icon: 'download', title: 'Updates', value: updatePrefs.updateAutoCheck ? 'Checks every 30 min' : 'Manual', route: 'updates' },
   ];
 
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -318,12 +364,12 @@ export default function SettingsIndex() {
             <Text style={[type.heading, styles.pageTitle, { color: colors.text }]} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>Settings</Text>
           </View>
         ) : null}
-        <View ref={contentRef} collapsable={false} style={[styles.content, expressive && styles.contentExpressive, { paddingBottom: spacing.xxxl + insets.bottom }]}>
+        <View ref={contentRef} collapsable={false} style={[styles.content, expressive && styles.contentExpressive, compact && styles.contentCompact, { paddingBottom: (compact ? spacing.lg : spacing.xxxl) + insets.bottom }]}>
         <SettingsFocusProvider target={focusTarget} contentRef={contentRef} scrollTo={scrollToY} onDone={clearFocus}>
         {expressive ? (
           <View style={styles.searchRow}>
             <View style={styles.searchField}>
-              <SettingsSearchField query={query} onChangeQuery={setQuery} />
+              <SettingsSearchField query={query} onChangeQuery={onQuery} />
             </View>
             <IconButton
               icon={editing ? 'check' : 'pencil'}
@@ -340,27 +386,18 @@ export default function SettingsIndex() {
             <IconButton icon="announcement" bare color={colors.accent} dot={hasNews} onPress={() => router.push('/settings/announcements' as never)} accessibilityLabel={hasNews ? 'Announcements, new' : 'Announcements'} />
           </View>
         ) : (
-          <SettingsSearchField query={query} onChangeQuery={setQuery} />
+          <SettingsSearchField query={query} onChangeQuery={onQuery} />
         )}
-        {searching ? (
+        {query.trim() === DEV_CODE ? (
+          <Text style={[type.bodyStrong, { color: colors.text }]} accessibilityLiveRegion="polite">{devOn ? devModeCopy.on : devModeCopy.off}</Text>
+        ) : searching ? (
           <SettingsSearchResults query={query} />
         ) : (
           <>
             <NeedsAttention />
+            <ProfileRow />
             <QuickControls editing={editing} />
             <PopIn index={1} grow={false}>
-            <View style={styles.section}>
-              <SectionHeader title="App" />
-              <Card>
-                {appRows.map((r) => (
-                  <SettingsRow key={r.route} {...r} />
-                ))}
-                <StatsRow />
-                <SettingsRow {...tipsRow} />
-              </Card>
-            </View>
-            </PopIn>
-            <PopIn index={2} grow={false}>
             <View style={styles.section}>
               <SectionHeader title="General" />
               <Card>
@@ -370,7 +407,7 @@ export default function SettingsIndex() {
               </Card>
             </View>
             </PopIn>
-            <PopIn index={3} grow={false}>
+            <PopIn index={2} grow={false}>
             <View style={styles.section}>
               <SectionHeader title="Finding things" />
               <Card>
@@ -380,7 +417,7 @@ export default function SettingsIndex() {
               </Card>
             </View>
             </PopIn>
-            <PopIn index={4} grow={false}>
+            <PopIn index={3} grow={false}>
             <View style={styles.section}>
               <SectionHeader title="Waves" />
               <Card>
@@ -394,13 +431,25 @@ export default function SettingsIndex() {
               </Card>
             </View>
             </PopIn>
-            <PopIn index={5} grow={false}>
+            <PopIn index={4} grow={false}>
             <View style={styles.section}>
               <SectionHeader title="Network and power" />
               <Card>
                 {networkRows.map((r) => (
                   <SettingsRow key={r.route} {...r} />
                 ))}
+              </Card>
+            </View>
+            </PopIn>
+            <PopIn index={5} grow={false}>
+            <View style={styles.section}>
+              <SectionHeader title="App" />
+              <Card>
+                {appRows.map((r) => (
+                  <SettingsRow key={r.route} {...r} />
+                ))}
+                <StatsRow />
+                <SettingsRow {...tipsRow} />
               </Card>
             </View>
             </PopIn>
@@ -426,6 +475,11 @@ export default function SettingsIndex() {
 }
 
 const styles = StyleSheet.create({
+    profile: { gap: spacing.md, borderRadius: 32, padding: spacing.xl }, // design-exception: profile card
+    profileTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+    profileRank: { alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, marginTop: spacing.xs },
+    profileText: { flex: 1 },
+    profileName: { fontSize: 20, lineHeight: 26 }, // design-exception: profile name
   body: { flex: 1 },
   // The back button, then one big word in the display face: the page's typographic poster, like the reference.
   pageHeader: { paddingHorizontal: spacing.xl, paddingTop: spacing.sm, gap: spacing.xs },
@@ -434,6 +488,7 @@ const styles = StyleSheet.create({
   pageTitle: { fontSize: 34, lineHeight: 42 }, // design-exception: page title 34, the same as every other settings page
   content: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxxl },
   contentExpressive: { paddingHorizontal: spacing.xl, gap: spacing.xl, width: '100%', maxWidth: 840, alignSelf: 'center' },
+  contentCompact: { gap: spacing.md, paddingTop: spacing.sm }, // design-exception: compact home gaps
   section: { gap: spacing.sm },
   // The last icon's empty edge hangs into the page margin, so its glyph lines up with the tiles below.
   searchRow: { flexDirection: 'row', alignItems: 'center', marginRight: -spacing.sm },

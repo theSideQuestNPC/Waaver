@@ -1,4 +1,5 @@
 import React, { memo, useMemo, useRef } from 'react';
+import { useUiLayout } from '../../utils/prefs/uiLayout';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { M3Radius } from '../../constants/shapesM3';
@@ -38,7 +39,8 @@ export interface DebridCardProps {
 /** Same card as a link download: name, one bar, one status line, one button. A job never seeds, so there is no upload. */
 function DebridCardImpl({ row, onPress, onAction, selectionMode = false, selected = false, onLongPress, onRemove, swipeEnabled = false, showFileIcon = true, nameLines = DEFAULT_NAME_LINES }: DebridCardProps) {
   const { colors, expressive } = useTheme();
-  const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
+  const modern = useUiLayout() === 'compact';
+  const styles = useMemo(() => makeStyles(colors, expressive, modern), [colors, expressive, modern]);
   const heights = useMemo(() => cardMinHeights(nameLines), [nameLines]);
   const { job } = row;
   const totals = debridTotals(job, row.children);
@@ -174,7 +176,7 @@ function same(a: DebridCardProps, b: DebridCardProps): boolean {
 
 export const DebridCard = memo(DebridCardImpl, same);
 
-const makeStyles = (c: ThemeColors, expressive: boolean) =>
+const makeStyles = (c: ThemeColors, expressive: boolean, modern: boolean) =>
   StyleSheet.create({
     card: {
       minHeight: CARD_HEIGHT,
@@ -191,7 +193,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
       gap: spacing.md,
       paddingLeft: spacing.lg,
       paddingRight: touch.min + spacing.sm,
-      paddingVertical: spacing.md,
+      paddingVertical: modern ? spacing.xs : spacing.md,
     },
     rail: { width: 24, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
     body: { flex: 1, gap: spacing.sm, justifyContent: 'space-between' },

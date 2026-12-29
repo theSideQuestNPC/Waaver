@@ -1,4 +1,5 @@
 import { formatBytes, formatSpeed } from '../../constants/format';
+import { useUiLayout } from '../../utils/prefs/uiLayout';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, Linking, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
@@ -8,7 +9,7 @@ import { HeaderBar } from '../../components/HeaderBar';
 import { SurpriseSheet } from '../../components/add/SurpriseSheet';
 import { HeroPager, SpeedTestTile, StorageTile, TodayTile } from '../../components/expressive/HeroTiles';
 import { TicketStub, type TicketStubProps } from '../../components/expressive/TicketStub';
-import { SailStrip } from '../../components/expressive/SailStrip';
+import { SailStripMemo as SailStrip } from '../../components/expressive/SailStrip';
 import { useHeroTiles, visibleHeroTiles } from '../../utils/prefs/heroTiles';
 import { useFinishedShelf } from '../../utils/prefs/finishedShelf';
 import { PopIn } from '../../components/motion/PopIn';
@@ -16,7 +17,7 @@ import { HoldSheet, type HoldAction } from '../../components/transfers/HoldSheet
 import { PlainIconButtons } from '../../components/ui/IconButton';
 import { heroTileRoles, type ExpressiveRoles } from '../../constants/expressivePalette';
 import { FilterPills } from '../../components/FilterPills';
-import { CARD_GAP, TransferCard } from '../../components/TransferCard';
+import { CARD_GAP, CARD_GAP_COMPACT, TransferCard } from '../../components/TransferCard';
 import { DownloadCard } from '../../components/transfers/DownloadCard';
 import { DebridCard } from '../../components/transfers/DebridCard';
 import { useDebridActions } from '../../components/debrid/useDebridActions';
@@ -35,7 +36,7 @@ import { recallTarget, stateFor } from '../../components/subtitles/stateStore';
 import { RefreshTrain, renderRefreshScroll } from '../../components/transfers/RefreshTrain';
 import { WaveBand, WaveRefresh } from '../../components/transfers/WaveRefresh';
 import { AddMenuSheet } from '../../components/add/AddMenuSheet';
-import { reportDockScroll } from '../../components/tabs/dockScroll';
+import { reportDockScroll, setDockHidden } from '../../components/tabs/dockScroll';
 import { TopFade } from '../../components/expressive/TopFade';
 import Animated, { ZoomIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useReduceMotion } from '../../components/motion/useReduceMotion';
@@ -49,7 +50,13 @@ import { StopWaaverDialog } from '../../components/settings/StopWaaver';
 import { TransfersMenuSheet } from '../../components/transfers/TransfersMenuSheet';
 import { SortSheet } from '../../components/transfers/SortSheet';
 import { TeachingEmptyState } from '../../components/transfers/TeachingEmptyState';
-import { FILTERS, TransferFilter, countByFilter, debridMatchesFilter, downloadMatchesFilter, finishedTransfers, isHeldByFiles, magnetHash, matchesFilter, mergeTransfers, sortTorrents, splitDebridChildren, type DebridRow, type TransferItem, groupWaves, waveGroupOf, type WaveEntry } from '../../components/transfers/model';
+import { FILTERS, TransferFilter, countByFilter, debridMatchesFilter, downloadMatchesFilter, finishedTransfers, isHeldByFiles, magnetHash, matchesFilter, mergeTransfers, pinnedFirst, KIND_FILTERS, type KindFilter, sortTorrents, splitDebridChildren, type DebridRow, type TransferItem, groupWaves, waveGroupOf, type WaveEntry } from '../../components/transfers/model';
+import { togglePin, usePins } from '../../utils/prefs/extras';
+import { useRush } from '../../components/transfers/useRush';
+import { QrSheet, type QrContent } from '../../components/transfers/QrSheet';
+import { useKeepScreenOn } from '../../components/useKeepScreenOn';
+import { buildMagnet } from '../../components/detail/magnet';
+import { fileKind } from '../../utils/fileKind';
 import { Button, EmptyBlock, IconButton, TextField } from '../../components/ui/index';
 import { ProgressMotionContext, type ProgressMotion } from '../../components/ui/ProgressBar';
 import { sameFields, steadyResolvingSecs } from '../../components/transfers/snapshots';
@@ -80,7 +87,7 @@ import type { DownloadAction } from '../../utils/downloadCopy';
 import { BulkVerb, bulkSummary, selectionKey, splitSelection } from '../../utils/bulkSummary';
 import { useSearchPrefs } from '../../utils/prefs/search';
 import { TransferSort, loadTransferSort, saveTransferSort, useTransferNameLines } from '../../utils/prefs/transfers';
-import { empty, messageBarCopy, notices, playCopy, transfersMenuCopy, wavesHomeCopy } from '../../constants/copy';
+import { empty, messageBarCopy, notices, playCopy, queueCopy, transfersMenuCopy, wavesHomeCopy } from '../../constants/copy';
 import { WavesTopBar } from '../../components/transfers/WavesTopBar';
 import { WaveSectionHeader } from '../../components/transfers/WaveSectionHeader';
 import { FinishedShelf, type ShelfEntry } from '../../components/transfers/FinishedShelf';
@@ -129,7 +136,7 @@ function HeroTicket({ roles, page, action, voyage, running, arrived, children }:
     </View>
   );
 }
-const Separator = () => <View style={{ height: CARD_GAP }} />;
+const Separator = () => <View style={{ height: useUiLayout() === 'compact' ? CARD_GAP_COMPACT : CARD_GAP }} />;
 // Expressive: cards of one section sit a hair apart so they read as one list.
 const GroupSeparator = ({ leadingItem, trailingItem }: { leadingItem?: { kind: string }; trailingItem?: { kind: string } }) => (
   <View style={{ height: leadingItem?.kind === 'section' || trailingItem?.kind === 'section' ? CARD_GAP : 3 }} />
@@ -209,7 +216,7 @@ async function openStorageSettings() {
   try {
     await Linking.sendIntent('android.settings.INTERNAL_STORAGE_SETTINGS');
   } catch {
-    await Linking.openSettings();
+    await Linking.openSettings?.();
   }
 }
 
@@ -233,6 +240,7 @@ export default function TransfersScreen() {
     resumeTorrent,
     pauseAll,
     resumeAll,
+    startQueued,
     resumeHeldNotice,
     deleteTorrent,
     removeTransfers,
@@ -301,25 +309,44 @@ export default function TransfersScreen() {
   const hasDownloading = all.some((t) => t.state === 'DOWNLOADING') || downloads.some((d) => d.state === 'downloading');
   const cruising = focused && hasDownloading;
   // Link downloads obey the same filters and name filter as torrents, and share one sorted list with them.
+  // Narrowing by what the file is, on top of the state chips. A kind with nothing left switches itself off.
+  const [wantedKind, setKind] = useState<KindFilter | null>(null);
+  const kindCounts = useMemo(() => {
+    // Torrents counts transfers, whatever is inside them; the others count by the main file's type.
+    const out: Record<KindFilter, number> = { torrent: all.length, video: 0, audio: 0, doc: 0, app: 0 };
+    const names = [...all.map((t) => t.mainFile || t.name), ...plainDownloads.map((d) => d.name), ...debridRows.map((r) => r.job.name)];
+    for (const name of names) {
+      const k = fileKind(name);
+      if (KIND_FILTERS.some((f) => f.id === k)) out[k as KindFilter] += 1;
+    }
+    return out;
+  }, [all, plainDownloads, debridRows]);
+  const kind = wantedKind && kindCounts[wantedKind] > 0 ? wantedKind : null;
+  const ofKind = useCallback((name: string, torrent = false) => !kind || (kind === 'torrent' ? torrent : fileKind(name) === kind), [kind]);
+
   const shownDownloads = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return plainDownloads.filter((d) => downloadMatchesFilter(d, filter) && (!q || d.name.toLowerCase().includes(q)));
-  }, [plainDownloads, filter, query]);
+    return plainDownloads.filter((d) => downloadMatchesFilter(d, filter) && (!q || d.name.toLowerCase().includes(q)) && ofKind(d.name));
+  }, [plainDownloads, filter, query, ofKind]);
   const shownDebrid = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return debridRows.filter((r) => debridMatchesFilter(r, filter) && (!q || r.job.name.toLowerCase().includes(q)));
-  }, [debridRows, filter, query]);
+    return debridRows.filter((r) => debridMatchesFilter(r, filter) && (!q || r.job.name.toLowerCase().includes(q)) && ofKind(r.job.name));
+  }, [debridRows, filter, query, ofKind]);
   // The card buttons run the same handlers as the download page. "Paste new link" opens the page.
   const onDownloadAction = useCallback((d: DownloadSnapshot, action: DownloadAction) => downloadActions.run(d, action), [downloadActions]);
   const selectionMode = selectedIds.size > 0;
+  useEffect(() => {
+    setDockHidden(selectionMode && focused);
+    return () => setDockHidden(false);
+  }, [selectionMode, focused]);
   const finished = useMemo(() => finishedTransfers(all, plainDownloads, debridRows), [all, plainDownloads, debridRows]);
   const finishedCount = finished.torrents.length + finished.downloads.length + finished.debrid.length;
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const filtered = all.filter((t) => matchesFilter(t, filter) && (!q || t.name.toLowerCase().includes(q)));
+    const filtered = all.filter((t) => matchesFilter(t, filter) && (!q || t.name.toLowerCase().includes(q)) && ofKind(t.mainFile || t.name, true));
     return sortTorrents(filtered, sort);
-  }, [all, filter, query, sort]);
+  }, [all, filter, query, sort, ofKind]);
 
   const anyRunning = useMemo(
     () =>
@@ -338,6 +365,7 @@ export default function TransfersScreen() {
     reportDockScroll(e.nativeEvent.contentOffset.y);
   }, []);
   useTransfersOnScreen(focused && filter === 'all' && !query.trim() && atTop);
+  useKeepScreenOn(focused && (all.some((t) => t.state === 'DOWNLOADING') || downloads.some((d) => d.state === 'downloading')), 'waves');
 
   // Someone who had blocked the old Problems channel hears once where those notices went now, with the way to mute it.
   useEffect(() => {
@@ -937,6 +965,16 @@ export default function TransfersScreen() {
   const quickChips = counts.downloading > 0 || counts.paused > 0 ? null : <QuickChips noPaste={bleed && headInList && tileIds.length > 0} onScan={() => router.push('/scan-qr' as never)} onOpenFile={() => void openFile()} />;
   // A normal rounded card under the title, with the page showing round it, not a slab that runs to the top.
   const heroBlock = bleed && heroTop && heroPaper ? <View>{heroTop}<View style={styles.over}>{tileIds.length ? (<View style={[styles.topFill, { backgroundColor: heroPaper.hero }]} pointerEvents="none" />) : null}{heroNode}</View>{headInList ? quickChips : null}</View> : headInList ? <View>{quickChips}{heroNode}</View> : heroNode;
+  // Everything added with Add to queue waits here for one tap.
+  const queuedRows = [
+    ...telemetry.torrents.filter((t) => t.notStarted).map((t) => ({ kind: 'torrent' as const, id: t.id })),
+    ...downloads.filter((d) => d.notStarted).map((d) => ({ kind: 'download' as const, id: d.id })),
+  ];
+  const startAllRow = queuedRows.length ? (
+    <View style={{ paddingHorizontal: spacing.lg }}>
+      <Button label={`${queueCopy.groupTitle(queuedRows.length)}  ·  ${queueCopy.startAll}`} variant="secondary" fullWidth accessibilityLabel={queueCopy.startAllLabel(queuedRows.length)} onPress={() => void startQueued(queuedRows)} />
+    </View>
+  ) : null;
   const clearFinishedRow =
     filter === 'done' && finishedCount > 0 && !selectionMode ? (
       <View style={styles.clearRow}>
@@ -968,7 +1006,10 @@ export default function TransfersScreen() {
     </View>
   );
   // One list: torrents and link downloads, ordered by the current sort.
-  const items = useMemo(() => mergeTransfers(visible, shownDownloads, sort, shownDebrid), [visible, shownDownloads, sort, shownDebrid]);
+  const pins = usePins();
+  const rush = useRush(all, plainDownloads);
+  const [qr, setQr] = useState<QrContent | null>(null);
+  const items = useMemo(() => pinnedFirst(mergeTransfers(visible, shownDownloads, sort, shownDebrid), pins), [visible, shownDownloads, sort, shownDebrid, pins]);
   // Expressive, with no filter: a header before each group. A filter already is one group, so it adds none.
   // Nothing running and something finished: the newest finished files move up to a shelf, and the list keeps the rest.
   const shelfItems = useMemo(() => {
@@ -1001,10 +1042,11 @@ export default function TransfersScreen() {
       </View>
       {bleed ? filterBox : null}
       <PopIn index={1} grow={false} enabled={expressive}>
-      <FilterPills value={filter} counts={counts} onChange={setFilter} fadeColor={pageBg} />
+      <FilterPills value={filter} counts={counts} onChange={setFilter} fadeColor={pageBg} kindCounts={kindCounts} kind={kind} onKind={setKind} />
       </PopIn>
       {expressive ? <WaveBand /> : null}
       {shelfEntries.length ? <FinishedShelf entries={shelfEntries} title={wavesHomeCopy.shelf.title} /> : null}
+      {startAllRow}
       {clearFinishedRow}
       {workRows.length ? <WorkRows rows={workRows} /> : null}
     </View>
@@ -1139,6 +1181,10 @@ export default function TransfersScreen() {
       { key: 'select', label: 'Select', icon: 'select', onPress: () => start(quick.id) },
       { key: 'remove', label: 'Remove', icon: 'trash', onPress: () => { start(quick.id); setDeleteOpen(true); } },
     ];
+    const pinAction = (key: string): HoldAction => ({ key: 'pin', label: pins.includes(key) ? 'Unpin' : 'Pin to the top', icon: 'anchor', onPress: () => togglePin(key) });
+    const qrAction = (content: QrContent): HoldAction => ({ key: 'qr', label: 'Show QR code', icon: 'link', onPress: () => setQr(content) });
+    const nextAction = (id: string): HoldAction => ({ key: 'next', label: 'Download next', icon: 'download', onPress: () => void maglevEngine.startNext(id) });
+    const rushAction = (key: string): HoldAction[] => (rush.canRush(key) ? [{ key: 'rush', label: 'Rush this one', icon: 'boost', primary: true, onPress: () => void rush.start([key]) }] : []);
     let title = '';
     let facts = '';
     let actions: HoldAction[] = [];
@@ -1149,6 +1195,10 @@ export default function TransfersScreen() {
       facts = [t.totalSizeBytes > 0 ? `${formatBytes(t.downloadedBytes)} of ${formatBytes(t.totalSizeBytes)}` : null, t.downloadSpeedBytes > 0 ? formatSpeed(t.downloadSpeedBytes) : null].filter(Boolean).join(' · ');
       actions = [
         { key: 'open', label: 'Details', icon: 'about', onPress: () => router.push({ pathname: '/torrent/[id]', params: { id: t.id } }) },
+        ...(t.state === 'QUEUED' ? [nextAction(t.id)] : []),
+        ...rushAction(`t:${t.id}`),
+        pinAction(`t:${t.id}`),
+        qrAction({ name: t.name, text: buildMagnet(t.id, t.name) }),
         ...(t.state === 'DOWNLOADING' ? [{ key: 'pause', label: 'Pause', icon: 'pause' as const, onPress: () => onPause(t.id) }] : t.state === 'PAUSED' ? [{ key: 'resume', label: 'Resume', icon: 'play' as const, onPress: () => onResume(t.id) }] : []),
         ...common(startSelection),
       ];
@@ -1159,6 +1209,11 @@ export default function TransfersScreen() {
       facts = [d.size != null && d.size > 0 ? `${formatBytes(d.downloaded)} of ${formatBytes(d.size)}` : null, d.downBps > 0 ? formatSpeed(d.downBps) : null].filter(Boolean).join(' · ');
       actions = [
         { key: 'open', label: 'Details', icon: 'about', onPress: () => router.push({ pathname: '/download/[id]', params: { id: d.id } }) },
+        ...(d.state === 'queued' ? [nextAction(d.id)] : []),
+        ...rushAction(`d:${d.id}`),
+        pinAction(`d:${d.id}`),
+        // A private debrid link is never shown or shared.
+        ...(d.secretLink ? [] : [qrAction({ name: d.name, text: d.pageUrl ?? d.urlDisplay, note: d.pageUrl ? undefined : 'Anything after a ? in the address is left out, so a few links will not open.' })]),
         ...(d.state === 'downloading' ? [{ key: 'pause', label: 'Pause', icon: 'pause' as const, onPress: () => void pauseDownload(d.id) }] : d.state === 'paused' ? [{ key: 'resume', label: 'Resume', icon: 'play' as const, onPress: () => void resumeDownload(d.id) }] : []),
         ...common(startDownloadSelection),
       ];
@@ -1216,7 +1271,8 @@ export default function TransfersScreen() {
         <TeachingEmptyState onAdd={goAdd} onOpenFile={openFile} onSearch={() => router.navigate('/search')} onBrowse={() => openBrowser(router)} onScan={() => router.push('/scan-qr' as never)} searchSources={searchPrefs.enabled.length} header={expressive ? heroBlock : undefined} />
       ) : (
         <ProgressMotionContext.Provider value={progressMotion}>
-          {headInList ? null : <FilterPills value={filter} counts={counts} onChange={setFilter} fadeColor={pageBg} />}
+          {headInList ? null : <FilterPills value={filter} counts={counts} onChange={setFilter} fadeColor={pageBg} kindCounts={kindCounts} kind={kind} onKind={setKind} />}
+          {headInList ? null : startAllRow}
           {headInList ? null : clearFinishedRow}
           {/* With the hero and pills inside the list, "no match" is the list's own empty state, so picking a filter never
               tears the page down: only the wave cards change. Classic and the pager layout keep them outside, so there it swaps. */}
@@ -1250,7 +1306,7 @@ export default function TransfersScreen() {
       {selectionMode ? (
         <BulkBar
           disabled={false}
-          name={selectedName}
+          name={expressive ? null : selectedName}
           onHeight={setBulkBarHeight}
           onPause={() => void bulk('Paused', pauseTorrent, pauseDownload, undefined, (r) => debrid.setPaused(r, true))}
           onResume={() =>
@@ -1261,6 +1317,10 @@ export default function TransfersScreen() {
             }, (r) => debrid.setPaused(r, false))
           }
           onDelete={() => setDeleteOpen(true)}
+          onRush={() => {
+            void rush.start([...selectedIds]);
+            exitSelection();
+          }}
         />
       ) : (
         <>
@@ -1284,6 +1344,7 @@ export default function TransfersScreen() {
       )}
 
       {quickSheet}
+      <QrSheet content={qr} onClose={() => setQr(null)} />
       <SubtitleSheet target={subtitleTarget} onClose={() => setSubtitleTarget(null)} />
       <ClearFinishedSheet
         visible={clearOpen}

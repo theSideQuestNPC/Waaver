@@ -592,6 +592,22 @@ function downloadValue(d: DownloadSnapshot, key: SortKey): number {
   }
 }
 
+/** The kinds the list can be narrowed to, told by the file's extension. */
+export type KindFilter = 'torrent' | 'video' | 'audio' | 'doc' | 'app';
+export const KIND_FILTERS: readonly { id: KindFilter; label: string }[] = [
+  { id: 'torrent', label: 'Torrents' },
+  { id: 'video', label: 'Video' },
+  { id: 'audio', label: 'Music' },
+  { id: 'doc', label: 'Documents' },
+  { id: 'app', label: 'Apps' },
+];
+
+/** Pinned cards first, everything else in the order it came. */
+export function pinnedFirst<T extends { key: string }>(items: readonly T[], pins: readonly string[]): T[] {
+  if (!pins.length) return [...items];
+  return [...items.filter((i) => pins.includes(i.key)), ...items.filter((i) => !pins.includes(i.key))];
+}
+
 /** Torrents, link downloads and debrid jobs in one list, ordered by the current sort. Keys are `t:<id>`, `d:<id>` and `b:<jobId>`. */
 export function mergeTransfers<T extends TorrentTelemetry>(
   torrents: readonly T[],

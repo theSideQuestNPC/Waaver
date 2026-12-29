@@ -1,4 +1,5 @@
 import React, { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useUiLayout } from '../utils/prefs/uiLayout';
 import { StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../context/ThemeContext";
 import type { TransferTelemetry } from "../context/EngineContext";
@@ -42,6 +43,8 @@ const PAUSE_ACTION: TorrentCardAction = { icon: "pause", label: "Pause", kind: "
  */
 export const CARD_HEIGHT = 104;
 export const CARD_GAP = 8;
+/** The gap between cards in Compact. */
+export const CARD_GAP_COMPACT = 4; // design-exception: compact card gap
 /** One line of a card's name (the name style's lineHeight). */
 export const NAME_LINE = 18;
 
@@ -129,7 +132,8 @@ function TransferCardImpl({
   const m3 = useContext(ThemeM3Context);
   const { settings } = useSettings();
   const rootName = rootFolderLeaf(settings.downloadFolder?.displayName ?? friendlySavePath(t.outputFolder ?? ''));
-  const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
+  const modern = useUiLayout() === 'compact';
+  const styles = useMemo(() => makeStyles(colors, expressive, modern), [colors, expressive, modern]);
   const cardGlyph = torrentCardGlyph(t.name, t.mainFile ? [{ path: t.mainFile, length: 1 }] : null);
   // A finished card always wears the preset's primary (tone 0).
   const doneCard = expressive && t.state === "COMPLETED";
@@ -287,6 +291,7 @@ function TransferCardImpl({
       >
         {expressive ? (
           <ExpressiveCardFace
+            pinKey={`t:${t.id}`}
             actionSlot={showActionChip}
             palette={tilePalette}
             glyph={cardGlyph}
@@ -505,7 +510,7 @@ function sameCard(a: TransferCardProps, b: TransferCardProps): boolean {
 
 export const TransferCard = memo(TransferCardImpl, sameCard);
 
-const makeStyles = (c: ThemeColors, expressive: boolean) =>
+const makeStyles = (c: ThemeColors, expressive: boolean, modern: boolean) =>
   StyleSheet.create({
     card: {
       minHeight: CARD_HEIGHT,
@@ -523,7 +528,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
       gap: spacing.md,
       paddingLeft: spacing.lg,
       paddingRight: touch.min + spacing.sm,
-      paddingVertical: spacing.md,
+      paddingVertical: modern ? spacing.xs : spacing.md,
     },
     playInStub: { right: 17, top: 66 }, // design-exception: under the percent in the ticket stub
     pressExpressive: { padding: 0, paddingLeft: 0, paddingRight: 0, paddingVertical: 0, gap: 0 },

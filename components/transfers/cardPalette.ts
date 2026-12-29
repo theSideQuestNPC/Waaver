@@ -1,6 +1,6 @@
 import type { PixelIconName } from '../PixelIcon';
 import type { M3ColorScheme } from '../../constants/themeM3';
-import { roleCycle, type ExpressiveRoles } from '../../constants/expressivePalette';
+import { isNight, roleCycle, type ExpressiveRoles } from '../../constants/expressivePalette';
 import type { SoftShapeKind } from '../expressive/SoftShape';
 
 export interface TransferCardPalette {
@@ -23,16 +23,18 @@ function rolePalette(icon: PixelIconName, r: ExpressiveRoles, kind?: CardKind): 
     const { bg, fg } = roleCycle(r, 0);
     return { background: bg, foreground: fg, ...badge };
   }
+  // A card is a big area: at night it takes the deep container of its colour.
+  const night = isNight(r.ink);
   switch (icon) {
     case 'file-video':
     case 'file-app':
-      return { background: r.b, foreground: r.bon, shape: 'c9', ...badge };
+      return { background: night ? r.bC : r.b, foreground: night ? r.bCon : r.bon, shape: 'c9', ...badge };
     case 'file-image':
     case 'file-audio':
     case 'file-archive':
-      return { background: r.c, foreground: r.con, shape: 'c7', ...badge };
+      return { background: night ? r.cC : r.c, foreground: night ? r.cCon : r.con, shape: 'c7', ...badge };
     default:
-      return { background: r.a, foreground: r.aon, shape: 'burst', ...badge };
+      return { background: night ? r.aC : r.a, foreground: night ? r.aCon : r.aon, shape: 'burst', ...badge };
   }
 }
 

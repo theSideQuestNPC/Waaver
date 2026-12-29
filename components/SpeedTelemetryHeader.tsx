@@ -53,24 +53,6 @@ interface SpeedSample {
 
 const HISTORY_LIMIT = 61;
 const HISTORY_WINDOW_MS = 60_000;
-const PLOT_WIDTH = 320;
-const PLOT_HEIGHT = 56;
-
-function smoothPath(points: Array<{ x: number; y: number }>): string {
-  if (points.length === 0) return '';
-  let path = `M ${points[0].x} ${points[0].y}`;
-  for (let i = 0; i < points.length - 1; i += 1) {
-    const previous = points[i - 1] ?? points[i];
-    const start = points[i];
-    const end = points[i + 1];
-    const next = points[i + 2] ?? end;
-    const control1 = { x: start.x + (end.x - previous.x) / 6, y: start.y + (end.y - previous.y) / 6 };
-    const control2 = { x: end.x - (next.x - start.x) / 6, y: end.y - (next.y - start.y) / 6 };
-    path += ` C ${control1.x} ${control1.y}, ${control2.x} ${control2.y}, ${end.x} ${end.y}`;
-  }
-  return path;
-}
-
 export function SpeedTelemetryHeader({ downloadBytes, uploadBytes, canPause, canResume, onPauseAll, onResumeAll, progress, waves, bleed }: SpeedTelemetryHeaderProps) {
   useSpeedUnit(); // rewrite the speeds when the unit setting changes
   const { colors, expressive } = useTheme();
@@ -186,9 +168,9 @@ function ExpressiveSpeedTelemetryHeader({
   }, [downloadBytes, waves, downloads, fs]);
   const status = !waves ? null : downloadBytes > 0 ? speedTileCopy.downloading : waves.running ? speedTileCopy.noData : waves.paused > 0 ? speedTileCopy.paused : waves.errors > 0 ? speedTileCopy.errors : speedTileCopy.allDone;
   // The time left, while it runs; what is waiting, while it does not.
-  const eta = useEtaPhrase(waves && waves.left > 0 ? waves.left : null, downloadBytes, !!waves?.running);
+  const eta = useEtaPhrase(waves && waves.left > 0 ? waves.left : null, downloadBytes, !!waves?.running, speedTileCopy.doneBy);
   const under = !waves ? null : waves.running ? eta : waves.paused > 0 ? speedTileCopy.waiting(waves.paused) : waves.done > 0 ? speedTileCopy.finished(waves.done) : null;
-  const points = useMemo(() => history.map((h) => ({ at: h.at, value: h.download })), [history]);
+  const points = useMemo(() => history.map((h) => ({ at: h.at, value: h.download, up: h.upload })), [history]);
   const actions: WaveSpeedAction[] = [
     ...(actionFn ? [{ label: actionFn.label, icon: actionFn.icon, onPress: actionFn.run }] : []),
   ];
@@ -268,14 +250,6 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
       lineHeight: type.size.display * 1.15,
     },
     heroUnit: { ...type.monoBold, fontSize: type.size.md },
-    plot: {
-      height: PLOT_HEIGHT,
-      justifyContent: 'flex-end',
-      overflow: 'hidden',
-      borderBottomWidth: 1,
-      borderColor: expressive ? c.onAccent : c.border,
-      opacity: expressive ? 0.95 : 1,
-    },
     plotEmpty: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 1, backgroundColor: expressive ? c.onAccent : c.border },
     plotTimes: { flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.xs },
     plotTime: { ...type.monoBold, fontSize: type.size.xs, color: expressive ? c.onAccent : c.textMuted, opacity: 0.72 },

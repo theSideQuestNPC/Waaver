@@ -49,3 +49,25 @@ export function useDockScroll(): (e: NativeSyntheticEvent<NativeScrollEvent>) =>
   useEffect(() => resetDockScroll, []);
   return useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => reportDockScroll(e.nativeEvent.contentOffset.y), []);
 }
+
+/** The phone dock and the + button stand aside while a screen shows a toolbar of its own in their place. */
+let hidden = false;
+
+export function setDockHidden(next: boolean) {
+  if (hidden === next) return;
+  hidden = next;
+  listeners.forEach((l) => l());
+}
+
+export function useDockHidden(): boolean {
+  return useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      return () => {
+        listeners.delete(cb);
+      };
+    },
+    () => hidden,
+    () => false,
+  );
+}

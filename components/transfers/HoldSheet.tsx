@@ -1,5 +1,5 @@
 import React from 'react';
-import { ListRow, Sheet } from '../ui';
+import { Button, ListRow, Sheet } from '../ui';
 import type { PixelIconName } from '../PixelIcon';
 
 export interface HoldAction {
@@ -7,6 +7,8 @@ export interface HoldAction {
   label: string;
   icon: PixelIconName;
   onPress: () => void;
+  /** Drawn as a filled button above the rows. */
+  primary?: boolean;
 }
 
 export interface HoldSheetProps {
@@ -26,7 +28,20 @@ export interface HoldSheetProps {
 export function HoldSheet({ visible, onClose, title, facts, actions }: HoldSheetProps) {
   return (
     <Sheet visible={visible} onClose={onClose} title={title} subtitle={facts} subtitleBreakAnywhere>
-      {actions.map((a) => (
+      {actions.filter((a) => a.primary).map((a) => (
+        <Button
+          key={a.key}
+          label={a.label}
+          icon={a.icon}
+          variant="primary"
+          fullWidth
+          onPress={() => {
+            onClose();
+            a.onPress();
+          }}
+        />
+      ))}
+      {actions.filter((a) => !a.primary).map((a) => (
         <ListRow
           key={a.key}
           icon={a.icon}

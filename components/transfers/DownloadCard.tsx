@@ -1,4 +1,5 @@
 import React, { memo, useContext, useMemo, useRef } from 'react';
+import { useUiLayout } from '../../utils/prefs/uiLayout';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { DownloadSnapshot } from 'maglev-engine';
@@ -86,7 +87,8 @@ function DownloadCardImpl({ download: d, onPress, onAction: onActionProp, select
     else if (a.kind === 'remove') onPress(dl.id);
     else onActionProp(dl, a);
   };
-  const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
+  const modern = useUiLayout() === 'compact';
+  const styles = useMemo(() => makeStyles(colors, expressive, modern), [colors, expressive, modern]);
   const cardGlyph = downloadCardGlyph(d.name, !!d.stream);
   // A finished card always wears the preset's primary (tone 0).
   const doneCard = expressive && d.state === 'finished' && !d.copyPending && !d.copyFailed && !d.fileMissing;
@@ -155,6 +157,7 @@ function DownloadCardImpl({ download: d, onPress, onAction: onActionProp, select
       >
         {expressive ? (
           <ExpressiveCardFace
+            pinKey={`d:${d.id}`}
             actionSlot={showActionChip}
             palette={tilePalette}
             glyph={cardGlyph}
@@ -316,7 +319,7 @@ function same(a: DownloadCardProps, b: DownloadCardProps): boolean {
 
 export const DownloadCard = memo(DownloadCardImpl, same);
 
-const makeStyles = (c: ThemeColors, expressive: boolean) =>
+const makeStyles = (c: ThemeColors, expressive: boolean, modern: boolean) =>
   StyleSheet.create({
     card: {
       minHeight: CARD_HEIGHT,
@@ -334,7 +337,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
       gap: spacing.md,
       paddingLeft: spacing.lg,
       paddingRight: touch.min + spacing.sm,
-      paddingVertical: spacing.md,
+      paddingVertical: modern ? spacing.xs : spacing.md,
     },
     pressExpressive: { padding: 0, paddingLeft: 0, paddingRight: 0, paddingVertical: 0, gap: 0 },
     rail: { width: expressive ? 52 : 24, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },

@@ -3,7 +3,7 @@ import { Animated, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomTabBarProps } from 'expo-router/build/layouts/Tabs';
 import { useTheme } from '../../context/ThemeContext';
-import { dockSelected, dockSurface, type ExpressiveRoles } from '../../constants/expressivePalette';
+import { dockInk, dockSelected, dockSurface, type ExpressiveRoles } from '../../constants/expressivePalette';
 import { alpha, spacing, type } from '../../constants/theme';
 import { formatBytes } from '../../constants/format';
 import { useEngineActions } from '../../context/EngineContext';
@@ -16,7 +16,7 @@ import { useMotionPrefs } from '../../utils/prefs/motionPrefs';
 import { useReduceMotion } from '../motion/useReduceMotion';
 import { setAddMenuOpen } from '../add/addMenuStore';
 import { badgeLabel } from '../../utils/feeds';
-import { useDockCompact } from './dockScroll';
+import { useDockCompact, useDockHidden } from './dockScroll';
 import { useResponsive } from '../../hooks/useResponsive';
 import { MorphShape } from '../expressive/MorphShape';
 
@@ -59,8 +59,11 @@ export function useDockClearance(): number {
 }
 
 export function ExpressiveTabBar(props: BarProps) {
+  const hidden = useDockHidden();
   // Settings is a full page of its own on a phone: no dock over it (its back arrow returns to Waves). The tablet rail stays.
   if (!props.rail && props.state.routes[props.state.index]?.name === 'settings') return null;
+  // Selecting transfers puts its own toolbar where the dock and its + button are.
+  if (!props.rail && hidden) return null;
   return props.rail ? <Rail {...props} /> : <Dock {...props} />;
 }
 
@@ -125,7 +128,7 @@ function Dock(props: BarProps) {
         {items.map((item, i) => {
           const selected = item.name === activeName;
           const badgeText = badgeLabel(item.badge ?? 0);
-          const color = selected ? sel.fg : r.bon;
+          const color = selected ? sel.fg : dockInk(r);
           return (
             <Animated.View key={item.name} style={[styles.slot, { width: widths[i] }]}>
               <PressableScale
@@ -213,7 +216,7 @@ const makeDockStyles = (r: ExpressiveRoles, dockH: number, narrow: boolean) =>
     label: { ...type.bodyStrong, fontSize: narrow ? 14 : 15, lineHeight: 20 }, // design-exception: dock label 15/700, 14 on a narrow phone
     fab: { width: dockH, height: dockH, alignItems: 'center', justifyContent: 'center' }, // design-exception: sheet Add button 72, radius 28
     badge: { position: 'absolute', top: -6, right: -10, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, backgroundColor: dockSurface(r), alignItems: 'center', justifyContent: 'center' }, // design-exception: fixed 16 badge
-    badgeText: { ...type.monoBold, fontSize: 10, lineHeight: 12, color: r.bon }, // design-exception: badge text in a 16 badge
+    badgeText: { ...type.monoBold, fontSize: 10, lineHeight: 12, color: dockInk(r) }, // design-exception: badge text in a 16 badge
     dot: { position: 'absolute', top: -2, right: -4, width: 8, height: 8, borderRadius: 4, backgroundColor: dockSurface(r) }, // design-exception: 8 dp unread dot
   });
 
@@ -221,10 +224,12 @@ const makeDockStyles = (r: ExpressiveRoles, dockH: number, narrow: boolean) =>
 
 /** The phone dock's Add button, floating in the bottom-right corner of a tablet, where the thumb rests. */
 export function TabletAddButton({ onAdd }: { onAdd: () => void }) {
+  const hidden = useDockHidden();
   const { roles } = useTheme();
   const insets = useSafeAreaInsets();
   const { dockHeight } = useResponsive();
   const r = roles as ExpressiveRoles;
+  if (hidden) return null;
   return (
     <View pointerEvents="box-none" style={[tabletAddStyles.wrap, { paddingBottom: Math.max(insets.bottom, spacing.sm), paddingRight: spacing.md }]}>
       <PressableScale
@@ -311,7 +316,7 @@ function Rail(props: BarProps) {
           <Text style={styles.storageLabel}>STORAGE</Text>
           <Text style={styles.storageNum} numberOfLines={1} adjustsFontSizeToFit>{formatBytes(storage.used)}</Text>
           <Text style={styles.storageSub}>{`of ${formatBytes(storage.total)} used`}</Text>
-          <View style={styles.storageBar}><WavyProgress progress={storage.used / storage.total} color={r.bon} /></View>
+          <View style={styles.storageBar}><WavyProgress progress={storage.used / storage.total} color={dockInk(r)} /></View>
         </View>
       ) : null}
       {settings ? row(settings) : null}
@@ -331,9 +336,9 @@ const makeRailStyles = (r: ExpressiveRoles) =>
     rowLabel: { ...type.bodyStrong, fontSize: 17, flex: 1 }, // design-exception: sheet rail label 17
     count: { ...type.mono, fontSize: 13 }, // design-exception: sheet mono count 13
     grow: { flex: 1 },
-    storage: { backgroundColor: r.b, borderRadius: 32, borderBottomLeftRadius: 12, padding: 16 }, // design-exception: sheet storage card 32 / 12
-    storageLabel: { ...type.mono, fontSize: 11, color: r.bon }, // design-exception: sheet mono label 11
-    storageNum: { ...type.heading, fontSize: 44, lineHeight: 48, color: r.bon, marginTop: 4 }, // design-exception: storage numeral
-    storageSub: { ...type.mono, fontSize: 12, color: r.bon, marginBottom: 8 }, // design-exception: sheet mono 12
+    storage: { backgroundColor: dockSurface(r), borderRadius: 32, borderBottomLeftRadius: 12, padding: 16 }, // design-exception: sheet storage card 32 / 12
+    storageLabel: { ...type.mono, fontSize: 11, color: dockInk(r) }, // design-exception: sheet mono label 11
+    storageNum: { ...type.heading, fontSize: 44, lineHeight: 48, color: dockInk(r), marginTop: 4 }, // design-exception: storage numeral
+    storageSub: { ...type.mono, fontSize: 12, color: dockInk(r), marginBottom: 8 }, // design-exception: sheet mono 12
     storageBar: { marginTop: 4 },
   });

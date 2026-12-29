@@ -4,7 +4,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useTheme } from '../context/ThemeContext';
 import { spacing } from '../constants/theme';
 import { Chip } from './ui';
-import { FILTERS, TransferFilter } from './transfers/model';
+import { FILTERS, KIND_FILTERS, type KindFilter, TransferFilter } from './transfers/model';
 import type { WaaverIconName } from './WaaverIcon';
 
 export interface FilterPillsProps {
@@ -13,16 +13,28 @@ export interface FilterPillsProps {
   onChange: (f: TransferFilter) => void;
   /** The colour behind the row, so the edge fade melts into it. Defaults to the theme background. */
   fadeColor?: string;
+  /** How many of each file kind are in the list; a kind with none gets no chip. */
+  kindCounts?: Record<KindFilter, number>;
+  kind?: KindFilter | null;
+  onKind?: (k: KindFilter | null) => void;
 }
 
 /** One small icon per filter, so the chips read at a glance. */
 const FILTER_ICONS: Record<string, WaaverIconName> = { all: 'grid', downloading: 'download', seeding: 'upload', paused: 'pause', done: 'check', errors: 'warning' };
 
-export function FilterPills({ value, counts, onChange, fadeColor }: FilterPillsProps) {
+const KIND_ICONS: Record<KindFilter, WaaverIconName> = { torrent: 'magnet', video: 'video', audio: 'file-audio', doc: 'file-doc', app: 'file-app' };
+
+export function FilterPills({ value, counts, onChange, fadeColor, kindCounts, kind, onKind }: FilterPillsProps) {
   const { colors } = useTheme();
   const chips = useMemo(
-    () => FILTERS.map((f) => <Chip key={f.id} tertiary label={f.label} icon={FILTER_ICONS[f.id]} count={counts[f.id]} selected={value === f.id} onPress={() => onChange(f.id)} />),
-    [value, counts, onChange],
+    () => [
+      ...FILTERS.map((f) => <Chip key={f.id} tertiary label={f.label} icon={FILTER_ICONS[f.id]} count={counts[f.id]} selected={value === f.id} onPress={() => onChange(f.id)} />),
+      // A second tap on the chosen kind clears it.
+      ...KIND_FILTERS.filter((k) => kindCounts && kindCounts[k.id] > 0).map((k) => (
+        <Chip key={`kind-${k.id}`} label={k.label} icon={KIND_ICONS[k.id]} count={kindCounts![k.id]} selected={kind === k.id} onPress={() => onKind?.(kind === k.id ? null : k.id)} />
+      )),
+    ],
+    [value, counts, onChange, kindCounts, kind, onKind],
   );
   // A fade on a side says there are more chips that way.
   const [more, setMore] = useState({ left: false, right: true });
