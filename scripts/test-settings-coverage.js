@@ -17,6 +17,9 @@ const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
 const ALLOW = {
   "sounds: LABEL[e].title": "one row per sound event (touches, added, finished, removed, errors, paused, resumed); the Sound pack entry covers choosing each one",
   "interface: TILE_LABEL[id]": "one row per Wave tile (speed, storage, overview, speed test); indexed as Wave tiles",
+  "interface-waves: TILE_LABEL[id]": "one row per Wave tile (speed, storage, overview, speed test); indexed as Wave tiles",
+  "profile: m.name": "one row per earned medal in the front-medals sheet; each medal is indexed under Medals and the sheet is the same list",
+  "developer: title": "one switch per pretend thing; the Developer mode entry covers them",
   // Read-only values, not controls.
   "feeds: Last checked": "feed status, read-only",
   "feeds: Added so far": "feed status, read-only",
@@ -35,6 +38,7 @@ const ALLOW = {
   "licenses: l.name": "one row per open-source licence",
   "subtitle-languages: phoneLanguageLabel()": "the phone's own language, a fixed first row of the list",
   "subtitle-languages: Name": "one row per language in the add list, indexed as 'All languages'",
+  "subtitle-languages: l.name": "one row per chosen language, named after it",
   "browser-blocklists: c.regions.count(regions.length)": "the Regions row that opens the regional lists, indexed as 'Regions'",
   "scheduling: `${r.start}–${r.end} · ${actionLabel(r)}`": "one row per schedule rule",
   "feeds: r.name || 'Untitled rule'": "one row per feed rule",

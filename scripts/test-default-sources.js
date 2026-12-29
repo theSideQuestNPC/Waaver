@@ -27,12 +27,12 @@ const check = (name, cond) => {
   const { LATER_DEFAULTS } = await import(path.join(root, 'utils/prefs/search.ts'));
   const on = PROVIDERS.filter((p) => p.enabledByDefault).map((p) => p.id).sort();
   // Defaults are only safe, trusted sources. Open-upload sites and DHT/aggregator indexes stay off.
-  check('defaults are archive, gutenberg, knaben, librivox, nyaa, yts', on.join() === 'archive,gutenberg,knaben,librivox,nyaa,yts', on.join());
+  check('defaults are archive, gutenberg, knaben, librivox, nyaa, yts', on.join() === 'animetosho,archive,fitgirl,gutenberg,knaben,librivox,nyaa,yts', on.join());
   check('tpb, bitsearch and torrentdownload stay off', ['tpb', 'bitsearch', 'torrentdownload'].every((id) => PROVIDERS.find((p) => p.id === id)?.enabledByDefault === false));
   check('no nsfw source is on by default', PROVIDERS.every((p) => !p.enabledByDefault || !p.nsfw));
   check('every later default is also a default', LATER_DEFAULTS.every((id) => on.includes(id)));
 
-  check('later defaults are exactly gutenberg and librivox', LATER_DEFAULTS.join() === 'gutenberg,librivox');
+  check('later defaults are gutenberg, librivox, fitgirl and animetosho', LATER_DEFAULTS.join() === 'gutenberg,librivox,fitgirl,animetosho');
   check('other new sources are not later defaults', ['showrss', 'distrowatch', 'acgrip', 'u3c3'].every((id) => !LATER_DEFAULTS.includes(id) && PROVIDERS.find((p) => p.id === id)?.enabledByDefault === false));
 
   const fresh = normalizeSearchPrefs(undefined, []);

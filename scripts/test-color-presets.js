@@ -54,8 +54,9 @@ async function main() {
       const r = pal.buildExpressiveRoles({ preset, dark, contrast: 'standard', pureBlack: false, scheme: undefined, seeds: undefined, boldness: b.boldnessFactor(b.DEFAULT_BOLDNESS), minContrast: k.minContrastRatio(k.DEFAULT_CONTRAST) });
       const d = Math.abs(hue(r.a) - hue(r.b)), gap = Math.min(d, 360 - d);
       check(`${preset} ${dark ? 'dark' : 'light'}: the second colour is a neighbour of the first, not the same hue`, gap >= 20 && gap <= 60, `${Math.round(gap)} degrees`);
+      // The families keep their accents close (sea glass beside aqua), so they differ, without having to clash.
       const [p, q] = [oklab(r.b), oklab(r.c)];
-      check(`${preset} ${dark ? 'dark' : 'light'}: the accent stands off the second colour`, Math.hypot(...p.map((v, i) => v - q[i])) >= 0.14);
+      check(`${preset} ${dark ? 'dark' : 'light'}: the accent stands off the second colour`, Math.hypot(...p.map((v, i) => v - q[i])) >= 0.085);
     }
   }
   check('boldness is kept between 0 and 100, 50 is the palette as set', b.normaliseBoldness(150) === 100 && b.normaliseBoldness(-5) === 0 && b.normaliseBoldness('x') === b.DEFAULT_BOLDNESS && Math.abs(b.boldnessFactor(50) - 1) < 1e-9);

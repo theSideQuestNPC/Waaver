@@ -370,7 +370,7 @@ async function main() {
     check('card: no hosts anywhere when Top site is off', !JSON.stringify(noSite).includes('youtube') && !JSON.stringify(noSite).includes('203.0') && noSite.figures.length === 4);
     check('card: figures sit 2, 3, 2+2, 3+2 per row', eq(TK.figureRows([1, 2]), [[1, 2]]) && eq(TK.figureRows([1, 2, 3]), [[1, 2, 3]]) && eq(TK.figureRows([1, 2, 3, 4]), [[1, 2], [3, 4]]) && eq(TK.figureRows([1, 2, 3, 4, 5]), [[1, 2, 3], [4, 5]]));
     check('card: options come back with defaults for anything unreadable', eq(TK.normalizeTicketOptions({ shared: false, ads: 'x' }), { ...TK.DEFAULT_TICKET_OPTIONS, shared: false }));
-    check('ticket: the file name is the one the native side accepts', TK.ticketFileName(2026) === 'maglev-2026-ticket.png' && /\^maglev-\\\\d\{4\}-ticket/.test(read('modules/maglev-engine/android/src/main/java/com/maglev/engine/storage/ViewPng.kt')));
+    check('ticket: the file name is the one the native side accepts', TK.ticketFileName(2026) === 'waaver-2026-ticket.png' && /\^waaver-\\\\d\{4\}-ticket/.test(read('modules/maglev-engine/android/src/main/java/com/maglev/engine/storage/ViewPng.kt')));
     check('capture is a small native method, not a new dependency', /shareViewPng/.test(read('modules/maglev-engine/src/MaglevNativeBridge.ts')) && !/view-shot/.test(read('package.json')));
     check('the ticket image is cleared on the next start and shared from the cache folder', /ViewPng\.clean/.test(read('modules/maglev-engine/android/src/main/java/com/maglev/engine/MaglevEngineModule.kt')) && /stats_ticket/.test(read('modules/maglev-engine/android/src/main/res/xml/file_paths.xml')));
     check('the share icon only shows while the ticket is offered', /offer\.ready && !off/.test(scr2));

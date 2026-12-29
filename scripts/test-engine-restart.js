@@ -177,11 +177,11 @@ globalThis.__fake = { Platform: { OS: 'android' }, native };
 // Notification and tile actions start the engine first when Android killed it (Pause all / Resume all).
 {
   const host = require('fs').readFileSync(require('path').join(__dirname, '../modules/maglev-engine/android/src/main/java/com/maglev/engine/EngineHost.kt'), 'utf8');
-  const body = (name) => { const i = host.indexOf(`fun ${name}()`); return i < 0 ? '' : host.slice(i, host.indexOf('\n    }\n', i)); };
+  const body = (name) => { const i = host.indexOf(`fun ${name}(`); return i < 0 ? '' : host.slice(i, host.indexOf('\n    }\n', i)); };
   for (const fn of ['pauseAllFromNotification', 'resumeAllFromNotification']) {
     const b = body(fn);
     const guard = b.indexOf('engineReadyForAction(');
-    const work = b.search(/pauseAll\(\)|resumeAll\((onlyPausedByAll = true)?\)/);
+    const work = b.search(/pauseAll\(\)|resumeAll\((onlyPausedByAll = (true|!every))?\)/);
     if (!(guard >= 0 && work > guard)) { console.error(`  FAIL ${fn} starts the engine before acting`); process.exitCode = 1; }
     else console.log(`  ok   ${fn} starts the engine before acting`);
   }
@@ -349,5 +349,5 @@ globalThis.__fake = { Platform: { OS: 'android' }, native };
   ok('tile no longer uses the launcher intent', !tile.includes('getLaunchIntentForPackage'));
   ok('no-route notification tap opens maglev://from/notification through the one-shot store', /else -> "maglev:\/\/from\/notification"/.test(notif) && /ShareHandoff\.routeIntent\(context, link\)/.test(notif) && !notif.includes('getLaunchIntentForPackage'));
   const nat = fs.readFileSync(path.join(__dirname, '../app/+native-intent.tsx'), 'utf8');
-  ok('JS maps both hosts to "/"', /from\\\/\(tile\|notification\)/.test(nat));
+  ok('JS maps both hosts to "/"', /from\\\/\(tile\|notification\|widget\)/.test(nat));
 }

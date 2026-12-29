@@ -44,7 +44,7 @@ function check(name, cond) {
   check('saved off survives', mig({ showFileIcons: false }) === false);
   check('non-boolean becomes on', mig({ showFileIcons: 'no' }) === true);
   check('UI only: toNativeConfig never reads it', !/showFileIcons/.test(read('modules/maglev-engine/src/toNativeConfig.ts')));
-  const ui = read('app/settings/interface.tsx');
+  const ui = read('app/settings/interface-waves.tsx');
   check('Interface has the switch with the agreed copy', /Show file type icons in Waves/.test(ui) && /Show an icon for the kind of file on each download\./.test(ui) && /showFileIcons/.test(ui));
 
   console.log('[wiring]');

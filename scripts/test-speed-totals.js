@@ -46,7 +46,7 @@ function check(name, cond, extra) {
   check('engine telemetry ticks publish only while active', /if \(AppState\.currentState === 'active'\) telemetryTickStore\.publish\(\)/.test(read('context/EngineContext.tsx')));
 
   console.log('[settings screen]');
-  const ui = read('app/settings/interface.tsx');
+  const ui = read('app/settings/interface-waves.tsx');
   check('Appearance has a "Speed totals" toggle', /Speed totals/.test(ui) && /showSpeedTotals/.test(ui) && /<Toggle/.test(ui));
 
   console.log('[notification keeps Pause all]');

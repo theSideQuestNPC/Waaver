@@ -17,11 +17,11 @@ const check = (name, ok) => {
 const index = read('app/(tabs)/settings.tsx');
 const at = (s) => index.indexOf(s);
 
-// Group titles, in order (0.25: App, General, Finding things, Downloads, Network and power).
-const titles = ['App', 'General', 'Finding things', 'Waves', 'Network and power'];
+// Group titles, in order. App (About, Updates, Stats, Guide) goes last, where people look for it.
+const titles = ['General', 'Finding things', 'Waves', 'Network and power', 'App'];
 const tpos = titles.map((t) => at(`<SectionHeader title="${t}"`));
 check('all five group titles exist', tpos.every((p) => p > 0));
-check('groups run App, General, Finding things, Waves, Network and power', tpos.every((p, i) => i === 0 || p > tpos[i - 1]));
+check('groups run General, Finding things, Waves, Network and power, App', tpos.every((p, i) => i === 0 || p > tpos[i - 1]));
 
 const endPos = at('</ScrollView>');
 const jsx = Object.fromEntries(titles.map((t, i) => [t, index.slice(tpos[i], i + 1 < titles.length ? tpos[i + 1] : endPos)]));
@@ -30,7 +30,7 @@ const listOf = (name) => {
   return m ? m[1] : '';
 };
 const expected = {
-  General: ['generalRows', ['Appearance', 'Assistant', 'Browser', 'Notifications', 'Backup and restore']],
+  General: ['generalRows', ['Appearance', 'Interface', 'Assistant', 'Browser', 'Notifications', 'Backup and restore']],
   'Finding things': ['findRows', ['Search sources', 'Auto-download']],
   Waves: [null, ['Adding and finishing', 'Speed and sharing', 'Storage', 'Scheduling']],
   'Network and power': ['networkRows', ['Network', 'Power']],
@@ -51,7 +51,7 @@ check('Waves renders Adding and finishing, Speed and sharing, Storage, Schedulin
 })());
 check('App group is About, Updates, then Stats, with no sections of their own', /appRows[^=]*=\s*\[\s*\{[^}]*title: 'About'[\s\S]*?title: 'Updates'/.test(index) && /<SettingsRow key=\{r\.route\} \{\.\.\.r\} \/>\s*\)\)\}\s*<StatsRow \/>/.test(index) && !/SectionHeader title="About"/.test(index));
 check('NeedsAttention banners sit above the groups', at('<NeedsAttention />') > 0 && at('<NeedsAttention />') < tpos[0]);
-check('Interface row is titled Appearance, route kept', /title: 'Appearance'[^}]*route: 'interface'/.test(index) && !/title: 'Interface'/.test(index));
+check('Appearance keeps its route, Interface opens interface-waves', /title: 'Appearance'[^}]*route: 'interface'/.test(index) && /title: 'Interface'[^}]*route: 'interface-waves'/.test(index));
 check('merged row shows limits and queue', /`\$\{limits\} · \$\{queue\}`/.test(index) && /route: 'speed'/.test(index));
 check('Notifications row uses the bell icon', /icon: 'bell', title: 'Notifications'/.test(index));
 check('old Bandwidth and Torrents & queue rows are gone', !/title: 'Bandwidth'/.test(index) && !/Torrents & queue/.test(index));

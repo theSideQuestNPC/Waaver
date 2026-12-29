@@ -214,7 +214,7 @@ async function main() {
   check('stats: export without the tick omits stats', !('stats' in noStats) && !('stats' in b));
   check('stats: export with the tick includes stats', 'stats' in withStats && withStats.stats === section);
   check('stats: the tick is passed to the export', SO.exportOptions(false).includeStats === false && SO.exportOptions(true).includeStats === true);
-  check('stats: the pref defaults to off', SO.getIncludeStats() === false);
+  check('stats: the pref defaults to on', SO.getIncludeStats() === true);
   SO.setIncludeStats(true);
   check('stats: the pref is remembered', SO.getIncludeStats() === true);
   SO.setIncludeStats(false);

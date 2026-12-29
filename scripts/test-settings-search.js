@@ -367,8 +367,8 @@ async function main() {
     top("stop using data", 3).join(","),
   );
   check(
-    "negative: 'keep screen on' finds nothing",
-    searchSettings("keep screen on").length === 0,
+    "'keep screen on' finds the Power setting",
+    top("keep screen on", 1)[0] === "power-screen-on",
   );
   check(
     "negative: 'bitcoin wallet' finds nothing",

@@ -23,7 +23,9 @@ function check(name, cond, extra) {
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 const OWNER_IDS = [
-  'teal', 'all-dark', 'lime', 'cyan', 'mono', 'mono-black', 'mono-white', 'mono-gray',
+  'teal',
+  'waaver-ocean', 'waaver-lagoon', 'waaver-abyss', 'waaver-fern', 'waaver-seaglass', 'waaver-rose', 'waaver-pearl', 'waaver-coral',
+  'all-dark', 'lime', 'cyan', 'mono', 'mono-black', 'mono-white', 'mono-gray',
   'm-keycap-teal', 'm-keycap-lime', 'm-keycap-light', 'm-keycap-mono', 'm-keycap-cyan',
   'm-bare-lime', 'm-bare-teal', 'm-bare-mono', 'nose', 'dash', 'crt', 'amber',
 ];
@@ -33,7 +35,7 @@ async function main() {
   // ---- constants
   const consts = await import('../constants/appIcons.ts');
   const ids = consts.APP_ICONS.map((i) => i.id);
-  check('constants list the 20 icon ids in order', same(ids, OWNER_IDS), ids.join(','));
+  check('constants list the 28 icon ids in order', same(ids, OWNER_IDS), ids.join(','));
   check('every icon has a name and a group', consts.APP_ICONS.every((i) => i.name && ['train', 'm', 'extra'].includes(i.group)));
   check('default icon is teal and first', consts.DEFAULT_APP_ICON === 'teal' && ids[0] === 'teal');
   check('ids are unique', new Set(ids).size === ids.length);
@@ -80,7 +82,7 @@ async function main() {
     const legacy = read(`${res}/${legacyFile}`);
     check(`${id}: API 24-25 icon is one 48dp vector over a 72 viewport`, /<vector/.test(legacy) && /android:width="48dp"/.test(legacy) && /android:viewportWidth="72"/.test(legacy));
   }
-  check('monochrome drawables are shared per shape (6 shapes for 20 icons: train, M, keycap, nose, dash, Waaver)', monoSeen.size === 6, [...monoSeen].join(','));
+  check('monochrome drawables are shared per shape (6 shapes for 28 icons: train, M, keycap, nose, dash, Waaver)', monoSeen.size === 6, [...monoSeen].join(','));
   const allFiles = ['drawable', 'mipmap-anydpi', 'mipmap-anydpi-v26', 'values'].flatMap((d) => fs.readdirSync(path.join(root, res, d)).map((f) => `${d}/${f}`));
   const orphans = allFiles.filter((f) => !used.has(f));
   check('every generated resource is used by some icon, none is left over', orphans.length === 0, orphans.join(','));
@@ -138,7 +140,7 @@ async function main() {
   check('MainActivity keeps the VIEW and share filters', same(actions, ['android.intent.action.VIEW', 'android.intent.action.SEND', 'android.intent.action.SEND_MULTIPLE']));
   check('other activities are untouched', app.activity.some((a) => a.$['android:name'] === '.OtherActivity'));
   const aliases = app['activity-alias'];
-  check('one alias per icon', aliases.length === 20, String(aliases.length));
+  check('one alias per icon', aliases.length === 28, String(aliases.length));
   check('aliases follow the id order', same(aliases.map((a) => a.$['android:name']), OWNER_IDS.map((id) => `com.maglev.MaglevIcon_${rid(id)}`)));
   check('every alias targets MainActivity and is exported', aliases.every((a) => a.$['android:targetActivity'] === '.MainActivity' && a.$['android:exported'] === 'true'));
   check('every alias carries MAIN and LAUNCHER', aliases.every((a) => a['intent-filter'].length === 1 && a['intent-filter'][0].action[0].$['android:name'] === 'android.intent.action.MAIN' && a['intent-filter'][0].category[0].$['android:name'] === 'android.intent.category.LAUNCHER'));

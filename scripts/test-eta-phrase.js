@@ -39,3 +39,15 @@ async function main() {
   console.log('\neta-phrase: all passed');
 }
 main();
+
+// The speed graph: nothing to draw and all-zero speeds are a flat line, never NaN.
+import('../utils/speedGraph.ts').then(({ graphPaths }) => {
+  const flat = graphPaths([{ at: 59_000, value: 0 }, { at: 60_000, value: 0 }], 60_000, 60_000, 100, 40);
+  const none = graphPaths([], 0, 60_000, 100, 40);
+  const all = JSON.stringify([flat, none]);
+  if (/NaN|Infinity/.test(all) || !none.download || flat.tip.y !== 38) {
+    console.error('speed graph: FAILED', all);
+    process.exit(1);
+  }
+  console.log('speed graph: flat and empty ok');
+});

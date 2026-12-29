@@ -84,7 +84,7 @@ function check(name, cond, extra) {
   const nativeCfg = read('modules/maglev-engine/src/toNativeConfig.ts');
   check('UI only: toNativeConfig never reads it', !/swipeActions/.test(nativeCfg));
 
-  const ui = read('app/settings/interface.tsx');
+  const ui = read('app/settings/interface-waves.tsx');
   check('Interface has the switch with the agreed copy', /Swipe to pause or remove/.test(ui) && /Swipe a download right to pause or resume it, or left to remove it from the list\. Files are kept\./.test(ui) && /swipeActions/.test(ui));
 
   console.log('[wiring]');
