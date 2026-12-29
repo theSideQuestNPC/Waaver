@@ -1,4 +1,5 @@
 import React, { memo, useMemo } from 'react';
+import { useUiLayout } from '../../utils/prefs/uiLayout';
 import { StyleSheet, Text, View, useWindowDimensions, type ViewStyle } from 'react-native';
 import type { DetailFile } from 'maglev-engine';
 import { useTheme } from '../../context/ThemeContext';
@@ -45,7 +46,8 @@ function FileListRowBase({ file, label = file.path, selecting, selected, hasActi
   const { fontScale } = useWindowDimensions();
   // Android stores 1.3 as a float32 (1.2999999), so the comparison leaves a little room below 1.3.
   const largeText = fontScale >= 1.29;
-  const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
+  const compact = useUiLayout() === 'compact';
+  const styles = useMemo(() => makeStyles(colors, expressive, compact), [colors, expressive, compact]);
   const [nameLines] = useFileNameLines();
   const skipped = file.priority === 'skip';
   const done = file.length > 0 && file.progressBytes >= file.length;
@@ -108,7 +110,7 @@ function FileListRowBase({ file, label = file.path, selecting, selected, hasActi
       );
     }
     return (
-      <View style={[styles.card, styles.feature, shape, selected && styles.cardSelected]}>
+      <View style={[styles.card, styles.feature, { backgroundColor: roles.aC }, shape, selected && styles.cardSelected]}>
         <PressableScale
           onPress={() => onPress(file)}
           onLongPress={() => onLongPress(file)}
@@ -137,7 +139,7 @@ function FileListRowBase({ file, label = file.path, selecting, selected, hasActi
           <WavyProgress progress={frac} color={tone} active={!paused && !done && !skipped && !missing} stroke={6} />
           <View style={styles.facts}>
             {facts.map(([name, value], i) => (
-              <View key={name} style={[styles.fact, i === 0 && styles.factFirst, i === facts.length - 1 && styles.factLast]}>
+              <View key={name} style={[styles.fact, { backgroundColor: colors.surface }, i === 0 && styles.factFirst, i === facts.length - 1 && styles.factLast]}>
                 <Text style={styles.meta} numberOfLines={1}>{name}</Text>
                 <Text style={styles.factValue} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
               </View>
@@ -227,7 +229,7 @@ function FileListRowBase({ file, label = file.path, selecting, selected, hasActi
 
 export const FileListRow = memo(FileListRowBase);
 
-const makeStyles = (c: ThemeColors, expressive: boolean) =>
+const makeStyles = (c: ThemeColors, expressive: boolean, compact: boolean) =>
   StyleSheet.create({
     card: {
       backgroundColor: c.surface,
@@ -238,7 +240,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
       paddingHorizontal: spacing.sm,
       paddingTop: spacing.xs,
       paddingBottom: spacing.sm,
-      ...(expressive ? { paddingHorizontal: spacing.md, paddingVertical: spacing.sm } : null),
+      ...(expressive ? { paddingHorizontal: spacing.md, paddingVertical: compact ? spacing.xs : spacing.sm } : null),
     },
     cardSkipped: { backgroundColor: 'transparent', borderStyle: 'dashed', opacity: 0.6 },
     cardSelected: { borderColor: c.accent },

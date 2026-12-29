@@ -28,9 +28,12 @@ export function StateBadge({ state, pausedBy, moveProgress, resumesAt, resolving
   const { colors, expressive, roles } = useTheme();
   const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
   const tint = stateColor(state, colors);
+  const words = label ?? stateLabel(state, pausedBy, { moveProgress, resumesAt, resolving, blocks, finished });
+  // Expressive: a plain pause already shows in the speed and the Resume button. Other states say why.
+  if (expressive && words === 'Paused') return null;
   return (
     <View style={[styles.badge, expressive && roles ? { backgroundColor: roles.bC } : { borderColor: tint, backgroundColor: alpha(tint, 0.12) }]}>
-      <Text style={[styles.text, { color: expressive && roles ? roles.bCon : tint }]}>{label ?? stateLabel(state, pausedBy, { moveProgress, resumesAt, resolving, blocks, finished })}</Text>
+      <Text style={[styles.text, { color: expressive && roles ? roles.bCon : tint }]}>{words}</Text>
     </View>
   );
 }

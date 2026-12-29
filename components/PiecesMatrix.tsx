@@ -2,6 +2,7 @@ import React, { memo, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
 import { ThemeColors, alpha, radius, spacing, type } from '../constants/theme';
+import { boldenHex } from '../utils/color';
 import { SoftShape } from './expressive/SoftShape';
 
 interface PiecesMatrixProps {
@@ -31,7 +32,7 @@ function PiecesMatrixBase({ cells, totalPieces }: PiecesMatrixProps) {
 
   // Expressive: round dots like the sheet's piece map. Have is tertiary, partial is secondary, missing is the quiet surface.
   const have = expressive && roles ? roles.c : colors.accent;
-  const partial = expressive && roles ? roles.b : alpha(colors.accent, 0.5);
+  const partial = expressive && roles ? boldenHex(roles.b, 1.9) : alpha(colors.accent, 0.5); // design-exception: a livelier secondary
   const missing = colors.surfaceRaised;
   const fillFor = (v: number) => (v === 1 ? have : v === 2 ? partial : missing);
 

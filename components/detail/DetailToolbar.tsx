@@ -7,11 +7,14 @@ import { spacing, type } from '../../constants/theme';
 import { PixelIcon, type PixelIconName } from '../PixelIcon';
 import { PressableScale } from '../ui/PressableScale';
 import { useMotion } from '../ui/useMotion';
+import { isNight, type ExpressiveRoles } from '../../constants/expressivePalette';
 
 export interface ToolbarAction {
   key: string;
   icon: PixelIconName;
   label: string;
+  /** Said by TalkBack instead of the label, where the label alone is too little. */
+  spoken?: string;
   onPress: () => void;
   /** The one labelled action (Pause, Resume, Play): a filled chip in the primary colour. */
   primary?: boolean;
@@ -32,12 +35,13 @@ export function DetailToolbar({ actions }: { actions: ToolbarAction[] }) {
   const motion = useMotion();
   const styles = useMemo(makeStyles, []);
   if (!roles || actions.length === 0) return null;
+  const night = isNight(roles.ink);
   return (
     <View style={[styles.wrap, { bottom: insets.bottom + spacing.md }]} pointerEvents="box-none">
       <Animated.View
         entering={motion.disabled ? undefined : FadeInDown.springify().damping(14).stiffness(220)}
         exiting={motion.disabled ? undefined : FadeOutDown.duration(motion.fast)}
-        style={[styles.bar, { backgroundColor: roles.c }]}
+        style={[styles.bar, { backgroundColor: night ? (roles as ExpressiveRoles).cC : roles.c }]}
         accessibilityRole="toolbar"
       >
         {actions.map((a) => (
@@ -48,12 +52,12 @@ export function DetailToolbar({ actions }: { actions: ToolbarAction[] }) {
             pressableRef={a.anchorRef}
             testID={a.testID}
             accessibilityRole="button"
-            accessibilityLabel={a.label}
+            accessibilityLabel={a.spoken ?? a.label}
             accessibilityState={{ disabled: a.disabled }}
             onPress={a.onPress}
             style={[a.primary ? styles.primary : styles.round, a.primary && { backgroundColor: roles.a }, a.disabled && styles.off]}
           >
-            <PixelIcon name={a.icon} size={20} color={a.primary ? roles.aon : roles.con} />
+            <PixelIcon name={a.icon} size={20} color={a.primary ? roles.aon : night ? (roles as ExpressiveRoles).cCon : roles.con} />
             {a.primary ? <Text style={[styles.label, { color: roles.aon }]} numberOfLines={1}>{a.label}</Text> : null}
           </PressableScale>
         ))}

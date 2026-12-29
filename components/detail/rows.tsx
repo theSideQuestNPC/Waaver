@@ -96,7 +96,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
     peerRich: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
     trackerRemoveWrap: { width: 40, height: 40, flexShrink: 0 },
     trackerRemove: { width: 40, height: 40, borderRadius: 20, backgroundColor: alpha(c.danger, 0.12), alignItems: 'center', justifyContent: 'center' }, // design-exception: round remove button 40
-    trackerUrl: { ...type.mono, fontSize: type.size.sm, color: c.text, flex: 1, minWidth: 0, paddingVertical: spacing.sm },
+    trackerUrl: { ...type.mono, fontSize: expressive ? type.size.lg : type.size.md, textAlign: 'center', color: c.text, flex: 1, minWidth: 0, paddingVertical: spacing.sm },
     speeds: { flexDirection: 'row', gap: spacing.lg, marginTop: spacing.xs },
     speed: { ...type.mono, fontSize: type.size.sm },
   });

@@ -1,11 +1,13 @@
 import React, { useMemo } from 'react';
+import { useUiLayout } from '../../utils/prefs/uiLayout';
+import type { DetailPeer } from 'maglev-engine';
+import { HeroPager } from '../expressive/HeroTiles';
+import { CrewTile, PaceTile, WeekTile } from './DetailTiles';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { M3Radius } from '../../constants/shapesM3';
 
 import { DISPLAY_FONT } from '../../constants/fontStyles';
-import { formatBytes, formatSpeed } from '../../constants/format';
-import { detailStatsCopy } from '../../constants/copy';
 import { ThemeColors, alpha, radius, spacing, type } from '../../constants/theme';
 import { WaveSpeedCard } from '../expressive/WaveSpeedCard';
 import { useEtaPhrase } from '../expressive/useEtaPhrase';
@@ -17,7 +19,9 @@ import type { BarFlow } from '../ui/FlowChevrons';
 /** A state badge in a tint: the same box as the torrent page's StateBadge. */
 export function ProgressBadge({ label, tint }: { label: string; tint: string }) {
   const { colors, expressive, roles } = useTheme();
-  const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
+  const compact = useUiLayout() === 'compact';
+  const styles = useMemo(() => makeStyles(colors, expressive, undefined, undefined, compact), [colors, expressive, compact]);
+  if (expressive && label === 'Paused') return null;
   return (
     <View style={[styles.badge, expressive && roles ? { backgroundColor: roles.cC } : { borderColor: tint, backgroundColor: alpha(tint, 0.12) }]}>
       <Text style={[styles.badgeText, { color: expressive && roles ? roles.cCon : tint }]} numberOfLines={1}>
@@ -49,6 +53,14 @@ export interface ProgressCardProps {
   sizeText?: string;
   /** Expressive: bytes still to come, for the time-left sentence. Null when the size isn't known. */
   remainingBytes?: number | null;
+  /** Expressive: what the swipe tiles compare: bytes on disk, and the engine's own count of working time and bytes. */
+  doneBytes?: number;
+  activeSecs?: number;
+  sessionBytes?: number;
+  /** A torrent's connected peers. Left out for a link download. */
+  peers?: readonly DetailPeer[];
+  /** Set only while seeding: the upload speed the card shows instead of the download's. */
+  seedBps?: number;
   /** Expressive: the card runs flush from the top of the screen and draws this header (back, actions) inside it. */
   bleed?: { topInset: number; header: React.ReactNode };
   /** Under the bar: the Compact line, or the torrent's limit row. */
@@ -56,37 +68,49 @@ export interface ProgressCardProps {
 }
 
 /** The progress card both transfer pages (and the previews in the Download page look sheet) draw: badge and percent, the bar, then what is under it. */
-export function ProgressCard({ badge, percent, percentLabel, progress, indeterminate, tone, flow = null, barLabel, accessibilityLabel, speedBps, moving, sizeText, remainingBytes, bleed, children }: ProgressCardProps) {
+export function ProgressCard({ badge, percent, percentLabel, progress, indeterminate, tone, flow = null, barLabel, accessibilityLabel, speedBps, moving, sizeText, remainingBytes, doneBytes = 0, activeSecs, sessionBytes, peers, seedBps, bleed, children }: ProgressCardProps) {
   const { colors, expressive, roles } = useTheme();
-  const history = useSpeedHistory(speedBps ?? 0, expressive && speedBps != null && !!moving);
+  const seeding = seedBps != null;
+  const speed = seeding ? seedBps : speedBps ?? 0;
+  const live = seeding ? seedBps > 0 : !!moving;
+  const history = useSpeedHistory(speed, expressive && speedBps != null && live);
   const waveCard = expressive && roles && speedBps != null;
   const eta = useEtaPhrase(remainingBytes ?? null, speedBps ?? 0, expressive && !!moving);
-  const styles = useMemo(() => makeStyles(colors, expressive, roles?.a, roles?.aon), [colors, expressive, roles]);
+  const compact = useUiLayout() === 'compact';
+  const styles = useMemo(() => makeStyles(colors, expressive, roles?.a, roles?.aon, compact), [colors, expressive, roles, compact]);
   if (waveCard) {
-    // Facts for the tiles, each only when it is really known.
-    const moved = history.filter((p) => p.value > 0);
-    const left = remainingBytes ?? 0;
-    const stats: { label: string; value: string }[] = [];
-    if (left > 0) stats.push({ label: detailStatsCopy.left, value: formatBytes(left) });
-    if (moved.length > 0) stats.push({ label: detailStatsCopy.average, value: formatSpeed(moved.reduce((sum, p) => sum + p.value, 0) / moved.length) });
-    if (moving && left > 0 && (speedBps ?? 0) > 0) {
-      const at = new Date(Date.now() + (left / (speedBps as number)) * 1000);
-      stats.push({ label: detailStatsCopy.doneBy, value: at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
-    }
+    const card = (paged: boolean) => (
+      <WaveSpeedCard
+        bps={speed}
+        history={history}
+        status={badge}
+        progress={indeterminate ? null : progress}
+        progressText={[percent, sizeText].filter(Boolean).join('  ·  ')}
+        running={live}
+        eta={eta}
+        dots
+        seeding={seeding}
+        flush={paged}
+        bleed={paged ? undefined : bleed}
+      />
+    );
     return (
       <View style={styles.waveWrap} accessibilityLabel={accessibilityLabel}>
-        <WaveSpeedCard
-          bps={speedBps ?? 0}
-          history={history}
-          status={badge}
-          progress={indeterminate ? null : progress}
-          progressText={[percent, sizeText].filter(Boolean).join('  ·  ')}
-          running={!!moving}
-          eta={eta}
-          stats={stats}
-          dots
-          bleed={bleed}
-        />
+        {bleed ? (
+          <HeroPager
+            topInset={bleed.topInset}
+            header={bleed.header}
+            label="Transfer tiles"
+            steady
+            pages={[
+              <React.Fragment key="speed">{card(true)}</React.Fragment>,
+              <PaceTile key="pace" speedBps={seeding ? 0 : live ? speed : 0} activeSecs={activeSecs} sessionBytes={sessionBytes} />,
+              peers ? <CrewTile key="crew" peers={peers} seeding={seeding} /> : <WeekTile key="week" bytes={doneBytes} />,
+            ]}
+          />
+        ) : (
+          card(false)
+        )}
         {children}
       </View>
     );
@@ -115,16 +139,16 @@ export function ProgressCard({ badge, percent, percentLabel, progress, indetermi
   );
 }
 
-const makeStyles = (c: ThemeColors, expressive: boolean, block?: string, onBlock?: string) =>
+const makeStyles = (c: ThemeColors, expressive: boolean, block: string | undefined, onBlock: string | undefined, compact: boolean) =>
   StyleSheet.create({
     summary: {
       backgroundColor: expressive ? block ?? c.surfaceRaised : c.surface,
       borderWidth: expressive ? 0 : 1,
       borderColor: c.border,
       borderRadius: expressive ? 44 : radius.lg, // design-exception: sheet hero card radius 44
-      padding: expressive ? spacing.xl : spacing.lg,
+      padding: expressive ? (compact ? spacing.md : spacing.xl) : compact ? spacing.md : spacing.lg,
       marginBottom: spacing.md,
-      gap: expressive ? spacing.lg : spacing.md,
+      gap: expressive ? (compact ? spacing.sm : spacing.lg) : compact ? spacing.sm : spacing.md,
     },
     waveWrap: { marginBottom: spacing.md, gap: spacing.md },
     srBar: { height: 0, overflow: 'hidden', opacity: 0 },

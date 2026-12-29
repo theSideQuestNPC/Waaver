@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useUiLayout } from '../../utils/prefs/uiLayout';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { groupShape } from '../../constants/shapesM3';
@@ -35,7 +36,8 @@ const STAT_BADGE: Record<string, { icon: WaaverIconName; shape: SoftShapeKind }>
 
 export function StatGrid({ stats, columns = 3 }: { stats: Stat[]; columns?: 2 | 3 }) {
   const { colors, expressive, roles } = useTheme();
-  const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
+  const compact = useUiLayout() === 'compact';
+  const styles = useMemo(() => makeStyles(colors, expressive, compact), [colors, expressive, compact]);
   const { fontScale } = useWindowDimensions();
   const [gridWidth, setGridWidth] = useState(0);
   // At the default scale (or smaller) the caller's column count is used as is. Above it, three cells to a row stay only when
@@ -89,7 +91,7 @@ export function StatGrid({ stats, columns = 3 }: { stats: Stat[]; columns?: 2 | 
   );
 }
 
-const makeStyles = (c: ThemeColors, expressive: boolean) =>
+const makeStyles = (c: ThemeColors, expressive: boolean, compact: boolean) =>
   StyleSheet.create({
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
     cell: {
@@ -99,7 +101,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
       borderWidth: 1,
       borderColor: c.border,
       borderRadius: radius.md,
-      paddingVertical: spacing.md,
+      paddingVertical: compact ? spacing.sm : spacing.md,
       paddingHorizontal: spacing.md,
       overflow: 'hidden',
     },
@@ -107,7 +109,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
     label: { ...type.body, fontSize: type.size.xs, color: c.textMuted, marginBottom: spacing.xs },
     value: { ...type.monoBold, fontSize: type.size.md, color: c.text },
     note: { ...type.body, fontSize: type.size.xs, color: c.textMuted, marginTop: 2 },
-    row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 64, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, backgroundColor: c.surfaceRaised },
+    row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: compact ? 52 : 64, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, backgroundColor: c.surfaceRaised },
     rowLast: { marginBottom: 0 },
     rowText: { flex: 1, minWidth: 0 },
     rowLabel: { ...type.body, fontSize: type.size.xl, color: c.textMuted },

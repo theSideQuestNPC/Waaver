@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { maglevEngine, type PlaybackSupport } from 'maglev-engine';
 import { useTheme } from '../../context/ThemeContext';
-import type { ExpressiveRoles } from '../../constants/expressivePalette';
+import { type ExpressiveRoles, isNight } from '../../constants/expressivePalette';
 import { radius, spacing, type } from '../../constants/theme';
 import { checkPlayback, type VideoFacts } from '../../utils/videoCompat';
 import { SoftShape } from '../expressive/SoftShape';
@@ -32,13 +32,14 @@ export function CompatNote({ facts, compact = false }: { facts: VideoFacts; comp
     };
   }, []);
   const r = roles as ExpressiveRoles | null;
+  const night = r ? isNight(r.ink) : false;
   const styles = useMemo(() => makeStyles(colors, r), [colors, r]);
   const result = useMemo(() => (support === undefined ? null : checkPlayback(facts, support)), [facts, support]);
   if (!result) return null;
   const tone =
-    result.verdict === 'compatible' ? { bg: r?.c ?? colors.accent, fg: r?.con ?? colors.onAccent }
+    result.verdict === 'compatible' ? { bg: (night ? r?.cC : r?.c) ?? colors.accent, fg: (night ? r?.cCon : r?.con) ?? colors.onAccent }
     : result.verdict === 'unsupported' ? { bg: colors.danger, fg: colors.bg }
-    : result.verdict === 'issue' ? { bg: r?.b ?? colors.warning, fg: r?.bon ?? colors.bg }
+    : result.verdict === 'issue' ? { bg: (night ? r?.bC : r?.b) ?? colors.warning, fg: (night ? r?.bCon : r?.bon) ?? colors.bg }
     : { bg: r?.s2 ?? colors.surfaceRaised, fg: r?.ink ?? colors.text };
   const label = `${result.title}. ${result.reasons.join(' ')}`;
   return (

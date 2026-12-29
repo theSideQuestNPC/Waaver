@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, useIsFocused } from 'expo-router';
+import { useKeepScreenOn } from '../../components/useKeepScreenOn';
 import * as Clipboard from 'expo-clipboard';
 import { isDownloadLink, maglevEngine, normalizeIncoming, type DownloadOptions, type DownloadSnapshot } from 'maglev-engine';
 import { useTheme } from '../../context/ThemeContext';
@@ -152,6 +153,7 @@ export default function DownloadScreen() {
 
   // An id that is not in the list (removed, or a stale link) shows the missing state below.
   const d = useMemo(() => downloads.find((x) => x.id === id) ?? null, [downloads, id]);
+  useKeepScreenOn(useIsFocused() && d?.state === 'downloading', 'download');
   // Show in notifications only makes sense until the download is done or has stopped for good.
   // One per download gives every download its own notification, so the switch has nothing to do there.
   const canFollow =
@@ -638,7 +640,8 @@ export default function DownloadScreen() {
   const progressCard = (
     <ProgressCard
       bleed={expressive ? { topInset: insets.top, header: heroHeader } : undefined}
-      badge={<ProgressBadge label={status.lead} tint={tint} />}
+      // Expressive: while downloading, the time left is already written under the speed.
+      badge={expressive && d.state === 'downloading' && d.eta >= 0 ? null : <ProgressBadge label={status.lead} tint={tint} />}
       percent={percent}
       progress={frac}
       indeterminate={isIndeterminate(d)}
@@ -649,6 +652,9 @@ export default function DownloadScreen() {
       speedBps={d.downBps}
       moving={d.state === 'downloading'}
       remainingBytes={d.size != null && d.size > 0 ? Math.max(0, d.size - d.downloaded) : null}
+      doneBytes={d.downloaded}
+      activeSecs={d.activeSecs}
+      sessionBytes={d.sessionBytes}
       sizeText={d.size != null && d.size > 0 ? `${formatBytes(d.downloaded)} / ${formatBytes(d.size)}` : undefined}
     >
       {/* Compact, downloading: "↓ speed · time left" under the bar; no line in any other state. */}

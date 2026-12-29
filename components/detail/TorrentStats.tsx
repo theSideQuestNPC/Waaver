@@ -1,4 +1,5 @@
 import React from 'react';
+import { useUiLayout } from '../../utils/prefs/uiLayout';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { spacing, type } from '../../constants/theme';
@@ -27,6 +28,7 @@ export interface TorrentStatsProps {
  * page and the preview in the Download page look sheet draw the same thing. The row sits under the grid with the grid's own gap.
  */
 export function TorrentStats(p: TorrentStatsProps) {
+  const compact = useUiLayout() === 'compact';
   const { colors, expressive, roles, dark } = useTheme();
   const peers = p.peersSeen == null ? `${p.peersLive}` : `${p.peersLive}/${p.peersSeen}`;
   const mobile = p.peersMobile ?? 0;
@@ -45,7 +47,7 @@ export function TorrentStats(p: TorrentStatsProps) {
         <View style={styles.tiles}>
           {tiles.map((x, i) => (
             <View key={x.label} style={styles.slot}>
-            <View style={[styles.tile, i === 0 && styles.tileFirst, i === tiles.length - 1 && styles.tileLast, { backgroundColor: colors.surfaceRaised }]} accessible accessibilityLabel={`${x.label} ${x.value}${x.note ? ` ${x.note}` : ''}`}>
+            <View style={[styles.tile, compact && styles.tileCompact, i === 0 && styles.tileFirst, i === tiles.length - 1 && styles.tileLast, { backgroundColor: colors.surfaceRaised }]} accessible accessibilityLabel={`${x.label} ${x.value}${x.note ? ` ${x.note}` : ''}`}>
               <WaaverIcon name={x.icon} size={24} color={dark ? roles.c : roles.a} />
               <Text style={[type.heading, styles.value, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit>{x.value}</Text>
               <Text style={[type.body, styles.label, { color: colors.textMuted }]} numberOfLines={1}>{x.label}</Text>
@@ -75,6 +77,8 @@ const styles = StyleSheet.create({
   wrap: { gap: spacing.sm },
   tiles: { flexDirection: 'row', gap: 3 },
   slot: { flex: 1 },
+  // Compact draws the tile shorter; the default keeps it at 148.
+  tileCompact: { minHeight: 112 }, // design-exception: compact tile, shorter than the default 148
   tile: { minHeight: 148, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.xs, paddingVertical: spacing.md, borderRadius: 6 }, // design-exception: joined tile, tight inner corners
   tileFirst: { borderTopLeftRadius: 32, borderBottomLeftRadius: 32 }, // design-exception: round outer end
   tileLast: { borderTopRightRadius: 32, borderBottomRightRadius: 32 }, // design-exception: round outer end

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { FlatList, Linking, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
+import { useKeepScreenOn } from '../../components/useKeepScreenOn';
 import * as Clipboard from 'expo-clipboard';
 import { maglevEngine, type DetailFile, type FilePriority, type TorrentLimits } from 'maglev-engine';
 import { useTheme } from '../../context/ThemeContext';
@@ -410,6 +411,7 @@ export default function TorrentDetailScreen() {
   }, [detail]);
 
   const snap = detail?.snapshot ?? null;
+  useKeepScreenOn(focused && snap?.state === 'DOWNLOADING', 'torrent');
   // Show in notifications only makes sense for a torrent that is still on its way.
   // One per download gives every download its own notification, so the switch has nothing to do there.
   const canFollow = settings.notifications.downloads !== 'each' && snap != null && !snap.finished && snap.state !== 'SEEDING' && snap.state !== 'COMPLETED' && snap.state !== 'ERROR';
@@ -1273,6 +1275,11 @@ export default function TorrentDetailScreen() {
         speedBps={snap.downBps}
         moving={snap.state === 'DOWNLOADING'}
         remainingBytes={snap.totalBytes > 0 ? Math.max(0, snap.totalBytes - snap.progressBytes) : null}
+        doneBytes={snap.progressBytes}
+        activeSecs={snap.activeSecs}
+        sessionBytes={snap.sessionBytes}
+        peers={detail.peers}
+        seedBps={snap.state === 'SEEDING' ? snap.upBps : undefined}
         sizeText={snap.totalBytes > 0 ? `${formatBytes(snap.progressBytes)} / ${formatBytes(snap.totalBytes)}` : undefined}
       >
         {compact && !expressive && snap.state === 'DOWNLOADING' ? <CompactLine down={snap.downBps} up={snap.upBps} etaSecs={snap.etaSecs > 0 ? snap.etaSecs : undefined} bolt={boosting} /> : null}
