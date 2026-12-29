@@ -34,7 +34,7 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
     id: 'palettes',
     version: '0.9.0',
     title: 'Nine palettes, or your own',
-    body: 'Start from Ocean, mix three colours yourself, or take them from your wallpaper on Android 12 and later.',
+    body: 'Start from Abyss, mix three colours yourself, or take them from your wallpaper on Android 12 and later.',
     icon: 'sun',
     route: '/settings/interface',
   },

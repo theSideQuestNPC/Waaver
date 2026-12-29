@@ -27,7 +27,8 @@ import { useEngineActions } from '../context/EngineContext';
 import { ThemeColors, radius, spacing, touch, type } from '../constants/theme';
 import { haptic } from '../constants/haptics';
 import { bookmarkCopy } from '../constants/bookmarkCopy';
-import { addressCopy, banners, browserTabs, empty, findCopy, foundTray, historyCopy, notices, pageMenuCopy, RELINK, siteSheetCopy, torrentLinkCopy } from '../constants/copy';
+import { devModeCopy, addressCopy, banners, browserTabs, empty, findCopy, foundTray, historyCopy, notices, pageMenuCopy, RELINK, siteSheetCopy, torrentLinkCopy } from '../constants/copy';
+import { DEV_CODE, toggleDevMode } from '../utils/stats/devMode';
 import { PixelIcon } from '../components/PixelIcon';
 import { Banner, Button, ButtonPair, Dialog, EmptyBlock, IconActionRow, IconButton, ListRow, PressableScale, ProgressBar, Sheet, TextField, type TextFieldRef, Toggle } from '../components/ui';
 import { ActiveDownloadChip } from '../components/browser/ActiveDownloadChip';
@@ -1497,6 +1498,38 @@ function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
   // the pages behind it. Hiding them while it is open keeps focus inside the list.
   const behindSwitcher = switcherOpen ? ({ accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const) : null;
 
+  // The tab count and the menu sit beside the address, in both looks.
+  const tabButtons = (
+    <>
+      <Pressable
+        onPress={() => {
+          haptic('select');
+          setSwitcherOpen(true);
+        }}
+        onLongPress={newTab}
+        accessibilityRole="button"
+        accessibilityLabel={browserTabs.tabButtonLabel(tabCount)}
+        disabled={!ready}
+        style={styles.tabButton}
+      >
+        <View style={styles.tabBox}>
+          <Text style={styles.tabCount} numberOfLines={1}>
+            {tabCount > 99 ? browserTabs.tabButtonMany : tabCount}
+          </Text>
+        </View>
+      </Pressable>
+      <Pressable
+        onPress={() => setMenuOpen(true)}
+        accessibilityRole="button"
+        accessibilityLabel="More"
+        disabled={!ready}
+        style={styles.tabButton}
+      >
+        <PixelIcon name="more" size={20} color={colors.text} />
+      </Pressable>
+    </>
+  );
+
   return (
     <SafeAreaView style={styles.root} edges={inTab ? ['top', 'left', 'right'] : ['top', 'left', 'right', 'bottom']}>
       {/* Not collapsable: the props that hide it come and go, and the header must not be re-parented by that mid-swipe. */}
@@ -1539,6 +1572,10 @@ function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
               onSubmitEditing={() => {
                 haptic('tap');
                 leaveEditing();
+                if (draft.trim() === DEV_CODE) {
+                  showNotice({ message: toggleDevMode() ? devModeCopy.on : devModeCopy.off }, 5000);
+                  return;
+                }
                 go(draft);
               }}
               selection={selection}
@@ -1581,36 +1618,7 @@ function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
         offset={swipeX}
         pageWidth={pageWidth}
         onOpenSwitcher={() => setSwitcherOpen(true)}
-        trailing={
-          <>
-            <Pressable
-              onPress={() => {
-                haptic('select');
-                setSwitcherOpen(true);
-              }}
-              onLongPress={newTab}
-              accessibilityRole="button"
-              accessibilityLabel={browserTabs.tabButtonLabel(tabCount)}
-              disabled={!ready}
-              style={styles.tabButton}
-            >
-              <View style={styles.tabBox}>
-                <Text style={styles.tabCount} numberOfLines={1}>
-                  {tabCount > 99 ? browserTabs.tabButtonMany : tabCount}
-                </Text>
-              </View>
-            </Pressable>
-            <Pressable
-              onPress={() => setMenuOpen(true)}
-              accessibilityRole="button"
-              accessibilityLabel="More"
-              disabled={!ready}
-              style={styles.tabButton}
-            >
-              <PixelIcon name="more" size={20} color={colors.text} />
-            </Pressable>
-          </>
-        }>
+        trailing={tabButtons}>
         <View style={styles.address}>
           {prefs.privateBrowsing ? (
             <PixelIcon name="shield" size={16} color={colors.accentText} accessibilityLabel={historyCopy.settings.privateIndicator} />

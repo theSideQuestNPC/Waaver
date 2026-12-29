@@ -5,7 +5,7 @@ import { ThemeM3Context } from './ThemeM3Provider';
 import { FontStyleName, resolveFontStyle } from '../constants/fontStyles';
 import { ExpressiveRoles, EXPRESSIVE_SCRIM, buildExpressiveRoles, liftHex, mixHex } from '../constants/expressivePalette';
 import { ensureContrast } from '../utils/color';
-import { PURE_BLACK, SETTINGS_BLACK, SETTINGS_MATTE, SETTINGS_MATTE_RAISED, SETTINGS_MATTE_SURFACE, SETTINGS_WHITE } from '../constants/settingsAccents';
+import { SETTINGS_BLACK, SETTINGS_WHITE } from '../constants/settingsAccents';
 import { boldnessFactor, useBoldness } from '../utils/prefs/boldness';
 import { minContrastRatio, useContrastLevel } from '../utils/prefs/contrast';
 import { EXPRESSIVE_FONT_STYLE } from '../constants/typographyM3';
@@ -190,10 +190,10 @@ export function SettingsTheme({ accent, children }: { accent: string | null; chi
     if (!theme.expressive || !r) return theme;
     const colors = { ...theme.colors };
     const roles = { ...r };
-    if (theme.dark && colors.bg !== PURE_BLACK) {
-      colors.bg = roles.bg = SETTINGS_MATTE;
-      colors.surface = roles.s1 = SETTINGS_MATTE_SURFACE;
-      colors.surfaceRaised = roles.s2 = SETTINGS_MATTE_RAISED;
+    // By day the quiet words under a setting lean most of the way to the ink, or they are hard to read.
+    if (!theme.dark) {
+      colors.textMuted = roles.ink2 = mixHex(r.ink2, r.ink, 0.65);
+      colors.textFaint = r.ink2;
     }
     if (accent) {
       // By day the colour is deepened until white words read on it; at night it is lifted off the black.

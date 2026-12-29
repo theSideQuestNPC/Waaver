@@ -8,6 +8,7 @@
     { "host": "instagram.com", "name": "Instagram", "path": "^/(?:stories/(?:highlights/\\d+|(?!highlights(?:/|$))[\\w.-]+(?:/\\d+)?)|share/(?:(?:reels?|p|tv)/|(?!reels?(?:/|$)|p(?:/|$)|tv(?:/|$)))[\\w-]+|(?:[^/]+/)?(?:reels?|p|tv)/[\\w-]+)" },
     { "host": "reddit.com", "name": "Reddit", "path": "^/r/[^/]+/comments/\\w+" },
     { "host": "vimeo.com", "name": "Vimeo", "path": "^/(?:[^/]+/)*\\d{5,}" },
+    { "host": "pornhub.com", "name": "Pornhub", "path": "^/(?:view_video\\.php|embed/\\w+)" },
     { "host": "tiktok.com", "name": "TikTok", "path": "^/@[^/]+/video/\\d+" },
     { "host": "facebook.com", "name": "Facebook", "path": "^/(?:watch/?$|reel/\\d+|share/[vr]/[\\w-]+|[^/]+/videos/(?:[^/]+/)?\\d+|video\\.php$)" },
     { "host": "fb.watch", "name": "Facebook", "path": "^/[\\w-]+" },

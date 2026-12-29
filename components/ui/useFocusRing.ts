@@ -5,12 +5,13 @@ import { useTheme } from '../../context/ThemeContext';
 
 /**
  * On the web a click or tap also focuses the control, which drew the ring after every press. Like the browser's own
- * focus-visible rule, the ring now shows only when the last input was the keyboard. Native keeps the ring on any focus,
+ * focus-visible rule, the ring now shows only when the last input was keyboard navigation. Native keeps the ring on any focus,
  * because a switch or keyboard cannot be told apart from touch there.
  */
 let keyboardLast = false;
 if (Platform.OS === 'web' && typeof document !== 'undefined') {
-  document.addEventListener('keydown', () => { keyboardLast = true; }, true);
+  // Only moving around counts: typing in a search box is not keyboard navigation, and it ringed the back button.
+  document.addEventListener('keydown', (e) => { if (e.key === 'Tab' || (e.key.startsWith('Arrow') && !(e.target as HTMLElement).matches?.('input, textarea'))) keyboardLast = true; }, true);
   document.addEventListener('pointerdown', () => { keyboardLast = false; }, true);
 }
 
@@ -81,7 +82,8 @@ export function useFocusRing(options: UseFocusRingOptions = {}): FocusRingResult
   const active = focused && !disabled && (Platform.OS !== 'web' || keyboardLast);
 
   const focusStyle = useMemo<ViewStyle | undefined>(() => {
-    if (!active) return undefined;
+    // The browser draws a ring of its own when focus moves from a text box, so the web says "none" outright.
+    if (!active) return Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object as ViewStyle) : undefined;
     return {
       outlineWidth: FOCUS_RING_WIDTH,
       outlineStyle: 'solid',

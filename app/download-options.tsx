@@ -16,6 +16,8 @@ import { Banner, Button, EmptyBlock, ExperimentalTag, ListRow, MorphButton, Prog
 import { Checkbox } from '../components/detail/Checkbox';
 import { ChipGroup } from '../components/settings/SettingsParts';
 import { saveOptions } from '../utils/saveChoice';
+import { rememberPicture } from '../utils/prefs/extras';
+import { askMobile } from '../utils/mobileAsk';
 import { SaveToCard } from '../components/add/SaveToCard';
 import { useSaveTo } from '../components/add/useSaveTo';
 import { buildSavePreview } from '../utils/sortDestination';
@@ -557,6 +559,7 @@ function DownloadOptions({ url, holder, since, handoff, ticketSite, account, fre
     }
     startAfterReadRef.current = false;
     setStartAfterRead(false);
+    if (!itemMode && picked && !(await askMobile(onMeteredNetwork, settings.network.wifiOnly, picked.estBytes))) return;
     addingRef.current = true;
     try {
       setRefresh(null);
@@ -633,6 +636,7 @@ function DownloadOptions({ url, holder, since, handoff, ticketSite, account, fre
       if (res.ok) {
         haptic('commit');
         save.remember();
+        if (!privateOpen) rememberPicture(`d:${res.id}`, info?.thumbnail);
         // The subtitles are fetched in the background and saved next to the video when it finishes.
         if (activeMode === 'video' && subsOn && subLangs.length > 0) void maglevEngine.videoSitesSubtitles(url, subLangs, res.id, accountModeRef.current === 'off' ? 'off' : 'auto');
         await settleMorph();

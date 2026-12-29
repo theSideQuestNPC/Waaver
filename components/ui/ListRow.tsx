@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useMemo, useRef, useState } from 'react';
+import React, { useContext, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { ThemeColors, alpha, radius, spacing, type } from '../../constants/theme';
@@ -6,12 +6,13 @@ import { M3Radius } from '../../constants/shapesM3';
 import { PixelIcon, PixelIconName } from '../PixelIcon';
 import { PressableScale } from './PressableScale';
 import { ExperimentalTag } from './ExperimentalTag';
-import { FocusAnchor, rowKey } from '../settings/settingsFocus';
+import { FocusAnchor, ListGroupContext, rowKey } from '../settings/settingsFocus';
 import { SettingBadge, useSettingAccent } from '../settings/SettingBadge';
 import { RowTitleScope, useDebugButton } from '../../utils/debug/debugControls';
+import { useUiLayout } from '../../utils/prefs/uiLayout';
 
 /** True inside a Settings Card: rows in a group sit edge to edge, without their own rounded corner. */
-export const ListGroupContext = createContext(false);
+export { ListGroupContext };
 
 export interface ListRowProps {
   title: string;
@@ -66,9 +67,10 @@ function ListRowBody({
   pressableRef,
 }: ListRowProps) {
   const { colors, expressive } = useTheme();
+  const compact = useUiLayout() === 'compact';
   const { fontScale } = useWindowDimensions();
   const inGroup = useContext(ListGroupContext);
-  const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
+  const styles = useMemo(() => makeStyles(colors, expressive, compact), [colors, expressive, compact]);
   // A row inside a settings group wears that group's circle, and its words under the title take the group's colour.
   const group = useSettingAccent();
   const accent = inGroup ? group : null;
@@ -90,7 +92,7 @@ function ListRowBody({
     if (w.natural !== null && w.shown !== null && w.natural > 0 && w.shown > 0 && w.natural > w.shown + 1) setOverflowKey(w.key);
   };
   // Android stores 1.3 as a float32 (1.2999999), so the comparison leaves a little room below 1.3.
-  const valueBelow = hasValue && (fontScale >= 1.29 || overflowKey === measureKey);
+  const valueBelow = hasValue && (fontScale >= 1.29 || (overflowKey === measureKey && !compact));
   // At a large font valueBelow is already true, so the hidden measuring copy below is never rendered then.
   const tint = destructive ? colors.danger : colors.text;
   useDebugButton(title, disabled ? undefined : onPress);
@@ -204,15 +206,15 @@ function ListRowBody({
   );
 }
 
-const makeStyles = (c: ThemeColors, expressive: boolean) =>
+const makeStyles = (c: ThemeColors, expressive: boolean, compact: boolean) =>
   StyleSheet.create({
     row: {
-        minHeight: expressive ? 64 : 56,
+        minHeight: compact ? 60 : expressive ? 64 : 56,
       flexDirection: 'row',
       alignItems: 'center',
         gap: spacing.md,
         paddingHorizontal: spacing.lg,
-        paddingVertical: expressive ? spacing.md : spacing.sm,
+        paddingVertical: compact ? spacing.xs : expressive ? spacing.md : spacing.sm,
         borderRadius: expressive ? 24 : radius.md, // design-exception: standalone sheet list rows use the 24 tile corner
     },
       rowGrouped: { borderRadius: 0 },

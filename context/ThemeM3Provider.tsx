@@ -11,8 +11,10 @@
  * - Supports live theme switching with animation
  */
 
+import { maglevEngine } from 'maglev-engine';
+import { iconForPreset } from '../constants/appIcons';
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode, useMemo } from 'react';
-import { useColorScheme } from 'react-native';
+import { useColorScheme, Platform } from 'react-native';
 import { kvGet, kvSet } from '../utils/prefs/kv';
 import {
   ThemeSystem,
@@ -31,6 +33,7 @@ import {
 import { getM3Typography, scaleTypography, getFontScale, EXPRESSIVE_FONT_STYLE } from '../constants/typographyM3';
 import { buildExpressiveRoles } from '../constants/expressivePalette';
 import { boldnessFactor, useBoldness } from '../utils/prefs/boldness';
+import { widgetTheme } from '../utils/widgetTheme';
 import { minContrastRatio, useContrastLevel } from '../utils/prefs/contrast';
 import { M3Radius, getShapeStyle, M3ShapeUsage } from '../constants/shapesM3';
 import { M3Duration, M3Easing, M3Spring, getMotionPattern, getSpringConfig } from '../constants/motionM3';
@@ -116,8 +119,7 @@ export function ThemeM3Provider({ children }: ThemeM3ProviderProps) {
     }
   }, [themeSystem, memoizedExpressiveTheme, classicMode]);
   
-  const DEFAULTS_V2_KEY = 'waaver.theme.defaultsV2';
-  const DARK_DEFAULT_KEY = 'waaver.theme.darkDefaultV1';
+  const AETHER_DEFAULT_KEY = 'waaver.theme.aetherDefaultV1';
 
   function loadPreferences() {
     // Load theme system
@@ -137,18 +139,15 @@ export function ThemeM3Provider({ children }: ThemeM3ProviderProps) {
     const savedDynamic = kvGet(M3_PREF_KEYS.expressiveDynamic);
     
     // Validate and apply saved values with fallbacks
-    // The default look changed to light + Ocean: once, a look saved by the earlier default (dark Violet) gives way to it.
-    const adoptDefault = kvGet(DEFAULTS_V2_KEY) !== '1';
-    if (adoptDefault) kvSet(DEFAULTS_V2_KEY, '1');
-    // A palette that no longer exists (Violet, Mono and the others) gives way to Ocean, colours and all.
+    // The default look is light + Aether: once, a look saved by an earlier default gives way to it.
+    const adoptDefault = kvGet(AETHER_DEFAULT_KEY) !== '1';
+    if (adoptDefault) kvSet(AETHER_DEFAULT_KEY, '1');
+    // A palette that no longer exists (Violet, Mono and the others) gives way to the default, colours and all.
     const gone = !!savedPreset && !(savedPreset in presetSeeds) && savedPreset !== 'custom';
     const validPreset = (!adoptDefault && !gone && (savedPreset as ExpressivePreset)) || defaultExpressiveTheme.preset;
-    // The default mode is now dark: once, a mode saved by an earlier default gives way to it. The palette stays.
-    const adoptDark = kvGet(DARK_DEFAULT_KEY) !== '1';
-    if (adoptDark) kvSet(DARK_DEFAULT_KEY, '1');
-    const validMode = (!adoptDefault && !adoptDark && (savedMode as ThemeMode)) || defaultExpressiveTheme.mode;
+    const validMode = (!adoptDefault && (savedMode as ThemeMode)) || defaultExpressiveTheme.mode;
     const validContrast = (savedContrast as ContrastLevel) || 'standard';
-    const base = presetSeeds[validPreset] ?? presetSeeds.ocean;
+    const base = presetSeeds[validPreset] ?? defaultExpressiveTheme.seeds;
     
     setExpressiveThemeState({
       seeds: {
@@ -194,6 +193,17 @@ export function ThemeM3Provider({ children }: ThemeM3ProviderProps) {
   
   const setExpressiveTheme = useCallback((theme: Partial<ExpressiveTheme>) => {
     setExpressiveThemeState((prev) => ({ ...prev, ...theme }));
+    // A new palette takes the launcher icon with it. The phone applies it when the app is left.
+    const preset = theme.preset;
+    if (preset && Platform.OS === 'android') {
+      maglevEngine
+        .getAppIcon()
+        .then((current) => {
+          const next = iconForPreset(preset, current);
+          return next ? maglevEngine.setAppIcon(next) : null;
+        })
+        .catch(() => {});
+    }
   }, []);
   
   const setClassicMode = useCallback((mode: ClassicThemeMode) => {
@@ -245,15 +255,29 @@ export function ThemeM3Provider({ children }: ThemeM3ProviderProps) {
         surface: r.s1, onSurface: r.ink,
         surfaceVariant: r.s2, onSurfaceVariant: r.ink2,
         surfaceContainerLow: r.s1, surfaceContainer: r.s1, surfaceContainerHigh: r.s2, surfaceContainerHighest: r.s2,
-        primary: r.a, onPrimary: r.aon, primaryContainer: r.a, onPrimaryContainer: r.aon,
-        secondary: r.b, onSecondary: r.bon, secondaryContainer: r.b, onSecondaryContainer: r.bon,
-        tertiary: r.c, onTertiary: r.con, tertiaryContainer: r.c, onTertiaryContainer: r.con,
+        primary: r.a, onPrimary: r.aon, secondary: r.b, onSecondary: r.bon, tertiary: r.c, onTertiary: r.con,
+        // At night containers are the deep tones, as in Material 3's dark scheme.
+        ...(resolvedMode === 'dark'
+          ? { primaryContainer: r.aC, onPrimaryContainer: r.aCon, secondaryContainer: r.bC, onSecondaryContainer: r.bCon, tertiaryContainer: r.cC, onTertiaryContainer: r.cCon }
+          : { primaryContainer: r.a, onPrimaryContainer: r.aon, secondaryContainer: r.b, onSecondaryContainer: r.bon, tertiaryContainer: r.c, onTertiaryContainer: r.con }),
         outline: r.ink2, outlineVariant: 'transparent',
       };
     }
     // Classic theme, mapped onto M3 roles for M3 components
     return classicToM3(buildColors(classicMode, 'lime', classicMode === 'oled'));
   }, [themeSystem, expressiveTheme, resolvedMode, classicMode, boldness, contrastLevel]);
+
+  // The home-screen widgets wear the same palette. Native keeps the last one, and ignores one it already has.
+  useEffect(() => {
+    const { seeds, contrast, oledMode, preset, mode } = expressiveTheme;
+    void maglevEngine.setWidgetTheme(widgetTheme(mode, (dark) => ({
+      preset, dark, contrast, seeds,
+      pureBlack: oledMode,
+      scheme: generateColorScheme(seeds, dark ? 'dark' : 'light', contrast, oledMode),
+      boldness: boldnessFactor(boldness),
+      minContrast: minContrastRatio(contrastLevel),
+    })));
+  }, [expressiveTheme, boldness, contrastLevel]);
 
   // Set active font style for legacy components (render side effect, kept from
   // the previous implementation: `type` reads it lazily).

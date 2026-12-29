@@ -18,6 +18,8 @@ import { useVideoSiteRefresh } from '../components/transfers/useVideoSiteRefresh
 import NavigationBarSync from '../components/NavigationBarSync';
 import NavigationBarBackdrop from '../components/NavigationBarBackdrop';
 import { NoticeHost } from '../components/ui/NoticeHost';
+import { MobileAskHost } from '../components/MobileAskHost';
+import { UpdatePrompt } from '../components/UpdatePrompt';
 import { StarPrompt } from '../components/StarPrompt';
 import { HighlightSheet } from '../components/HighlightSheet';
 import { ShareHandoff } from '../components/ShareHandoff';
@@ -152,6 +154,7 @@ function AppNavigation() {
       <NavigationBarSync />
       <UiTraceHost />
       <DebugActionHost />
+      <MobileAskHost />
       {main ? <VideoSiteRefresher /> : null}
       <Stack
         screenOptions={({ route }) => (route.name.startsWith('settings/') ? { ...screenOptions, animation: 'slide_from_right' as const } : screenOptions)}
@@ -210,6 +213,7 @@ function AppNavigation() {
           */}
           <Stack.Screen name="add-download" />
           <Stack.Screen name="add-links" />
+          <Stack.Screen name="spotify-import" />
           <Stack.Screen name="scan-qr" options={{ animation: 'fade' }} />
           <Stack.Screen name="choose-videos" />
           <Stack.Screen name="download-options" />
@@ -227,6 +231,8 @@ function AppNavigation() {
           <Stack.Screen name="quick-actions" />
           <Stack.Screen name="free-space" />
           <Stack.Screen name="settings/about" />
+          <Stack.Screen name="settings/profile" />
+          <Stack.Screen name="settings/medals" />
           <Stack.Screen name="settings/assistant" />
           <Stack.Screen name="settings/backup" />
           <Stack.Screen name="settings/browser" />
@@ -243,9 +249,11 @@ function AppNavigation() {
           <Stack.Screen name="settings/browser-site-rules" />
           <Stack.Screen name="settings/browser-start" />
           <Stack.Screen name="settings/debrid" />
+          <Stack.Screen name="settings/developer" />
           <Stack.Screen name="settings/downloads" />
           <Stack.Screen name="settings/feeds" />
           <Stack.Screen name="settings/interface" />
+          <Stack.Screen name="settings/interface-waves" />
           <Stack.Screen name="settings/licenses" />
           <Stack.Screen name="settings/network" />
           <Stack.Screen name="settings/network-advanced" />
@@ -276,6 +284,7 @@ function AppNavigation() {
       {main ? <SubtitleRequestRunner /> : null}
       {main ? <NoticeHost /> : null}
       {main ? <StarPrompt /> : null}
+      {main ? <UpdatePrompt /> : null}
       {main ? <HighlightSheet /> : null}
       {/* After HighlightSheet: its effect must be listening before a waiting link is taken. */}
       {main ? <ShareHandoff /> : null}

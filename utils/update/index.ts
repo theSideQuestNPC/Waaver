@@ -13,7 +13,7 @@ import Constants from 'expo-constants';
 import { maglevEngine, settingsStore } from 'maglev-engine';
 import type { ManagedBy, UpdateResultEvent } from 'maglev-engine';
 import { baseCodeOf, checkForUpdate, isNewerFind, isSigned, skipKey, type UpdateInfo } from './check.ts';
-import { autoCheckDue, initialState, reduce, type UpdateEvent, type UpdateState } from './machine.ts';
+import { autoCheckDue, CHECK_INTERVAL_MS, initialState, OPEN_GAP_MS, reduce, type UpdateEvent, type UpdateState } from './machine.ts';
 import {
   autoDownloadAllowed,
   blockedDownloadOutcome,
@@ -641,7 +641,7 @@ export function dismissFailure(): void {
   dispatch({ type: 'dismissFailure' }, 'tap');
 }
 
-async function onActive(): Promise<void> {
+async function onActive(gapMs: number = OPEN_GAP_MS): Promise<void> {
   if (state.kind === 'needsPermission' && !state.retried) {
     const next = dispatch({ type: 'permissionReturned' });
     if (next.kind === 'installing') await sendInstall(next.path, false, next.info.sha256, 'auto');
@@ -651,8 +651,8 @@ async function onActive(): Promise<void> {
   if (state.kind === 'ready' || state.kind === 'readyAsk') await routeReady();
   if (state.kind === 'waitingForWifi') await pollWifi();
   const p = getUpdatePrefs();
-  const due = autoCheckDue({ now: Date.now(), lastCheckAt: p.lastCheckAt, lastFailAt: p.lastCheckFailedAt, autoCheck: p.updateAutoCheck, managedBy });
-  // A failed download or install waits for the next daily check, not for Maglev to restart.
+  const due = autoCheckDue({ now: Date.now(), lastCheckAt: p.lastCheckAt, lastFailAt: p.lastCheckFailedAt, autoCheck: p.updateAutoCheck, managedBy, gapMs });
+  // A failed download or install waits for the next check, not for Maglev to restart.
   const settled = ['idle', 'upToDate', 'checkFailed', 'skipped', 'downloadFailed', 'installFailed'].includes(state.kind);
   // A find nothing is happening to yet is checked again too, so a pull or a newer release reaches the card.
   const holding = HOLDING.includes(state.kind);
@@ -842,6 +842,11 @@ export function startUpdates(): () => void {
     else if (next === 'background') void syncUpdateSchedule();
   });
   subs.push(() => app.remove());
+  // While the app stays open. Ticks more often than the gate, or a check that finished just after a tick would wait twice.
+  const every = setInterval(() => {
+    if (!managedBy && signer !== 'foreign' && AppState.currentState === 'active') void onActive(CHECK_INTERVAL_MS);
+  }, CHECK_INTERVAL_MS / 6);
+  subs.push(() => clearInterval(every));
   return () => {
     subs.forEach((s) => s());
     if (quietTimer) clearTimeout(quietTimer);

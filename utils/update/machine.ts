@@ -177,11 +177,14 @@ export function reduce(s: UpdateState, e: UpdateEvent): UpdateState {
   }
 }
 
-/** The 24 h gate for the automatic check. */
-export const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
+/** The automatic check's gate while the app stays open. */
+export const CHECK_INTERVAL_MS = 30 * 60 * 1000;
+
+/** Opening the app checks again, unless one ran this moment ago (a quick hop to another app and back). */
+export const OPEN_GAP_MS = 60 * 1000;
 
 /** After a failed automatic check, the next waits at least this long. */
-export const RETRY_AFTER_FAILURE_MS = 60 * 60 * 1000;
+export const RETRY_AFTER_FAILURE_MS = 5 * 60 * 1000;
 
 /**
  * `lastCheckAt` is the last check that succeeded; `lastFailAt` the last that failed. A failure doesn't use up the day:
@@ -193,10 +196,12 @@ export function autoCheckDue(args: {
   autoCheck: boolean;
   managedBy: ManagedBy | null;
   lastFailAt?: number | null;
+  /** How old the last success must be. */
+  gapMs?: number;
 }): boolean {
   if (!args.autoCheck || args.managedBy !== null) return false;
-  const dayPassed = args.lastCheckAt === null || args.lastCheckAt > args.now || args.now - args.lastCheckAt >= CHECK_INTERVAL_MS;
-  if (!dayPassed) return false;
+  const passed = args.lastCheckAt === null || args.lastCheckAt > args.now || args.now - args.lastCheckAt >= (args.gapMs ?? CHECK_INTERVAL_MS);
+  if (!passed) return false;
   const f = args.lastFailAt;
   return !(typeof f === 'number' && f <= args.now && args.now - f < RETRY_AFTER_FAILURE_MS);
 }

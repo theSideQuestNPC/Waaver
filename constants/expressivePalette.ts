@@ -1,7 +1,7 @@
 /**
- * Expressive role palette, taken from the Waaver component sheet (assets/brand/waaver-components.html).
- * Ocean is pinned from that sheet and the other eight follow its recipe; "custom" is derived from the three
- * seed colours through the Material 3 scheme. Hex lives here so screens read roles only.
+ * Expressive role palette. The nine built-in palettes are Material 3 tonal palettes, three families of three (ocean,
+ * botanical, atmospheric), with their own light and dark tones; "custom" is derived from the three seed colours through
+ * the Material 3 scheme. Hex lives here so screens read roles only.
  */
 import { boldenHex, contrastRatio, ensureContrast, hexToHsv, hsvToHex } from '../utils/color';
 import type { ColorSeeds, ContrastLevel, ExpressivePreset, M3ColorScheme } from './themeM3';
@@ -56,50 +56,58 @@ export interface ExpressiveRoles extends ExpressiveBaseRoles {
 
 type PresetKey = 'ocean' | 'lagoon' | 'fern' | 'rose' | 'plum' | 'coral' | 'abyss' | 'seaglass' | 'pearl';
 
-const OCEAN: { light: ExpressiveBaseRoles; dark: ExpressiveBaseRoles } = {
-    light: { bg: '#EAF4FB', s1: '#FFFFFF', s2: '#D6E8F5', ink: '#0F1A22', ink2: '#4A5E6E', line: '#BCD3E3', a: '#0B5C8A', aon: '#FFFFFF', b: '#4FCACB', bon: '#032B2C', c: '#FFB877', con: '#3D2100', hero: '#0B5C8A', heron: '#FFFFFF', heroAcc: '#FFB877', pill: '#1F2D38', pillOn: '#EAF4FB', dock: '#FFFFFF', dockOn: '#4A5E6E' },
-    dark: { bg: '#10171D', s1: '#19222B', s2: '#243039', ink: '#EAF1F7', ink2: '#A6B6C4', line: '#33404D', a: '#8FD3FF', aon: '#00344F', b: '#FFB784', bon: '#4A2500', c: '#F2E06A', con: '#3A3000', hero: '#F2E06A', heron: '#3A3000', heroAcc: '#4A3F00', pill: '#1C2630', pillOn: '#EAF1F7', dock: '#2C3A46', dockOn: '#BFCDD9' },
-};
-
 /**
- * Night accents, as a Material 3 dark scheme has them: the palette's own hues as soft, light tones with a deep ink of the
- * same hue. The daytime colours are too strong on a dark page. `hues` overrides where the daytime hue looks wrong at night.
+ * Written out from Material's HCT tonal palettes, so light and dark each have their own tones: by day primary 42,
+ * secondary 79, accent 74 on a tone-95 page; at night 80, 78, 80 on a tone-7 page that is deep but not black, with cards
+ * (13), chips (19) and the dock (17) stepping up from it. The keys are what is saved on the phone, so they keep their
+ * first names; the names on screen are in themeM3. Order: ocean, botanical, atmospheric.
  */
-function atNight(light: ExpressiveBaseRoles, hues?: { a?: number; b?: number; c?: number }): ExpressiveBaseRoles {
-  const tone = (hex: string, s: number, v: number, hue?: number) => {
-    const own = hexToHsv(hex);
-    const grey = own.s < 0.08;
-    const h = hue ?? own.h;
-    return { bg: hsvToHex({ h, s: grey ? 0 : s, v }), fg: hsvToHex({ h, s: grey ? 0 : 0.7, v: 0.2 }) };
-  };
-  const a = tone(light.a, 0.34, 0.93, hues?.a);
-  const b = tone(light.b, 0.4, 0.76, hues?.b);
-  const c = tone(light.c, 0.48, 0.95, hues?.c);
-  return { ...OCEAN.dark, a: a.bg, aon: a.fg, b: b.bg, bon: b.fg, c: c.bg, con: c.fg, hero: a.bg, heron: a.fg, heroAcc: c.fg };
-}
-
-/**
- * Each palette is one colour family: a deep primary under white ink, a secondary that is its neighbour on the wheel (a different
- * hue, not the primary made lighter; scripts/test-color-presets.js keeps them 20 to 60 degrees apart), and
- * one warm (or, for Abyss, cool) accent used sparingly. Surfaces come from the primary's hue.
- */
-function likeOcean(a: string, b: string, bon: string, c: string, con: string, night?: { b?: number; c?: number }) {
-  const light = { ...OCEAN.light, a, aon: '#FFFFFF', b, bon, c, con, hero: a, heron: '#FFFFFF', heroAcc: c };
-  return { light, dark: atNight(light, night) };
-}
-
 const ALL: Record<PresetKey, { light: ExpressiveBaseRoles; dark: ExpressiveBaseRoles }> = {
-  // Night Ocean is a calm blue with a slate second colour and sand, not the daytime teal.
-  ocean: { light: OCEAN.light, dark: atNight(OCEAN.light, { a: 222, b: 200, c: 34 }) },
-  lagoon: likeOcean('#0E6A5C', '#6ACB86', '#04290F', '#F5C766', '#382800'),
-  fern: likeOcean('#336A34', '#B9CD55', '#232B04', '#E8A45F', '#3A1F05', { b: 78, c: 14 }),
-  rose: likeOcean('#9C3259', '#E693CB', '#3D0A2E', '#F3C280', '#3A2405', { b: 310 }),
-  plum: likeOcean('#5C3A8A', '#D89ADF', '#340A3D', '#F5BB6D', '#3A2405', { b: 298 }),
-  coral: likeOcean('#A2452F', '#EE8EA6', '#400A18', '#F1CD8D', '#392600'),
-  abyss: likeOcean('#2C4791', '#6CC2E8', '#042536', '#5ED99E', '#02301F'),
-  seaglass: likeOcean('#2E6C70', '#A2D4B4', '#0A2A16', '#EFA98C', '#3E1D11'),
-  pearl: likeOcean('#575672', '#D8B3D2', '#331C2E', '#EDB868', '#38280F'),
+  ocean: {
+    light: { bg: '#E5F3F9', s1: '#FFFFFF', s2: '#CEE7F1', ink: '#111D22', ink2: '#384F57', line: '#B7D0DA', a: '#286798', aon: '#FFFFFF', b: '#8CCEDD', bon: '#00242A', c: '#7CC695', con: '#00210F', hero: '#286798', heron: '#FFFFFF', heroAcc: '#8CD7A5', pill: '#212E33', pillOn: '#E5F3F9', dock: '#FFFFFF', dockOn: '#384F57' },
+    dark: { bg: '#0A171C', s1: '#172328', s2: '#233035', ink: '#DAE8EE', ink2: '#ACC5CF', line: '#2F454E', a: '#96CCFF', aon: '#003353', b: '#89CBDB', bon: '#003139', c: '#8CD7A5', con: '#00391E', hero: '#004A76', heron: '#D8EAFF', heroAcc: '#8CD7A5', pill: '#2C393E', pillOn: '#DCEAF1', dock: '#1F2C31', dockOn: '#B2CAD4' },
+  },
+  lagoon: {
+    light: { bg: '#E4F4F6', s1: '#FFFFFF', s2: '#CCE8EC', ink: '#101E20', ink2: '#365053', line: '#B6D1D5', a: '#006F69', aon: '#FFFFFF', b: '#91CDDB', bon: '#00242A', c: '#78C693', con: '#00210F', hero: '#006F69', heron: '#FFFFFF', heroAcc: '#88D7A3', pill: '#202E31', pillOn: '#E4F4F6', dock: '#FFFFFF', dockOn: '#365053' },
+    dark: { bg: '#09181A', s1: '#162426', s2: '#223133', ink: '#D8E8EB', ink2: '#ABC6CA', line: '#2D464A', a: '#7AD6CE', aon: '#003734', b: '#8ECAD9', bon: '#003139', c: '#88D7A3', con: '#00391E', hero: '#00504B', heron: '#9CF8EF', heroAcc: '#88D7A3', pill: '#2B393C', pillOn: '#DBEBEE', dock: '#1E2C2E', dockOn: '#B0CBD0' },
+  },
+  abyss: {
+    light: { bg: '#EDF0FF', s1: '#FFFFFF', s2: '#D9E2FF', ink: '#161B28', ink2: '#424B63', line: '#C2CCE8', a: '#4560AA', aon: '#FFFFFF', b: '#8FCBF2', bon: '#002233', c: '#CAAAE3', con: '#280E3F', hero: '#4560AA', heron: '#FFFFFF', heroAcc: '#DBBAF5', pill: '#272C39', pillOn: '#EDF0FF', dock: '#FFFFFF', dockOn: '#424B63' },
+    dark: { bg: '#101522', s1: '#1C212E', s2: '#292E3B', ink: '#E0E5F7', ink2: '#B7C0DD', line: '#394259', a: '#B4C5FF', aon: '#052B74', b: '#8DC8F0', bon: '#003045', c: '#DBBAF5', con: '#3E2555', hero: '#26428B', heron: '#E3E7FF', heroAcc: '#DBBAF5', pill: '#323745', pillOn: '#E3E8FA', dock: '#252A37', dockOn: '#BDC6E2' },
+  },
+  fern: {
+    light: { bg: '#ECF3E6', s1: '#FFFFFF', s2: '#DAE6D4', ink: '#171D16', ink2: '#434E41', line: '#C3D0BE', a: '#586A2E', aon: '#FFFFFF', b: '#A8CDA8', bon: '#05250D', c: '#D9B14C', con: '#251A00', hero: '#586A2E', heron: '#FFFFFF', heroAcc: '#EBC15B', pill: '#282E26', pillOn: '#ECF3E6', dock: '#FFFFFF', dockOn: '#434E41' },
+    dark: { bg: '#111710', s1: '#1D231C', s2: '#2A3028', ink: '#E1E7DB', ink2: '#B8C5B3', line: '#3A4538', a: '#BACF88', aon: '#263500', b: '#A6CAA5', bon: '#133218', c: '#EBC15B', con: '#3F2E00', hero: '#3C4C14', heron: '#DBF1A6', heroAcc: '#EBC15B', pill: '#323930', pillOn: '#E4EADE', dock: '#252C24', dockOn: '#BECAB8' },
+  },
+  seaglass: {
+    light: { bg: '#E7F4EE', s1: '#FFFFFF', s2: '#D2E7DF', ink: '#131E1A', ink2: '#3C4F49', line: '#BBD1C9', a: '#2A6D6E', aon: '#FFFFFF', b: '#A4CCBE', bon: '#00251C', c: '#F3A286', con: '#380D00', hero: '#2A6D6E', heron: '#FFFFFF', heroAcc: '#FFB59B', pill: '#232E2B', pillOn: '#E7F4EE', dock: '#FFFFFF', dockOn: '#3C4F49' },
+    dark: { bg: '#0D1815', s1: '#192420', s2: '#26302D', ink: '#DCE8E3', ink2: '#B0C6BE', line: '#334640', a: '#91D2D2', aon: '#003737', b: '#A1CABB', bon: '#093229', c: '#FFB59B', con: '#54210D', hero: '#004F50', heron: '#B3F4F4', heroAcc: '#FFB59B', pill: '#2E3936', pillOn: '#DFEBE5', dock: '#212C29', dockOn: '#B6CBC3' },
+  },
+  rose: {
+    light: { bg: '#EEF3E2', s1: '#FFFFFF', s2: '#DCE6CE', ink: '#181D13', ink2: '#454E3C', line: '#C5D0B8', a: '#1A7148', aon: '#FFFFFF', b: '#B8CC89', bon: '#182300', c: '#F2A649', con: '#2B1700', hero: '#1A7148', heron: '#FFFFFF', heroAcc: '#FFB866', pill: '#282E23', pillOn: '#EEF3E2', dock: '#FFFFFF', dockOn: '#454E3C' },
+    dark: { bg: '#12170E', s1: '#1E2319', s2: '#2B3025', ink: '#E2E7D7', ink2: '#BAC5AD', line: '#3C4533', a: '#85D8A6', aon: '#003920', b: '#B5C986', bon: '#233100', c: '#FFB866', con: '#482900', hero: '#005230', heron: '#A7FAC6', heroAcc: '#FFB866', pill: '#33392E', pillOn: '#E5EADA', dock: '#262C21', dockOn: '#C0CAB2' },
+  },
+  plum: {
+    light: { bg: '#F6EEFE', s1: '#FFFFFF', s2: '#E8DEF9', ink: '#1D1A25', ink2: '#4F485D', line: '#D2C8E2', a: '#715698', aon: '#FFFFFF', b: '#B8C1F7', bon: '#121C48', c: '#F49DB5', con: '#3B051B', hero: '#715698', heron: '#FFFFFF', heroAcc: '#FFB1C5', pill: '#2E2A36', pillOn: '#F6EEFE', dock: '#FFFFFF', dockOn: '#4F485D' },
+    dark: { bg: '#17141F', s1: '#23202C', s2: '#302C39', ink: '#EAE2F3', ink2: '#C6BDD6', line: '#453F54', a: '#D7BAFF', aon: '#3C2261', b: '#B6BEF4', bon: '#202955', c: '#FFB1C5', con: '#561B30', hero: '#543A79', heron: '#F1E3FF', heroAcc: '#FFB1C5', pill: '#393542', pillOn: '#EDE5F6', dock: '#2C2834', dockOn: '#CCC2DC' },
+  },
+  pearl: {
+    light: { bg: '#EEF0FF', s1: '#FFFFFF', s2: '#DDE1FA', ink: '#181B26', ink2: '#454B5F', line: '#C6CBE3', a: '#545BAE', aon: '#FFFFFF', b: '#99C7FF', bon: '#00213D', c: '#D8B152', con: '#251A00', hero: '#545BAE', heron: '#FFFFFF', heroAcc: '#EAC261', pill: '#292C37', pillOn: '#EEF0FF', dock: '#FFFFFF', dockOn: '#454B5F' },
+    dark: { bg: '#121520', s1: '#1E212C', s2: '#2B2E39', ink: '#E3E4F4', ink2: '#BBC0D8', line: '#3C4255', a: '#BEC2FF', aon: '#1E2578', b: '#94C4FF', bon: '#002E51', c: '#EAC261', con: '#3F2E00', hero: '#373E90', heron: '#E7E6FF', heroAcc: '#EAC261', pill: '#343742', pillOn: '#E6E7F7', dock: '#272A35', dockOn: '#C1C6DD' },
+  },
+  coral: {
+    light: { bg: '#E7F2F9', s1: '#FFFFFF', s2: '#D1E6F1', ink: '#131D22', ink2: '#3B4E57', line: '#BBCFDA', a: '#2A6B80', aon: '#FFFFFF', b: '#94CECD', bon: '#002424', c: '#FBA06B', con: '#331200', hero: '#2A6B80', heron: '#FFFFFF', heroAcc: '#FFB68E', pill: '#232E33', pillOn: '#E7F2F9', dock: '#FFFFFF', dockOn: '#3B4E57' },
+    dark: { bg: '#0C171C', s1: '#192328', s2: '#253035', ink: '#DCE7EE', ink2: '#B0C4CF', line: '#32454E', a: '#93CFE7', aon: '#003544', b: '#91CBCA', bon: '#003232', c: '#FFB68E', con: '#532200', hero: '#004D61', heron: '#C7EEFF', heroAcc: '#FFB68E', pill: '#2E383E', pillOn: '#DFEAF1', dock: '#212B31', dockOn: '#B5CAD4' },
+  },
 };
+
+/** The default boldness is a factor of 1.22; the designed palettes are exactly right there, and the slider moves round it. */
+const DEFAULT_FACTOR = 1.224; // design-exception: boldnessFactor(DEFAULT_BOLDNESS)
+
+/** The day sky's sun over the Waves sea: warm in every palette. */
+export const SUN = '#FFB627';
+
+export const isNight = (ink: string) => contrastRatio(ink, '#000000') > contrastRatio(ink, '#FFFFFF');
 
 function parse(hex: string): [number, number, number] {
   const h = hex.replace('#', '');
@@ -123,8 +131,10 @@ export function washHex(hex: string, t: number): string {
  * The three card tones in order for stacked cards and tips: primary, secondary, then a lighter primary. Index 3 is
  * primary again.
  */
-export function roleCycle(r: Pick<ExpressiveBaseRoles, 'a' | 'aon' | 'b' | 'bon' | 'ink'>, index: number): { bg: string; fg: string } {
+export function roleCycle(r: Pick<ExpressiveRoles, 'a' | 'aon' | 'b' | 'bon' | 'ink' | 'aC' | 'aCon' | 'bC' | 'bCon'>, index: number): { bg: string; fg: string } {
   const t = ((index % 3) + 3) % 3;
+  // At night a card is a big area, so it takes the deep container and its soft ink.
+  if (isNight(r.ink) && t < 2) return t === 0 ? { bg: r.aC, fg: r.aCon } : { bg: r.bC, fg: r.bCon };
   if (t === 0) {
     // A bolder step of the primary where its ink is light, so a card stands off the primary-toned page.
     const bold = contrastRatio(r.aon, '#000000') > contrastRatio(r.aon, '#FFFFFF') ? mixHex(r.a, '#000000', 0.22) : r.a;
@@ -132,16 +142,16 @@ export function roleCycle(r: Pick<ExpressiveBaseRoles, 'a' | 'aon' | 'b' | 'bon'
   }
   if (t === 1) return { bg: r.b, fg: r.bon };
   // The third is a lighter tone of the primary, not the tertiary, so no card looks like the dock's yellow Add button.
-  const night = contrastRatio(r.ink, '#000000') > contrastRatio(r.ink, '#FFFFFF');
+  const night = isNight(r.ink);
   const bg = night ? mixHex(r.a, '#000000', 0.55) : mixHex(r.a, '#FFFFFF', 0.35);
   return { bg, fg: ensureContrast(r.ink, bg, 4.5) };
 }
 
 /** The roles the Waves hero tiles wear: a secondary-colour tile with dark ink and accents. The rest of the app keeps its own hero. */
 export function heroTileRoles(r: ExpressiveRoles): ExpressiveRoles {
-  // The secondary at full strength: any white mixed in reads as washed out.
-  const hero = r.b;
-  return { ...r, hero, heron: ensureContrast(r.bon, hero, 4.5), heroAcc: r.pill };
+  // By day the secondary at full strength (any white mixed in reads as washed out); at night its deep container.
+  if (isNight(r.ink)) return { ...r, hero: r.bC, heron: r.bCon, heroAcc: r.c };
+  return { ...r, hero: r.b, heron: ensureContrast(r.bon, r.b, 4.5), heroAcc: r.pill };
 }
 
 const CONTRAST_MIX: Record<ContrastLevel, number> = { standard: 0, medium: 0.35, high: 0.7 };
@@ -209,17 +219,15 @@ function calm(hex: string): string {
 }
 
 export function buildExpressiveRoles({ preset, dark, contrast, pureBlack, scheme, boldness = 1, minContrast }: BuildRolesInput): ExpressiveRoles {
-  const base = preset === 'custom' ? fromScheme(scheme, dark) : ALL[preset][dark ? 'dark' : 'light'];
-  const r: ExpressiveBaseRoles = { ...base };
-  // Ocean keeps its pinned charcoal in dark; every other preset takes surfaces derived from its hue (see above).
-  if (preset !== 'custom' && !(dark && preset === 'ocean')) {
-    Object.assign(r, tonalSurfaces(r.a, dark));
-  }
-  if (boldness !== 1) {
-    r.a = boldenHex(r.a, boldness);
-    r.b = boldenHex(r.b, boldness);
-    r.c = boldenHex(r.c, boldness);
-    r.hero = boldenHex(r.hero, boldness);
+  const custom = preset === 'custom';
+  const r: ExpressiveBaseRoles = { ...(custom ? fromScheme(scheme, dark) : ALL[preset][dark ? 'dark' : 'light']) };
+  if (custom) Object.assign(r, tonalSurfaces(r.a, dark));
+  const strength = custom || boldness === 1 ? boldness : boldness / DEFAULT_FACTOR;
+  if (strength !== 1) {
+    r.a = boldenHex(r.a, strength);
+    r.b = boldenHex(r.b, strength);
+    r.c = boldenHex(r.c, strength);
+    r.hero = boldenHex(r.hero, strength);
   }
   const k = CONTRAST_MIX[contrast];
   if (k > 0) {
@@ -233,7 +241,7 @@ export function buildExpressiveRoles({ preset, dark, contrast, pureBlack, scheme
     r.dock = mixHex('#000000', r.dock, 0.75);
   }
   // The page is the lightest tint of the primary; at night a matte near-black of its hue (Pure black keeps its own).
-  if (!dark) {
+  if (custom && !dark) {
     // Big blocks of full-strength colour glare on a light screen, so the accents give up some of theirs.
     r.a = calm(r.a);
     r.b = calm(r.b);
@@ -243,7 +251,7 @@ export function buildExpressiveRoles({ preset, dark, contrast, pureBlack, scheme
     r.s1 = '#FFFFFF';
     r.s2 = washHex(r.a, 0.66);
     r.ink2 = ensureContrast(r.ink2, r.s2, 4.5);
-  } else if (!pureBlack) {
+  } else if (custom && !pureBlack) {
     // Matte: the primary's hue at low strength for the page, a clearer step for cards and chips so they keep colour.
     // Warm hues take less, or they turn brown.
     const { h } = hexToHsv(r.a);
@@ -288,28 +296,37 @@ function withContainers(r: ExpressiveBaseRoles, dark: boolean): ExpressiveRoles 
 }
 
 /**
- * A quiet tonal container for a tile: the role's hue as the same pale wash in light and dark mode, with its own readable
- * ink. Dark mode does not deepen or shift it; only the ink is checked for contrast. Greys (Mono) stay grey. `hueShift`
- * turns the hue round the wheel for a tile that sits between two roles.
+ * A tonal container for a tile: a pale wash by day, a deep tone of the same hue at night (Material's container tones),
+ * with its own readable ink. Greys (Mono) stay grey. `hueShift` turns the hue round the wheel for a tile that sits
+ * between two roles.
  */
 export function tonalTile(r: Pick<ExpressiveBaseRoles, 'a' | 'b' | 'c'>, which: 'a' | 'b' | 'c', dark: boolean, hueShift = 0): { bg: string; fg: string } {
-  void dark;
   const hsv = hexToHsv(r[which]);
   const grey = hsv.s < 0.08;
+  if (dark) {
+    const hue = (((hsv.h + hueShift) % 360) + 360) % 360;
+    const deep = hsvToHex({ h: hue, s: grey ? 0 : Math.max(0.45, Math.min(0.68, hsv.s * 1.5)), v: 0.34 });
+    return { bg: deep, fg: ensureContrast(hsvToHex({ h: hue, s: grey ? 0 : 0.14, v: 0.95 }), deep, 7) };
+  }
   const h = (((hsv.h + hueShift) % 360) + 360) % 360;
   const bg = hsvToHex({ h, s: grey ? 0 : 0.17, v: 0.97 });
   const fg = ensureContrast(hsvToHex({ h, s: grey ? 0 : 0.7, v: 0.2 }), bg, 7);
   return { bg, fg };
 }
 
-/** The dock's fill: the secondary colour made a touch bolder, so the dock stands out from the page. */
+/** The dock's fill: the secondary colour, a touch bolder by day and its deep container at night. */
 export function dockSurface(r: ExpressiveRoles): string {
-  return boldenHex(r.b, 1.1);
+  return isNight(r.ink) ? r.bC : boldenHex(r.b, 1.1);
+}
+
+/** The ink of the dock's unselected items. */
+export function dockInk(r: ExpressiveRoles): string {
+  return isNight(r.ink) ? r.bCon : r.bon;
 }
 
 /** The selected item in the dock: a lighter tone of the dock's own colour, with its ink checked. */
 export function dockSelected(r: ExpressiveRoles): { bg: string; fg: string } {
-  const bg = mixHex(r.b, '#FFFFFF', 0.5);
+  const bg = isNight(r.ink) ? r.b : mixHex(r.b, '#FFFFFF', 0.5);
   return { bg, fg: ensureContrast(r.bon, bg, 7) };
 }
 

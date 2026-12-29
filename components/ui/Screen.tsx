@@ -7,6 +7,7 @@ import { PageTint, useTheme } from '../../context/ThemeContext';
 import { ThemeColors, spacing, type } from '../../constants/theme';
 import { IconButton } from './IconButton';
 import { PopIn } from '../motion/PopIn';
+import { Collapse } from './Collapse';
 import { ScreenTitleTrace } from '../debug/UiTraceHost';
 import { uiTraceOn } from '../../utils/debug/uiTrace';
 
@@ -18,6 +19,8 @@ export interface ScreenProps {
   onBack?: () => void;
   /** Right-side header actions (IconButtons). */
   actions?: React.ReactNode;
+  /** Folds the header away, with motion, while the list below is scrolled. Leave it out for a header that stays. */
+  headerCollapsed?: boolean;
   scroll?: boolean;
   /**
    * Safe-area edges to pad. Default: all four, so a pushed screen's last buttons clear the system navigation bar
@@ -52,6 +55,7 @@ export function Screen({
   titleAccessibilityLabel,
   onBack,
   actions,
+  headerCollapsed,
   scroll = false,
   edges = EDGES_ALL,
   contentStyle,
@@ -69,7 +73,7 @@ export function Screen({
     <TintWrap on={tinted}>
     <SafeAreaView style={styles.root} edges={edges} testID={testID}>
       {uiTraceOn() ? <ScreenTitleTrace title={title} /> : null}
-      {hasHeader ? (
+      {!hasHeader ? null : headerCollapsed === undefined ? (
         <View style={[styles.header, expressive && roles ? { backgroundColor: 'transparent' } : null]}>
           {onBack ? <IconButton icon="back" bare onPress={onBack} accessibilityLabel="Go back" /> : null}
           {title ? (
@@ -83,7 +87,23 @@ export function Screen({
           )}
           <View style={styles.actions}>{actions}</View>
         </View>
-      ) : null}
+      ) : (
+        <Collapse open={!headerCollapsed}>
+          <View style={[styles.header, expressive && roles ? { backgroundColor: 'transparent' } : null]}>
+            {onBack ? <IconButton icon="back" bare onPress={onBack} accessibilityLabel="Go back" /> : null}
+            {title ? (
+              <Text style={[styles.title, !onBack && styles.titleNoBack, !onBack && expressive && styles.titleTop]} numberOfLines={1} accessibilityRole="header" accessibilityLabel={titleAccessibilityLabel}>
+                {title}
+              </Text>
+            ) : (
+              // No title: the screen draws its own heading below (a detail screen's name), and an empty
+              // heading here would be a stop with nothing to read. The spacer keeps the actions on the right.
+              <View style={styles.spacer} />
+            )}
+            <View style={styles.actions}>{actions}</View>
+          </View>
+        </Collapse>
+      )}
       {scroll ? (
         <View ref={kbRef} style={styles.fill}>
         <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={styles.fill} overScrollMode="always" bounces contentContainerStyle={[contentStyle, kb > 0 ? { paddingBottom: kb + spacing.lg } : null]} keyboardShouldPersistTaps="handled" onScroll={onDockScroll} scrollEventThrottle={32}>

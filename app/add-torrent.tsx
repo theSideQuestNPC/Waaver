@@ -1,5 +1,6 @@
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { HOLD_NOW, HoldChoice, holdLabel, isHeld, type HoldState } from '../components/add/HoldChoice';
+import { askMobile } from '../utils/mobileAsk';
 import { addUpNext } from '../utils/upNext';
 import { noteMagnetSource } from '../utils/search/addedFrom';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
@@ -37,7 +38,7 @@ import { takePrefetchedMetadata } from '../components/search/metadataCache';
 import { buildDownloadHeaders } from '../components/browser/downloadHeaders';
 import { pageUrlOption } from '../components/browser/pageUrlOption';
 import { cachedTorrentSource, removeCachedTorrent } from '../components/browser/torrentFile';
-import { torrentLinkCopy, addMenu, addTorrentFilterCopy, banners, folderViewCopy, linkBatchCopy, empty, mobileDataLine, notices, recognisedCopy, watchCopy } from '../constants/copy';
+import { torrentLinkCopy, addMenu, addTorrentFilterCopy, banners, folderViewCopy, linkBatchCopy, spotifyCopy, empty, mobileDataLine, notices, recognisedCopy, watchCopy } from '../constants/copy';
 import { recognisedLink } from '../utils/linkRecognised';
 import { providerMap } from '../components/search/meta';
 import { getSearchPrefs } from '../utils/prefs/search';
@@ -731,6 +732,7 @@ export default function AddTorrentScreen() {
   const doAdd = async (onlyAll: boolean, pausedIn = false) => {
     const held = isHeld(holdRef.current);
     const paused = pausedIn || held;
+    if (!paused && !(await askMobile(onMeteredNetwork, settings.network.wifiOnly, selectedBytes))) return;
     lastAdd.current = () => void doAdd(onlyAll, pausedIn);
     setAddError(null);
     setAddStopped(false);
@@ -1437,6 +1439,7 @@ export default function AddTorrentScreen() {
             <View style={styles.actionHalf}><Button label="Paste" icon="clipboard" variant="secondary" fullWidth onPress={handlePaste} /></View>
             <View style={styles.actionHalf}><Button label="Torrent file" icon="file" variant="secondary" fullWidth onPress={handlePickFile} /></View>
             <View style={styles.actionFull}><Button label={linkBatchCopy.importTxt} icon="file" variant="secondary" fullWidth onPress={() => void handleImportTxt()} /></View>
+            <View style={styles.actionFull}><Button label={spotifyCopy.entry} icon="download" variant="secondary" fullWidth onPress={() => router.push('/spotify-import' as never)} /></View>
           </View>
           {manyLinks || fileNote ? (
             <Text style={styles.found} accessibilityLiveRegion="polite">

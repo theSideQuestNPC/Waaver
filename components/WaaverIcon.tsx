@@ -128,7 +128,7 @@ const icons: Record<WaaverIconName, { solid: Glyph; line?: Glyph }> = {
   'search': { solid: 'magnify' },
   'feeds': { solid: 'rss' },
   'settings': { solid: 'cog', line: 'cog-outline' },
-  'assistant': { solid: 'creation', line: 'creation-outline' },
+  'assistant': { solid: 'robot-happy', line: 'robot-happy-outline' },
   'browser': { solid: 'web' },
   'clipboard': { solid: 'clipboard-text', line: 'clipboard-text-outline' },
   'link': { solid: 'link-variant' },
@@ -187,7 +187,7 @@ const icons: Record<WaaverIconName, { solid: Glyph; line?: Glyph }> = {
   'bolt': { solid: 'lightning-bolt', line: 'lightning-bolt-outline' },
   'rocket': { solid: 'rocket-launch', line: 'rocket-launch-outline' },
   'compass': { solid: 'compass', line: 'compass-outline' },
-  'wand': { solid: 'auto-fix' },
+  'wand': { solid: 'tune-variant' },
   'peers': { solid: 'account-multiple', line: 'account-multiple-outline' },
   'tracker': { solid: 'radio-tower' },
   'pieces': { solid: 'puzzle', line: 'puzzle-outline' },
@@ -238,7 +238,7 @@ export function WaaverIcon({ name, color, selected = false, size = 24 }: WaaverI
 
 /** Google's Material icons for rows whose words would otherwise land on the same picture as their neighbours. */
 export const ROW_ICONS: Record<string, React.ComponentProps<typeof MaterialIcons>['name']> = {
-  Theme: 'style', Mode: 'brightness-6', 'Live preview': 'visibility', 'Your three colors': 'colorize', Presets: 'palette', 'Your presets': 'bookmarks',
+  Theme: 'style', Mode: 'brightness-6', 'Your three colors': 'colorize', Presets: 'palette', 'Your presets': 'bookmarks',
   'Colour boldness': 'invert-colors', 'Text contrast': 'text-fields', Contrast: 'contrast', 'Pure black': 'dark-mode',
   'Recently finished': 'view-carousel', 'Download page look': 'dashboard', 'Transfer name lines': 'short-text', 'File name lines': 'notes',
   'Speed totals': 'functions', 'Show file type icons in Waves': 'perm-media', 'Top tiles': 'view-week', 'Wave speed': 'speed',
@@ -252,3 +252,7 @@ export const ROW_ICONS: Record<string, React.ComponentProps<typeof MaterialIcons
 export function GoogleIcon({ name, size, color }: { name: React.ComponentProps<typeof MaterialIcons>['name']; size: number; color: string }) {
   return <MaterialIcons name={name} size={size} color={color} />;
 }
+
+/** Any Material community glyph by its own name, for the sea emblems on medals and the profile. */
+export type SeaIconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
+export const SeaIcon = MaterialCommunityIcons;

@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { spotifyTrackLink } from '../utils/spotifyImport';
 import { HOLD_NOW, HoldChoice, holdLabel, isHeld, type HoldState } from '../components/add/HoldChoice';
 import { addUpNext } from '../utils/upNext';
+import { rememberPicture } from '../utils/prefs/extras';
+import { askMobile } from '../utils/mobileAsk';
 import { ChipGroup, friendlyPath } from '../components/settings/SettingsParts';
 import { DownloadParts, PART_CHOICES, partsDecidedByFile, useLinkDownloadPrefs } from '../utils/prefs/linkDownloads';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -83,7 +86,7 @@ export default function AddDownloadScreen() {
   const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
   const barPad = useBottomBarPadding();
   const router = useRouter();
-  const params = useLocalSearchParams<{ url?: string; source?: string; from?: string; private?: string; autostart?: string }>();
+  const params = useLocalSearchParams<{ url?: string; source?: string; from?: string; private?: string; autostart?: string; paste?: string }>();
   const { defaultStoragePath, storageStatus, downloads, probeUrl, probeStream, startDownload, showNotice, onMeteredNetwork, restartEngine } = useMaglevEngine();
   const { settings } = useSettings();
   // The browser adds `private=1` when it hands a video over from private browsing: Stats then stores no site for it.
@@ -122,6 +125,11 @@ export default function AddDownloadScreen() {
   saveRef.current = save;
   const [streamItem, setStreamItem] = useState<FoundItem | null>(null);
   const [baseName, setBaseName] = useState('');
+  // A Spotify song link, however it got here, goes to the lookup by name.
+  useEffect(() => {
+    const song = spotifyTrackLink(params.url ?? text);
+    if (song) router.replace(`/spotify-import?link=${encodeURIComponent(song)}` as never);
+  }, [params.url, text, router]);
   // A link to a video page: the qualities found on it, and the one picked.
   const [site, setSite] = useState<VideoSiteInfo | null>(null);
   // A YouTube video's title, channel and picture from its oEmbed page, shown while the read runs. Never its qualities.
@@ -484,6 +492,23 @@ export default function AddDownloadScreen() {
     }
   }, [params.url, params.source, params.from, submit, router, resetState]);
 
+  // A widget's Paste link opens this screen with `paste=1`. It only fills the field: any app or web page can open the
+  // same link, so reading what was pasted waits for a tap, as above.
+  useEffect(() => {
+    if (params.paste !== '1') return;
+    router.setParams({ paste: undefined });
+    resetState();
+    setText('');
+    const read = () => Clipboard.getStringAsync().then((s) => s.trim(), () => '');
+    // Android answers with nothing until the window has focus, which can be just after the app opens: ask once more.
+    void read()
+      .then((clip) => clip || new Promise((done) => setTimeout(done, 500)).then(read))
+      .then((clip) => {
+        if (clip) setText(normalizeIncoming(clip));
+        else setMessage(notices.inline.clipboardEmpty);
+      });
+  }, [params.paste, router, resetState]);
+
   // Free space refreshes when the preview opens.
   const displayedOptions = useMemo(
     () => (site ? (soundOverride ? applySoundQuality(site, soundOverride) : site.options) : []),
@@ -568,6 +593,7 @@ export default function AddDownloadScreen() {
   holdRef.current = hold;
   const start = async (fromError = false) => {
     if (startingRef.current) return;
+    if (!isHeld(holdRef.current) && !(await askMobile(onMeteredNetwork, settings.network.wifiOnly, probe?.size))) return;
     startingRef.current = true;
     try {
       setPhase('adding');
@@ -589,6 +615,9 @@ export default function AddDownloadScreen() {
         haptic('commit');
         save.remember();
         if (isHeld(holdRef.current)) addUpNext({ id: res.id, kind: 'download', name: renamed ?? probe?.name ?? 'Download', startAt: holdRef.current.mode === 'schedule' ? holdRef.current.at : null });
+        // A picture file is its own picture.
+        // Nothing is kept from a private add.
+        if (!privateOpen && fileKind(renamed ?? probe?.name ?? '') === 'image') rememberPicture(`d:${res.id}`, urlRef.current);
         if (probe && subs.show) {
           const ask = buildAsk({ infoHash: '', key: `d:${res.id}`, name: renamed ?? probe.name, sizeBytes: probe.size ?? undefined });
           // A link added while the Added message is on screen joins it; otherwise Auto asks on its own.
@@ -627,6 +656,7 @@ export default function AddDownloadScreen() {
   // A video page: add the picked quality. Two files (video and audio) are fetched and joined by the engine.
   const startSite = async () => {
     if (!site || !picked || startingRef.current) return;
+    if (!(await askMobile(onMeteredNetwork, settings.network.wifiOnly, picked.estBytes))) return;
     startingRef.current = true;
     try {
       setPhase('adding');
@@ -679,6 +709,7 @@ export default function AddDownloadScreen() {
       if (res.ok) {
         haptic('commit');
         save.remember();
+        if (!privateOpen) rememberPicture(`d:${res.id}`, site.thumbnail);
         await settleMorph();
         if (leftRef.current) return;
         router.dismissTo('/');

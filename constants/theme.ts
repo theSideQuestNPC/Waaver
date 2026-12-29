@@ -493,3 +493,42 @@ export function isFinishTransition(prev: FinishSnapshot | null | undefined, next
   if (!prev || prev.id !== next.id) return false;
   return prev.state === 'DOWNLOADING' && isFinishedState(next);
 }
+
+/** A QR code is always black on white: a camera has to read it. */
+export const QR_INK = '#000000';
+export const QR_PAPER = '#FFFFFF';
+
+/** Medal metals by rarity: highlight, shade, the sunk face and the emblem on it. Fixed artwork, the same in every theme. */
+export const medalColors = {
+  common: { hi: '#CDD6E0', mid: '#98A6B6', lo: '#6B7A8C', face: '#3E4A59', ink: '#F3F6FA' },
+  uncommon: { hi: '#B9F2C4', mid: '#5FCB7E', lo: '#238A4A', face: '#14592F', ink: '#EEFFF2' },
+  rare: { hi: '#BFDEFF', mid: '#5FA2F4', lo: '#2462C9', face: '#143D85', ink: '#EFF6FF' },
+  epic: { hi: '#E3CCFF', mid: '#A876EE', lo: '#6D36C4', face: '#43208A', ink: '#F7EFFF' },
+  legendary: { hi: '#FFF0B0', mid: '#F4C542', lo: '#C98A00', face: '#7A5200', ink: '#FFF9E2' },
+  // Crimson running into violet and teal: the one that shimmers.
+  mythic: { hi: '#FF9AAE', mid: '#D0214B', lo: '#6A2FB8', face: '#6E0F2C', ink: '#FFF0F3' },
+} as const;
+
+/** The year card in Waaver's look: a sea at dusk. Fixed artwork like `shareCardColors`, so every phone shares the same picture. */
+export const seaCardColors = {
+  skyTop: '#0B1F33', skyMid: '#12314E', skyLow: '#2B5A78', skyBottom: '#E79A77',
+  sun: '#FFD6A0', waveFar: '#3E7C9C', waveMid: '#245C7E', waveNear: '#103F5E', deep: '#082A42', foam: '#BFE6F2',
+  boat: '#08131F', boatCut: '#F3F8FB',
+  kicker: '#9FE0F2', hero: '#FFFFFF', story: '#D6E8F2', strong: '#FFFFFF', unit: '#FFD6A0', label: '#A9C6D8', tagline: '#A9C6D8',
+} as const;
+
+/** The ground each environment mixes into the theme's ink. Day keeps the theme's own water. */
+export const groundTints = { night: ['#232F86', 0.4], sunset: ['#D4557A', 0.5], storm: ['#4C5B70', 0.72], sunny: ['#0E9BC4', 0.78], snow: ['#4F93D2', 0.9], desert: ['#D48A25', 0.92], grass: ['#4C9A3B', 0.9], autumn: ['#BC5A1E', 0.85], forest: ['#1F6B45', 0.9], swamp: ['#5C6B2E', 0.9], galaxy: ['#4B3BB8', 0.88], volcano: ['#7E2614', 0.92], abyss: ['#0B6E8C', 0.94], skyisle: ['#EAF6FF', 0.62], neon: ['#BFD9E8', 0.85] } as const;
+/** Skies, weather and the warm or cold touches on the landmarks. */
+export const sceneColors = {
+  /** The dashed upload line on the speed ticket. */
+  slate: '#5B7C8D',
+  night: '#1C2466', sunset: ['#FF5E7E', '#FF9E45', '#FFD166'], storm: ['#6B7A90', '#8E9BAE', '#FFD83D'],
+  rainbow: ['#F0524F', '#FF9F1C', '#F7D33E', '#3DBE6B', '#3D8BFF', '#8B5CF6'], sunny: '#7FD4F5', desert: ['#FFB347', '#FF7A45'],
+  snow: '#FFFFFF', ice: '#8EC3EE', leaf: '#2E8B57', warm: '#FFB627', red: '#E8594F', water: '#2FA8D8', stone: '#B98A55',
+  sand: '#FFD27A', orange: '#E8742C', pink: '#FF9DBB', meadow: '#8FD3F4', autumn: ['#FFC46B', '#E8742C'], woods: '#7FC08A', swamp: '#8A9A4A', aurora: ['#3DF0B0', '#9B6CFF'],
+  space: '#1A1240', nebula: ['#7B4DFF', '#E255C8', '#3FD0FF'], lava: ['#FF4D1F', '#FFB020'], deep: '#06305A', glow: '#4DF5D0',
+  dawn: ['#FFB7C5', '#9CC9FF'], neon: ['#FF2E97', '#22E0FF', '#2A0E4F'],
+  /** The Crystal Expanse, Emberfall, the Drowned Reef and the Glass Wastes. */
+  crystal: '#7FE3FF', violet: '#8B6BFF', ember: '#FF6B1A', obsidian: '#2B2436', ash: '#8C7E78', glass: '#CFEFFF', vine: '#6FCB8B',
+} as const;

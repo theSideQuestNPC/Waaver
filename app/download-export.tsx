@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import * as FileSystem from 'expo-file-system/legacy';
 import { useTheme } from '../context/ThemeContext';
@@ -8,6 +8,7 @@ import { ThemeColors, spacing, type } from '../constants/theme';
 import { Button, EmptyBlock, Screen, SegmentedControl } from '../components/ui';
 import { Card, SettingsPage } from '../components/settings/SettingsParts';
 import { haptic } from '../constants/haptics';
+import { webDownload } from '../utils/webDownload';
 
 type Format = 'json' | 'csv';
 
@@ -58,7 +59,13 @@ export default function DownloadExportScreen() {
       content = lines.join('\n');
       ext = 'csv';
     }
-    const uri = `${FileSystem.cacheDirectory}waaver-downloads-${Date.now()}.${ext}`;
+    const name = `waaver-downloads-${Date.now()}.${ext}`;
+    if (Platform.OS === 'web') {
+      webDownload(name, content, ext === 'json' ? 'application/json' : 'text/csv');
+      setStatus(`Exported ${rows.length} downloads.`);
+      return;
+    }
+    const uri = `${FileSystem.cacheDirectory}${name}`;
     await FileSystem.writeAsStringAsync(uri, content, { encoding: FileSystem.EncodingType.UTF8 });
     setFileUri(uri);
     setStatus(`Exported ${rows.length} downloads.`);

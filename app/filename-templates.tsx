@@ -62,14 +62,13 @@ export default function FilenameTemplatesScreen() {
         renderItem={({ item }) => (
           <Card pad>
             <View style={s.item}>
-              <View style={{ flex: 1 }}>
-                <Text style={s.title}>{item.name}{item.id === defaultId ? ' (default)' : ''}</Text>
-                <Text style={s.sub}>{item.pattern}</Text>
-              </View>
+              <Text style={s.title}>{item.name}{item.id === defaultId ? ' (default)' : ''}</Text>
+              <Text style={s.sub}>{item.pattern}</Text>
               <View style={s.actions}>
+                <Button label={item.id === defaultId ? 'Default' : 'Set default'} icon={item.id === defaultId ? 'check' : undefined} variant="secondary" compact onPress={() => { setDefaultTemplateId(item.id); refresh(); }} />
+                <View style={{ flex: 1 }} />
                 <IconButton icon="pencil" accessibilityLabel="Edit template" onPress={() => { setEditing(item); setName(item.name); setPattern(item.pattern); }} />
                 {item.id !== 'default' ? <IconButton icon="trash" accessibilityLabel="Delete template" onPress={() => { deleteFilenameTemplate(item.id); refresh(); }} /> : null}
-                <Button label={item.id === defaultId ? 'Default' : 'Set default'} variant="ghost" onPress={() => { setDefaultTemplateId(item.id); refresh(); }} />
               </View>
             </View>
           </Card>
@@ -84,8 +83,8 @@ const makeStyles = (c: ThemeColors) =>
   StyleSheet.create({
     hint: { ...type.body, color: c.textMuted, fontSize: type.size.sm, marginTop: 4 },
     row: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
-    item: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    item: { gap: spacing.sm },
     title: { ...type.bodyStrong, color: c.text, fontSize: type.size.lg },
-    sub: { ...type.body, color: c.textMuted, fontSize: type.size.sm },
+    sub: { ...type.mono, color: c.text, fontSize: type.size.sm, backgroundColor: c.surfaceRaised, borderRadius: 12, padding: spacing.md, overflow: 'hidden' }, // design-exception: the pattern sits in its own block
     actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   });

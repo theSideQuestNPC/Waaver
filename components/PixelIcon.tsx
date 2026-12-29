@@ -5,7 +5,7 @@ import { ICON_PATHS, ICON_VIEWBOX } from './icons.generated';
 import { WaaverIcon, type WaaverIconName } from './WaaverIcon';
 
 /** `radar` and `announcement` have no pixel glyph: Classic draws the alarm and the bell, Expressive their rounded icons. */
-export type PixelIconName = keyof typeof ICON_PATHS | 'radar' | 'announcement';
+export type PixelIconName = keyof typeof ICON_PATHS | 'radar' | 'announcement' | 'anchor';
 
 /** Allowed icon sizes (px). 24 is crisp 1:1 and the default; 48 is 2x. 16/20 only for inline stats. */
 export type PixelIconSize = 16 | 20 | 24 | 28 | 32 | 36 | 48;
@@ -88,6 +88,7 @@ const ROUNDED: Partial<Record<string, WaaverIconName>> = {
   'power': 'power',
   'schedule': 'schedule',
   'about': 'about',
+  'anchor': 'anchor',
   'cloud': 'cloud',
   'assistant': 'assistant',
   'tab-assistant': 'assistant',
@@ -144,7 +145,7 @@ const PixelGlyph = memo(function PixelGlyph({
       {...(accessibilityLabel ? { accessible: true, accessibilityRole: 'image' as const, accessibilityLabel } : null)}
       {...crisp}
     >
-      <Path d={ICON_PATHS[name === 'radar' ? 'alarm' : name === 'announcement' ? 'bell' : name]} fill={fill} {...crisp} />
+      <Path d={ICON_PATHS[name === 'radar' ? 'alarm' : name === 'announcement' ? 'bell' : name === 'anchor' ? 'download' : name]} fill={fill} {...crisp} />
     </Svg>
   );
 });

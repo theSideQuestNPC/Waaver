@@ -17,17 +17,17 @@ import * as material from '@material/material-color-utilities';
 export type ThemeSystem = 'classic' | 'expressive';
 export type ExpressivePreset = 'ocean' | 'lagoon' | 'fern' | 'rose' | 'plum' | 'coral' | 'abyss' | 'seaglass' | 'pearl' | 'custom';
 
-/** The nine built-in palettes, in the order every picker shows them. Ocean is the default. */
+/** The nine built-in palettes, three to a family, in the order every picker shows them. `ocean` (Abyss) is the default. */
 export const PALETTE_PRESETS: readonly { id: Exclude<ExpressivePreset, 'custom'>; label: string }[] = [
-  { id: 'ocean', label: 'Ocean' },
-  { id: 'lagoon', label: 'Lagoon' },
-  { id: 'fern', label: 'Fern' },
-  { id: 'rose', label: 'Rose' },
-  { id: 'plum', label: 'Plum' },
-  { id: 'coral', label: 'Dried coral' },
-  { id: 'abyss', label: 'Abyss' },
-  { id: 'seaglass', label: 'Sea glass' },
-  { id: 'pearl', label: 'Pearl' },
+  { id: 'ocean', label: 'Abyss' },
+  { id: 'lagoon', label: 'Tidal' },
+  { id: 'abyss', label: 'Pelagic' },
+  { id: 'fern', label: 'Verdant' },
+  { id: 'seaglass', label: 'Eucalyptus' },
+  { id: 'rose', label: 'Canopy' },
+  { id: 'plum', label: 'Aether' },
+  { id: 'pearl', label: 'Horizon' },
+  { id: 'coral', label: 'Monsoon' },
 ];
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type ContrastLevel = 'standard' | 'medium' | 'high';
@@ -41,15 +41,15 @@ export interface ColorSeeds {
 
 /** Preset seed configurations */
 export const presetSeeds: Record<ExpressivePreset, ColorSeeds> = {
-  ocean: { primary: '#8FCBEA', secondary: '#4FCACB', tertiary: '#FFB877' },
-  lagoon: { primary: '#8ED4C4', secondary: '#6ACB86', tertiary: '#F5C766' },
-  fern: { primary: '#AFD093', secondary: '#B9CD55', tertiary: '#E8A45F' },
-  rose: { primary: '#F2A9C0', secondary: '#E693CB', tertiary: '#F3C280' },
-  plum: { primary: '#C9B0F0', secondary: '#D89ADF', tertiary: '#F5BB6D' },
-  coral: { primary: '#F4AE97', secondary: '#EE8EA6', tertiary: '#F1CD8D' },
-  abyss: { primary: '#9DB4F2', secondary: '#6CC2E8', tertiary: '#5ED99E' },
-  seaglass: { primary: '#A9D8D3', secondary: '#A2D4B4', tertiary: '#EFA98C' },
-  pearl: { primary: '#C8C3E0', secondary: '#D8B3D2', tertiary: '#EDB868' },
+  ocean: { primary: '#96CCFF', secondary: '#89CBDB', tertiary: '#8CD7A5' },
+  lagoon: { primary: '#7AD6CE', secondary: '#8ECAD9', tertiary: '#88D7A3' },
+  fern: { primary: '#BACF88', secondary: '#A6CAA5', tertiary: '#EBC15B' },
+  rose: { primary: '#85D8A6', secondary: '#B5C986', tertiary: '#FFB866' },
+  plum: { primary: '#D7BAFF', secondary: '#B6BEF4', tertiary: '#FFB1C5' },
+  coral: { primary: '#93CFE7', secondary: '#91CBCA', tertiary: '#FFB68E' },
+  abyss: { primary: '#B4C5FF', secondary: '#8DC8F0', tertiary: '#DBBAF5' },
+  seaglass: { primary: '#91D2D2', secondary: '#A1CABB', tertiary: '#FFB59B' },
+  pearl: { primary: '#BEC2FF', secondary: '#94C4FF', tertiary: '#EAC261' },
   custom: { primary: '#C8B7FF', secondary: '#FFB3DA', tertiary: '#E4F24B' }, // Default custom
 };
 
@@ -251,9 +251,9 @@ export function classicToM3(c: {
 
 /** Default Expressive theme configuration */
 export const defaultExpressiveTheme: ExpressiveTheme = {
-  seeds: presetSeeds.ocean,
-  preset: 'ocean',
-  mode: 'dark',
+  seeds: presetSeeds.plum,
+  preset: 'plum',
+  mode: 'light',
   contrast: 'standard',
   oledMode: false,
   dynamicColor: false,

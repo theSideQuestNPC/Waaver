@@ -24,6 +24,8 @@ export interface RadioCardProps {
   testID?: string;
   /** Expressive: which role the card turns when selected (0 primary, 1 secondary, 2 tertiary). */
   tone?: number;
+  /** Expressive: a quiet list row. Only the chosen one is filled, softly, with a small radio dot. */
+  clean?: boolean;
 }
 
 /**
@@ -43,9 +45,33 @@ export function RadioCard({
   preview,
   testID,
   tone = 0,
+  clean,
 }: RadioCardProps) {
   const { colors, expressive, roles } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  if (expressive && roles && clean) {
+    const fg = selected ? roles.aCon : roles.ink;
+    return (
+      <PressableScale
+        onPress={onPress}
+        haptic="select"
+        testID={testID}
+        scaleTo={0.98}
+        accessibilityRole="radio"
+        accessibilityLabel={accessibilityLabel ?? title}
+        accessibilityState={{ checked: selected, selected }}
+        style={[styles.clean, selected && { backgroundColor: roles.aC }]}
+      >
+        <View style={[styles.cleanRadio, { borderColor: selected ? roles.aCon : roles.ink2 }]}>
+          {selected ? <View style={[styles.cleanDot, { backgroundColor: roles.aCon }]} /> : null}
+        </View>
+        <View style={styles.main}>
+          <Text style={[styles.cleanTitle, { color: fg }]}>{title}</Text>
+          {description ? <Text style={[styles.xDesc, { color: selected ? fg : roles.ink2 }]}>{description}</Text> : null}
+        </View>
+      </PressableScale>
+    );
+  }
   if (expressive && roles) {
     const t = ((tone % 3) + 3) % 3;
     const pick = [{ bg: roles.a, fg: roles.aon }, { bg: roles.b, fg: roles.bon }, { bg: roles.c, fg: roles.con }][t];
@@ -127,6 +153,10 @@ const makeStyles = (c: ThemeColors) =>
     xRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     xTitle: { ...type.heading, fontSize: 18, lineHeight: 22 }, // design-exception: sheet quality title 18/800
     xDesc: { ...type.mono, fontSize: type.size.xs, marginTop: 4 },
+    clean: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, minHeight: 64, borderRadius: 20, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
+    cleanRadio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center' }, // design-exception: M3 radio
+    cleanDot: { width: 12, height: 12, borderRadius: 6 }, // design-exception: M3 radio dot
+    cleanTitle: { ...type.bodyStrong },
     xRadio: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
     top: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
     dashed: { borderStyle: 'dashed', backgroundColor: 'transparent' },

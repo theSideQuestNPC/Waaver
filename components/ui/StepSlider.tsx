@@ -28,6 +28,12 @@ export interface StepSliderProps {
 
 const TRACK_H = 4;
 const THUMB = 20;
+/** Expressive: Material 3's thick track, bar handle, the gap around the handle and a dot at every stop. */
+const X_TRACK_H = 14; // design-exception: M3 slider track
+const BAR_W = 5; // design-exception: M3 slider bar handle
+const BAR_H = 24; // design-exception: M3 slider bar handle
+const BAR_GAP = 6; // design-exception: space between handle and track
+const DOT = 4; // design-exception: stop indicator
 
 /**
  * One thumb on one track, snapping firmly to evenly spaced stops, drawn like RangeSlider: the part of the track up to
@@ -115,6 +121,10 @@ export function StepSlider({ steps, index, nearestIndex, onChange, label, valueT
   };
 
   const fillStyle = useAnimatedStyle(() => ({ width: Math.max(pos.value - inset, 0) }));
+  // Expressive: two pieces of track with a gap for the handle. The end stops sit inside the track's rounded ends.
+  const leftStyle = useAnimatedStyle(() => ({ width: Math.max(pos.value - BAR_W / 2 - BAR_GAP, 0) }));
+  const rightStyle = useAnimatedStyle(() => ({ left: Math.min(pos.value + BAR_W / 2 + BAR_GAP, width) }));
+  const barStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: 1 - 0.4 * active.value }] }));
   const hitStyle = useAnimatedStyle(() => ({ left: pos.value - touch.min / 2 }));
   const thumbStyle = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.2 * active.value }] }));
 
@@ -151,8 +161,22 @@ export function StepSlider({ steps, index, nearestIndex, onChange, label, valueT
   return (
     <GestureDetector gesture={gesture}>
       <View style={[styles.root, { height }]} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
-        <View style={[styles.track, { top: trackTop, left: inset, width: trackW }]} />
-        <Animated.View style={[styles.selected, { top: trackTop, left: inset }, fillStyle]} />
+        {expressive && width > 0 ? (
+          <>
+            <Animated.View style={[styles.xSelected, { top: trackCy - X_TRACK_H / 2 }, leftStyle]} />
+            <Animated.View style={[styles.xTrack, { top: trackCy - X_TRACK_H / 2 }, rightStyle]} />
+            {steps <= 24
+              ? Array.from({ length: steps }, (_, i) =>
+                  Math.abs(i - index) < 0.5 ? null : <View key={i} style={[styles.dot, i < index && styles.dotOn, { left: x(i) - DOT / 2, top: trackCy - DOT / 2 }]} />,
+                )
+              : null}
+          </>
+        ) : (
+          <>
+            <View style={[styles.track, { top: trackTop, left: inset, width: trackW }]} />
+            <Animated.View style={[styles.selected, { top: trackTop, left: inset }, fillStyle]} />
+          </>
+        )}
         <Animated.View
           accessible
           accessibilityRole="adjustable"
@@ -162,7 +186,7 @@ export function StepSlider({ steps, index, nearestIndex, onChange, label, valueT
           onAccessibilityAction={onAction}
           style={[styles.hit, { top: trackCy - touch.min / 2 }, hitStyle]}
         >
-          <Animated.View style={[styles.thumb, thumbStyle]} />
+          <Animated.View style={expressive ? [styles.bar, barStyle] : [styles.thumb, thumbStyle]} />
         </Animated.View>
         {labelled
           ? stopLabels!.map((text, i) => (
@@ -194,6 +218,11 @@ const makeStyles = (c: ThemeColors) =>
     selected: { position: 'absolute', height: TRACK_H, borderRadius: TRACK_H / 2, backgroundColor: c.accent },
     hit: { position: 'absolute', width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center' },
     thumb: { width: THUMB, height: THUMB, borderRadius: THUMB / 2, backgroundColor: c.accent, borderWidth: 2, borderColor: c.bg },
+    xSelected: { position: 'absolute', left: 0, height: X_TRACK_H, borderTopLeftRadius: X_TRACK_H / 2, borderBottomLeftRadius: X_TRACK_H / 2, borderTopRightRadius: 2, borderBottomRightRadius: 2, backgroundColor: c.accent },
+    xTrack: { position: 'absolute', right: 0, height: X_TRACK_H, borderTopRightRadius: X_TRACK_H / 2, borderBottomRightRadius: X_TRACK_H / 2, borderTopLeftRadius: 2, borderBottomLeftRadius: 2, backgroundColor: alpha(c.accent, 0.22) },
+    dot: { position: 'absolute', width: DOT, height: DOT, borderRadius: DOT / 2, backgroundColor: c.accent },
+    dotOn: { backgroundColor: c.onAccent },
+    bar: { width: BAR_W, height: BAR_H, borderRadius: BAR_W / 2, backgroundColor: c.accent },
     stopLabel: { position: 'absolute', textAlign: 'center', ...type.mono, fontSize: type.size.xs, color: c.textMuted },
     stopLabelOn: { color: c.text },
   });

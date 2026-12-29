@@ -1,4 +1,5 @@
 import React, { useContext, useMemo } from 'react';
+import { useUiLayout } from '../../utils/prefs/uiLayout';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { SettingTone } from '../settings/SettingBadge';
@@ -17,7 +18,8 @@ export function SectionHeader({ title, actionLabel, onAction, trailing }: Sectio
   const { colors, expressive } = useTheme();
   // On a settings page the heading is large and in ink. `SettingsPage` keeps it close to the card it names.
   const inSettings = useContext(SettingTone) !== null && expressive;
-  const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
+  const compact = useUiLayout() === 'compact';
+  const styles = useMemo(() => makeStyles(colors, expressive, compact), [colors, expressive, compact]);
   return (
     <FocusAnchor anchorKey={sectionKey(title)}>
       <View style={[styles.row, inSettings && styles.settingsRow]}>
@@ -41,7 +43,7 @@ export function SectionHeader({ title, actionLabel, onAction, trailing }: Sectio
   );
 }
 
-const makeStyles = (c: ThemeColors, expressive: boolean) =>
+const makeStyles = (c: ThemeColors, expressive: boolean, compact: boolean) =>
   StyleSheet.create({
     row: {
       minHeight: expressive ? 44 : touch.min,
@@ -49,8 +51,8 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
       alignItems: expressive ? 'center' : 'flex-end',
       justifyContent: expressive ? 'flex-start' : 'space-between',
       paddingHorizontal: spacing.lg,
-      paddingTop: expressive ? spacing.xl : 0,
-      paddingBottom: spacing.sm,
+      paddingTop: expressive ? (compact ? spacing.xs : spacing.xl) : 0,
+      paddingBottom: compact ? spacing.xs : spacing.sm,
       gap: expressive ? spacing.sm : 0,
     },
     title: {

@@ -45,3 +45,4 @@ export { MorphButton, useMorphSettle } from './MorphButton';
 export { useNarrowText } from './useNarrowText';
 export { SelectionRow } from './SelectionRow';
 export type { SelectionRowProps } from './SelectionRow';
+export { Collapse } from './Collapse';

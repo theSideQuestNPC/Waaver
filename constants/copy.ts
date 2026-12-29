@@ -828,6 +828,24 @@ export const BROWSER_LINK_REFUSED = 'The site refused this video. Play it for a 
 export const BROWSER_FILE_REFUSED = 'The site refused this download. Reload the page, then tap the file again.';
 
 /** Add multiple links: the Add a link field's count, the review screen, and what Add says. */
+export const spotifyCopy = {
+  entry: 'Spotify list',
+  title: 'Spotify library',
+  how: "Ask Spotify for your data (Account, Privacy, Download your data), then choose YourLibrary.json or a Playlist file here. An exported CSV or lines like \"Artist - Title\" work too.",
+  choose: 'Choose file',
+  paste: 'Or paste songs, one per line',
+  songs: (n: number) => `${n} ${n === 1 ? 'song' : 'songs'} found`,
+  start: 'Find and download',
+  finding: (done: number, total: number) => `Finding songs on YouTube: ${done} of ${total}`,
+  folder: 'Spotify',
+  noSongs: 'No songs found in that file.',
+  noneFound: "Couldn't find any of these on YouTube. Check your connection and try again.",
+  tooBig: 'That file is over 10 MB.',
+  cantRead: "Couldn't read that file.",
+  refused: (added: number, why: string) => (added ? `${added} songs were added, then: ${why}` : why),
+  rights: "Songs come from YouTube, not Spotify, so a match can be a different version. Only save music you have the right to keep.",
+};
+
 export const linkBatchCopy = {
   title: 'Review links',
   fieldLabel: 'Links',
@@ -1212,8 +1230,8 @@ export const statsCopy = {
     topSource: 'Top place', ofBytes: (p: number) => `${p}% of finished bytes`, notEnough: 'Not enough yet',
     blocked: 'Blocked', blockedSub: 'ads and trackers', countingFromToday: 'Counting from today',
   },
-  vias: { torrent: 'Torrents', video: 'Video sites', link: 'File links', browser: 'Browser', debrid: 'Debrid', share: 'Shared to Waaver', unknown: 'Unknown (before the update)' },
-  viaShort: { torrent: 'torrent', video: 'video site', link: 'file link', browser: 'browser', debrid: 'debrid', share: 'shared' },
+  vias: { torrent: 'Torrents', video: 'Video sites', link: 'File links', stream: 'Streams', browser: 'Browser', debrid: 'Debrid', share: 'Shared to Waaver', unknown: 'Unknown (before the update)' },
+  viaShort: { torrent: 'torrent', video: 'video site', link: 'file link', stream: 'stream', browser: 'browser', debrid: 'debrid', share: 'shared' },
   cargo: {
     title: 'Where it came from', size: 'Size', count: 'Count', measureLabel: 'Measure by',
     biggest: 'Biggest share', selected: 'Selected', ofDownloads: 'of all downloads',
@@ -1250,7 +1268,7 @@ export const statsCopy = {
     boost: 'Surge mode', boosted: (count: number) => (count === 1 ? 'download on surge' : 'downloads on surge'), boostOf: 'Of the bytes in surge downloads.',
     wifi: 'Wi-Fi', mobile: 'Mobile',
     busiest: 'Busiest day and hour', usually: (h: string) => `Downloads usually finish around ${h}`,
-    heatHint: 'Tap or drag across the squares to read them.', heatLabel: 'Downloads finished by weekday and hour',
+    usualHour: 'Your usual finishing hour', dotHint: 'Tap a dot to read it.', heatHint: 'Tap or drag across the squares to read them.', heatLabel: 'Downloads finished by weekday and hour',
     heatRead: (d: string, from: string, to: string, n: string, busiest: boolean) => `${d} ${from}–${to} · ${n} finished${busiest ? ' · busiest' : ''}`,
     histTitle: 'How fast your downloads ran, in MB/s',
     histMost: (a: string, b: string) => `Most ran at ${a} to ${b} MB/s. Tap a bar to read it.`,
@@ -1301,6 +1319,7 @@ export const statsCopy = {
       withCount ? `${n} ${count === 1 ? 'download' : 'downloads'}${night ? ', mostly after dark.' : '.'}` : night ? 'Mostly after dark.' : '',
     /** The hour goes where the bar is, so it can be bold. */
     departs: 'Usually departs at |.',
+    sails: 'Usually sails at |.',
     tagline: 'downloads almost any link',
   },
   board: {
@@ -1590,7 +1609,7 @@ export const updateCopy = {
       : by === 'store'
         ? 'Updates come from the app store you installed Waaver from.'
         : `Updates come from ${by === 'fdroid' ? 'F-Droid' : by === 'obtainium' ? 'Obtainium' : 'Google Play'}.`,
-  updatesRow: { title: 'Updates', autoCheck: 'Check automatically', autoCheckHint: 'Once a day, Waaver asks GitHub for the latest version.' },
+  updatesRow: { title: 'Updates', autoCheck: 'Check automatically', autoCheckHint: 'Every 30 minutes and each time you open it, Waaver asks GitHub for the latest version.' },
   modes: [
     { value: 'ask', title: 'Tell me', description: 'Get a notification when a new version is out.' },
     { value: 'download', title: 'Download on Wi-Fi, then ask', description: 'The file downloads on Wi-Fi. You choose when to install.' },
@@ -2895,6 +2914,7 @@ export const speedTileCopy = {
   last: 'Last finished',
   waiting: (n: number) => (n === 1 ? '1 wave is waiting for you' : `${n} waves are waiting for you`),
   finished: (n: number) => `${n} finished`,
+  doneBy: (at: string) => `done by ${at}`,
 } as const;
 
 /** The Today tile on the Waves hero: real totals from Stats. */
@@ -2909,5 +2929,115 @@ export const todayTileCopy = {
 } as const;
 
 /** The detail page: the hero's small tiles and the buttons on its fact rows. */
-export const detailStatsCopy = { left: 'Left', average: 'Average', doneBy: 'Done by' } as const;
+export const detailTilesCopy = {
+  paceTitle: 'Against your usual',
+  nowUnit: 'your usual speed',
+  averageUnit: 'your usual, on average',
+  usualUnit: (rate: string) => `${rate} is your usual`,
+  thisOne: 'This one',
+  usual: 'Your usual',
+  best: 'Your best',
+  unread: 'Stats unreadable',
+  noRival: 'No rival yet',
+  noRivalHint: 'Finish one download and the next is compared with it.',
+  weekTitle: 'In your week',
+  weekUnit: 'of this week is this one',
+  weekTotal: (unit: string) => `${unit} this week`,
+  week: 'this week',
+  today: 'today',
+  quiet: 'Quiet week',
+  quietHint: 'Nothing has come down in the last seven days.',
+  crewTitle: 'The crew',
+  giver: 'comes from your best peer',
+  taker: 'goes to your biggest taker',
+  sending: 'sending',
+  taking: 'taking',
+  mostly: 'mostly',
+  waiting: 'on board, waiting',
+  noCrew: 'No crew yet',
+  noCrewHint: 'Peers show up here as they connect.',
+} as const;
+export const devModeCopy = {
+  title: 'Developer',
+  value: 'Pretend data',
+  master: ['Developer mode', 'Everything below is made up and gone after a restart. Nothing is saved over your own data.'],
+  flags: {
+    downloads: ['Pretend downloads', 'Made-up transfers on Waves. No file is fetched.'],
+    speed: ['Pretend speed', 'Off holds every pretend transfer still.'],
+    storage: ['Pretend storage', '38 GB free of 128 GB.'],
+    stats: ["Pretend stats", "Today's and past numbers on Stats."],
+    medals: ['All medals', 'Every medal held, so every world and ride is open.'],
+  },
+  previewOnly: 'Downloads, speed and storage can only be pretended in the preview and development builds.',
+  on: 'Dev mode on: Stats shows made-up numbers. Type 1221 again to turn it off.',
+  off: 'Dev mode off: Stats shows your real history again.',
+} as const;
 export const rowActionCopy = { open: 'Open', set: 'Set' } as const;
+
+/** Medals and the captain's profile. */
+export const medalCopy = {
+  title: 'Medals',
+  rarity: { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic', legendary: 'Legendary', mythic: 'Mythic' },
+  all: 'All',
+  of: (have: string, target: string) => `${have} of ${target}`,
+  maxed: 'Earned',
+  unlocks: 'Unlocks',
+  vessel: (name: string) => `${name}, a vessel for your waves`,
+  unlock: { env: (n: string) => `${n} world`, ride: (n: string) => `${n}, a ride`, prop: (n: string) => `${n} landmark` },
+  use: 'Use',
+  inUse: 'In use',
+  emblem: (name: string) => `The ${name} emblem for your profile`,
+  how: {
+    hauled: (t: string) => `Download ${t} in all.`,
+    finished: (t: string) => `Finish ${t} downloads.`,
+    day: (t: string) => `Finish ${t} downloads in one day.`,
+    batch: (t: string) => `Finish ${t} downloads from one batch or playlist.`,
+    speed: (t: string) => `Finish a download that averaged ${t} or more.`,
+    streak: (t: string) => `Finish a download ${t} days in a row.`,
+    clean: (t: string) => `Finish ${t} downloads in a row of days with no failures.`,
+    biggest: (t: string) => `Finish one download of ${t} or more.`,
+    shared: (t: string) => `Share ${t} back through torrents.`,
+  },
+  seeAll: 'All medals',
+  count: (n: number, total: number) => `${n} of ${total} earned`,
+  locked: 'Locked',
+};
+
+export const profileCopy = {
+  title: 'Profile',
+  name: 'Your name',
+  namePlaceholder: 'Captain',
+  emblem: 'Emblem',
+  nextRank: (points: number, name: string) => `${points} medal points to ${name}`,
+  topRank: 'Top rank reached',
+  none: 'No medals yet. Your first one is 3 days in a row, or 10 GB hauled.',
+  greeting: ['Night watch', 'Morning tide', 'Afternoon sail', 'Evening harbor'],
+  local: 'Your profile and medals stay on this phone.',
+  flipHint: 'Tap the card to change your name, emblem and front medals.',
+  tapToEdit: 'Tap to edit',
+  flipBack: 'Done',
+  flipBackHint: 'Tap here to turn back',
+  frontMedals: 'Medals on the front',
+  frontPick: (n: number) => `${n} of 3 chosen`,
+  frontAuto: 'Let the app choose',
+  frontAutoBody: 'The three rarest medals you have earned.',
+  frontFull: 'Three is the most. Take one off to add another.',
+  frontSheet: 'Medals on the front',
+  frontSheetBody: 'Pick up to three. They show on the front of your card.',
+};
+
+export const gearCopy = {
+  title: 'Your ride',
+  world: 'World',
+  ride: 'Ride',
+  landmark: 'Landmark',
+  auto: 'Auto',
+  pal: (name: string, world: string) => `${name} comes with ${world}`,
+  waiting: (boat: string) => `${boat} is waiting for water.`,
+  downloading: 'Downloading',
+  paused: 'Paused',
+  show: (name: string, state: string, other: string) => `${name}, ${state}. Show it ${other}`,
+  locked: (name: string, medal: string) => `${name}, locked. Earn ${medal}`,
+  skyUse: 'Tap to use this sky',
+  skyAuto: 'The sky the app picks for you',
+};

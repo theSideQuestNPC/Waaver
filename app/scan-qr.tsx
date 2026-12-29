@@ -62,7 +62,7 @@ export default function ScanQrScreen() {
           {permission.canAskAgain ? (
             <Button label={C.allow} variant="primary" size="lg" onPress={() => void requestPermission()} />
           ) : (
-            <Button label={C.openSettings} variant="primary" size="lg" onPress={() => void Linking.openSettings()} />
+            <Button label={C.openSettings} variant="primary" size="lg" onPress={() => void Linking.openSettings?.()} />
           )}
         </View>
       </Screen>

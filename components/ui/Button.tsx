@@ -3,6 +3,8 @@ import { Animated, StyleSheet, Text, View, useWindowDimensions } from 'react-nat
 import { useTheme } from '../../context/ThemeContext';
 import { ThemeColors, alpha, motion, radius, spacing, type, touch } from '../../constants/theme';
 import { M3Radius } from '../../constants/shapesM3';
+import { mixHex } from '../../constants/expressivePalette';
+import { ensureContrast } from '../../utils/color';
 import { PixelIcon, PixelIconName } from '../PixelIcon';
 import { PressableScale } from './PressableScale';
 import { useReduceMotion } from '../motion';
@@ -84,12 +86,20 @@ export function Button({
 }: ButtonProps) {
   const { colors, expressive, dark } = useTheme();
   const { fontScale } = useWindowDimensions();
-  const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
+  // Expressive: the main button is a soft tonal block of the accent, not the full-strength colour.
+  const paint = useMemo(() => {
+    if (!expressive) return colors;
+    const accent = mixHex(colors.accent, colors.surface, dark ? 0.55 : 0.68);
+    return { ...colors, accent, onAccent: ensureContrast(dark ? colors.text : colors.accent, accent, 4.5) };
+  }, [colors, expressive, dark]);
+  const styles = useMemo(() => makeStyles(paint, expressive), [paint, expressive]);
   const inactive = disabled || loading;
   useDebugButton(label, inactive ? undefined : onPress);
 
   const fg =
-    variant === 'primary' || variant === 'dangerFilled'
+    variant === 'primary'
+      ? paint.onAccent
+      : variant === 'dangerFilled'
       ? colors.onAccent
       : variant === 'danger'
         ? colors.danger
@@ -103,7 +113,7 @@ export function Button({
     const native = composeButton({
       label,
       variant,
-      colors,
+      colors: variant === 'primary' ? paint : colors,
       dark,
       tall: size === 'lg',
       fullWidth,
