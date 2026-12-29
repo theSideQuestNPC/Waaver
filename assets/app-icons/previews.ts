@@ -44,9 +44,57 @@ export const APP_ICON_PREVIEW_VIEWBOX = '18 18 72 72';
 
 export const APP_ICON_PREVIEWS: Readonly<Record<string, readonly PreviewLayer[]>> = {
   'teal': [
-    ['#0F5E8C', d0, false],
-    ['#8FCBEA', d1, false],
-    ['#2DB4BC', d2, false],
+    ['#715698', d0, false],
+    ['#B8C1F7', d1, false],
+    ['#F49DB5', d2, false],
+    ['#F3FAFD', d3, false],
+  ],
+  'waaver-ocean': [
+    ['#286798', d0, false],
+    ['#8CCEDD', d1, false],
+    ['#7CC695', d2, false],
+    ['#F3FAFD', d3, false],
+  ],
+  'waaver-lagoon': [
+    ['#006F69', d0, false],
+    ['#91CDDB', d1, false],
+    ['#78C693', d2, false],
+    ['#F3FAFD', d3, false],
+  ],
+  'waaver-abyss': [
+    ['#4560AA', d0, false],
+    ['#8FCBF2', d1, false],
+    ['#CAAAE3', d2, false],
+    ['#F3FAFD', d3, false],
+  ],
+  'waaver-fern': [
+    ['#586A2E', d0, false],
+    ['#A8CDA8', d1, false],
+    ['#D9B14C', d2, false],
+    ['#F3FAFD', d3, false],
+  ],
+  'waaver-seaglass': [
+    ['#2A6D6E', d0, false],
+    ['#A4CCBE', d1, false],
+    ['#F3A286', d2, false],
+    ['#F3FAFD', d3, false],
+  ],
+  'waaver-rose': [
+    ['#1A7148', d0, false],
+    ['#B8CC89', d1, false],
+    ['#F2A649', d2, false],
+    ['#F3FAFD', d3, false],
+  ],
+  'waaver-pearl': [
+    ['#545BAE', d0, false],
+    ['#99C7FF', d1, false],
+    ['#D8B152', d2, false],
+    ['#F3FAFD', d3, false],
+  ],
+  'waaver-coral': [
+    ['#2A6B80', d0, false],
+    ['#94CECD', d1, false],
+    ['#FBA06B', d2, false],
     ['#F3FAFD', d3, false],
   ],
   'all-dark': [

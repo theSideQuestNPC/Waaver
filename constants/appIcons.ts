@@ -13,8 +13,26 @@ export interface AppIconInfo {
 
 export const DEFAULT_APP_ICON = 'teal';
 
+/**
+ * The icon that matches a colour palette, or null to leave the launcher alone. The default icon wears Aether (plum).
+ * Only a Waaver icon follows the colours: one picked by hand from the other sets stays.
+ */
+export function iconForPreset(preset: string, current: string): string | null {
+  if (current !== DEFAULT_APP_ICON && !current.startsWith('waaver-')) return null;
+  const match = preset === 'plum' ? DEFAULT_APP_ICON : APP_ICONS.find((i) => i.id === `waaver-${preset}`)?.id;
+  return match && match !== current ? match : null;
+}
+
 export const APP_ICONS: readonly AppIconInfo[] = [
   { id: 'teal', name: 'Waaver', group: 'train' },
+  { id: 'waaver-ocean', name: 'Abyss', group: 'train' },
+  { id: 'waaver-lagoon', name: 'Tidal', group: 'train' },
+  { id: 'waaver-abyss', name: 'Pelagic', group: 'train' },
+  { id: 'waaver-fern', name: 'Verdant', group: 'train' },
+  { id: 'waaver-seaglass', name: 'Eucalyptus', group: 'train' },
+  { id: 'waaver-rose', name: 'Canopy', group: 'train' },
+  { id: 'waaver-pearl', name: 'Horizon', group: 'train' },
+  { id: 'waaver-coral', name: 'Monsoon', group: 'train' },
   { id: 'all-dark', name: 'All Dark', group: 'train' },
   { id: 'lime', name: 'Lime', group: 'train' },
   { id: 'cyan', name: 'Cyan', group: 'train' },

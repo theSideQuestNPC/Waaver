@@ -255,7 +255,13 @@ def m_keycap(tile, outline, side, face, m):
 # ---- the Waaver icon: an arrow diving into the sea, as filled polygons ------------------------
 # The same 512-box shapes as components/brand/WaaverMark.tsx, mapped onto the 108 tile. Curves and strokes are turned
 # into outlines here, so the icon is plain filled paths like every other one (no strokes, no PNGs).
-W_TILE, W_ARROW, W_SEA, W_TIDE = "#0F5E8C", "#F3FAFD", "#8FCBEA", "#2DB4BC"
+W_ARROW = "#F3FAFD"
+# The mark wears a palette: tile = the light primary, sea and tide = its second and third colours, read from the app's own table.
+W_PAL = open(os.path.join(ROOT, "constants/expressivePalette.ts"), encoding="utf-8").read()
+def w_palette(key):
+    row = re.search(r"\n  " + key + r": \{\s*light: \{([^}]*)\}", W_PAL).group(1)
+    return [re.search(r"\b" + k + r": '(#[0-9A-Fa-f]{6})'", row).group(1).upper() for k in ("a", "b", "c")]
+W_TILE, W_SEA, W_TIDE = w_palette("plum")
 W_S = 0.55 * 108 / 512
 W_SRC = open(os.path.join(ROOT, "components/brand/WaaverMark.tsx"), encoding="utf-8").read()
 def w_src(const):
@@ -303,21 +309,29 @@ def w_stroke_open(pts, hw):
         return [(c[0] + hw * math.cos(a0 - math.pi * j / k), c[1] + hw * math.sin(a0 - math.pi * j / k)) for j in range(1, k)]
     end = cap(pts[-1], left[-1]); start = cap(pts[0], right[0])
     return left + end + right[::-1] + start
-def waaver(tile):
+def waaver(tile, sea=W_SEA, tide=W_TIDE):
     hw = 18 * W_S  # MARK_ARROW is a polygon: filled, plus a round stroke along each side
     corners = [(float(x), float(y)) for x, y in ((224, 100), (288, 100), (288, 222), (368, 222), (256, 334), (144, 222), (224, 222))]
     edges = zip(corners, corners[1:] + corners[:1])
     d_arrow = w_d([w_stroke_open([w_pt(*a), w_pt(*b)], hw) for a, b in edges] + [[w_pt(*c) for c in corners]])
     d_sea, d_tide, d_small = (w_d([w_flat(w_src(c))]) for c in ("MARK_SEA", "MARK_TIDE", "SEA_SMALL"))
-    layers = [(W_SEA, d_sea, False, ""), (W_TIDE, d_tide, False, ""), (W_ARROW, d_arrow, False, "")]
+    layers = [(sea, d_sea, False, ""), (tide, d_tide, False, ""), (W_ARROW, d_arrow, False, "")]
     return layers, [(d_small, False, ""), (d_arrow, False, "")], "waaver"
 
-# ---- the catalogue: the 20 icons offered, in picker order -----------------------------
+# ---- the catalogue: the 28 icons offered, in picker order -----------------------------
 TEAL, VOID, CARD, BORDER, MUTED = "#0B2A30", "#05070A", "#0D1117", "#1F2937", "#8B949E"
 LIME, CYAN = "#A5FB48", "#01E5EF"
 ICONS = [
     # id, tile, builder
     ("teal", W_TILE, waaver),
+    ("waaver-ocean", w_palette("ocean")[0], lambda t: waaver(t, *w_palette("ocean")[1:])),
+    ("waaver-lagoon", w_palette("lagoon")[0], lambda t: waaver(t, *w_palette("lagoon")[1:])),
+    ("waaver-abyss", w_palette("abyss")[0], lambda t: waaver(t, *w_palette("abyss")[1:])),
+    ("waaver-fern", w_palette("fern")[0], lambda t: waaver(t, *w_palette("fern")[1:])),
+    ("waaver-seaglass", w_palette("seaglass")[0], lambda t: waaver(t, *w_palette("seaglass")[1:])),
+    ("waaver-rose", w_palette("rose")[0], lambda t: waaver(t, *w_palette("rose")[1:])),
+    ("waaver-pearl", w_palette("pearl")[0], lambda t: waaver(t, *w_palette("pearl")[1:])),
+    ("waaver-coral", w_palette("coral")[0], lambda t: waaver(t, *w_palette("coral")[1:])),
     ("all-dark", VOID, lambda t: train(t, LIME, CYAN)),
     ("lime", LIME, lambda t: train(t, TEAL, "#00626B")),
     ("cyan", CYAN, lambda t: train(t, TEAL, "#05070A")),

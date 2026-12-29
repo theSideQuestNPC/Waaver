@@ -185,7 +185,7 @@ function tear() {
   const run = 0.09;
   const noise = Float32Array.from({ length: LEN }, () => rnd() * 2 - 1);
   const dull = lowpass(highpass(noise, 500), 1500);
-  const crisp = lowpass(lowpass(highpass(noise, 1500), 3200), 3200);
+  const crisp = lowpass(lowpass(highpass(noise, 1200), 2200), 2200);
   // The grain: a new level every 7 ms, joined by straight lines so nothing clicks.
   const step = Math.round(SR * 0.007);
   const grain = Array.from({ length: Math.ceil(LEN / step) + 2 }, () => 0.45 + rnd() * 0.55);
@@ -193,7 +193,7 @@ function tear() {
     const t = i / SR;
     const along = Math.min(1, t / run);
     const g = grain[Math.floor(i / step)] + (grain[Math.floor(i / step) + 1] - grain[Math.floor(i / step)]) * ((i % step) / step);
-    const env = t < run ? Math.sin(Math.min(1, t / 0.025) * Math.PI / 2) : Math.exp(-(t - run) / 0.016);
+    const env = t < run ? Math.sin(Math.min(1, t / 0.045) * Math.PI / 2) : Math.exp(-(t - run) / 0.016);
     return (v * (1 - 0.6 * along) + crisp[i] * (0.35 + 0.65 * along)) * g * env;
   });
 }
@@ -230,8 +230,8 @@ const loudness = (buf) => Math.sqrt(buf.reduce((sum, v) => sum + v * v, 0) / buf
 const ripped = trim(tear());
 const topOf = ripped.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
 const touchTop = rendered.ripple.touch.reduce((m, v) => Math.max(m, Math.abs(v)), 0) * gain;
-// 0.7: paper sits where ears and phone speakers are keenest, so at the same level it would still sound louder.
-const tearGain = 0.7 * Math.min((loudness(rendered.ripple.touch) * gain) / loudness(ripped), touchTop / topOf);
+// 0.3: paper sits where ears and phone speakers are keenest, so it is kept well under a touch.
+const tearGain = 0.3 * Math.min((loudness(rendered.ripple.touch) * gain) / loudness(ripped), touchTop / topOf);
 const tearFile = wav(ripped, tearGain);
 fs.writeFileSync(path.join(root, 'tear.wav'), tearFile);
 bytes += tearFile.length;

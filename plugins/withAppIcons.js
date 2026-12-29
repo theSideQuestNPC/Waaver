@@ -13,9 +13,11 @@
 //       https://developer.android.com/reference/android/content/pm/PackageManager#setComponentEnabledSetting(android.content.ComponentName,%20int,%20int)
 //       https://docs.expo.dev/config-plugins/plugins-and-mods/ (withAndroidManifest, withDangerousMod)
 
-/** The 20 icons, in picker order. Must match constants/appIcons.ts. */
+/** The 28 icons, in picker order. Must match constants/appIcons.ts. */
 const ICON_IDS = [
-  'teal', 'all-dark', 'lime', 'cyan', 'mono', 'mono-black', 'mono-white', 'mono-gray',
+  'teal',
+  'waaver-ocean', 'waaver-lagoon', 'waaver-abyss', 'waaver-fern', 'waaver-seaglass', 'waaver-rose', 'waaver-pearl', 'waaver-coral',
+  'all-dark', 'lime', 'cyan', 'mono', 'mono-black', 'mono-white', 'mono-gray',
   'm-keycap-teal', 'm-keycap-lime', 'm-keycap-light', 'm-keycap-mono', 'm-keycap-cyan',
   'm-bare-lime', 'm-bare-teal', 'm-bare-mono', 'nose', 'dash', 'crt', 'amber',
 ];
