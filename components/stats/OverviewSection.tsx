@@ -12,6 +12,7 @@ import { PixelCity } from './PixelCity';
 import { Medals, StatsBars } from './ExpressiveStats';
 import type { ExpressiveRoles } from '../../constants/expressivePalette';
 import { alpha } from '../../constants/theme';
+import { IconShape } from './ExpressiveSections';
 import { BigValue, StatCard } from './StatCard';
 import { Crates, Hourglass } from './pictures';
 import { useCountUp } from './CountUp';
@@ -82,7 +83,7 @@ export function OverviewSection({ slice, cards, today, kind, range, live, off, o
     r1 = `${b.label}${b.current ? ' · so far' : ''}${sel === busiest ? ` · busiest ${b.noun}` : ''}`;
     r2 = bucketReadout(b);
   }
-  const hint = !inert && b ? `Drag the train to read each ${unit}` : '';
+  const hint = !inert && b ? (expressive ? `Tap a bar to read each ${unit}` : `Drag the train to read each ${unit}`) : '';
 
   const vs = useMemo(() => {
     if (off || !range) return null;
@@ -110,7 +111,7 @@ export function OverviewSection({ slice, cards, today, kind, range, live, off, o
           </View>
           {vs ? <Text style={h.vs}>{vs}</Text> : null}
           {kind === 'all' && slice.firstDay != null ? <Text style={h.vs}>{C.hero.since(shortDate(slice.firstDay))}</Text> : null}
-          {info ? <Text style={h.cap}>{`Each building is one ${unit}. Taller means more downloaded. The train shows the ${unit}: drag it along the rail.`}</Text> : null}
+          {info ? <Text style={h.cap}>{expressive ? `Each bar is one ${unit}. Taller means more downloaded. Tap a bar to read it.` : `Each building is one ${unit}. Taller means more downloaded. The train shows the ${unit}: drag it along the rail.`}</Text> : null}
         </View>
         {r ? (
           <StatsBars buckets={buckets} selected={sel} onPick={setSel} inert={inert} accent={r.a} muted={alpha(r.aCon, 0.72)} />
@@ -153,7 +154,7 @@ export function OverviewSection({ slice, cards, today, kind, range, live, off, o
             title={C.tiles.finished}
             value={<BigValue text={fmtCount(cards.finished)} tone={cards.finished ? 'normal' : 'dim'} />}
             sub={cards.finished > 0 ? (cards.failed > 0 ? C.tiles.failed(fmtCount(cards.failed)) : C.tiles.noneFailed) : ''}
-            picture={<Crates finished={cards.finished} ink={ink} />}
+            picture={r ? <IconShape icon="task-alt" tone={0} size={40} /> : <Crates finished={cards.finished} ink={ink} />}
             onPress={() => onGo('saved')}
             accessibilityLabel={`Finished: ${cards.finished}${cards.failed ? `, ${cards.failed} failed` : ''}`}
           />
@@ -161,7 +162,7 @@ export function OverviewSection({ slice, cards, today, kind, range, live, off, o
             title={C.tiles.time}
             value={cards.activeSecs > 0 ? <BigValue parts={durationParts(cards.activeSecs)} /> : <BigValue text="0 min" tone="dim" />}
             sub={C.tiles.timeSub}
-            picture={<Hourglass fraction={mostSecs > 0 ? Math.min(1, cards.activeSecs / mostSecs) : 0} ink={ink} />}
+            picture={r ? <IconShape icon="hourglass-bottom" tone={1} size={40} /> : <Hourglass fraction={mostSecs > 0 ? Math.min(1, cards.activeSecs / mostSecs) : 0} ink={ink} />}
             onPress={() => onGo('speed')}
             accessibilityLabel={`Time spent downloading: ${cards.activeSecs > 0 ? fmtDuration(cards.activeSecs) : '0 min'}`}
           />
@@ -186,7 +187,7 @@ export function OverviewSection({ slice, cards, today, kind, range, live, off, o
             accessibilityLabel={`Blocked: ${cards.blocker.blocked}, ${C.tiles.blockedSub}`}
           />
       </View>
-      {r && !off ? <Medals slice={slice} today={today} /> : null}
+      {r && !off ? <Medals /> : null}
     </View>
   );
 }

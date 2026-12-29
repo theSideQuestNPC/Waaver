@@ -9,11 +9,14 @@ import { ThemeColors, spacing, touch, type } from '../../constants/theme';
 import { SegmentedControl } from '../ui';
 import { PressableScale } from '../ui/PressableScale';
 import { CargoTrain, RouteLine, type CargoKind } from './pictures';
+import { useTheme } from '../../context/ThemeContext';
+import { BarRows, ShareBar, type GIcon } from './ExpressiveSections';
 import { Card, EmptyCard, SecHead, type SectionProps, useStatsStyles } from './cards';
 import { cargoByVia, topSites } from '../../utils/stats/slice';
 import { fmtCount, fmtSize } from '../../utils/stats/format';
 
 const kindOf = (via: string): CargoKind => (via === '' ? 'unknown' : (via as CargoKind));
+const VIA_ICON: Record<string, GIcon> = { video: 'smart-display', link: 'link', stream: 'live-tv', torrent: 'hub', browser: 'public', debrid: 'cloud', share: 'ios-share', '': 'help-outline' };
 const nameOf = (via: string): string => (via === '' ? C.vias.unknown : C.vias[via as keyof typeof C.vias] ?? via);
 
 export function CargoSection({ slice, kind }: SectionProps) {
@@ -29,6 +32,7 @@ export function CargoSection({ slice, kind }: SectionProps) {
   const chosen = pick >= 0 && pick < cargo.rows.length ? cargo.rows[pick] : cargo.rows[0];
   const sel = pick >= 0 && pick < cargo.rows.length;
   void kind;
+  const { expressive } = useTheme();
   return (
     <View>
       <SecHead
@@ -48,6 +52,14 @@ export function CargoSection({ slice, kind }: SectionProps) {
         <EmptyCard e={empty.statsCargo} />
       ) : (
         <Card gap>
+          {expressive ? (
+            <ShareBar
+              parts={cargo.rows.map((r) => ({ key: r.via || 'unknown', icon: VIA_ICON[r.via] ?? 'help-outline', name: nameOf(r.via), pct: r.pct, value: valueOf(r) }))}
+              selected={sel ? pick : -1}
+              onSelect={(i) => setPick(pick === i ? -1 : i)}
+            />
+          ) : (
+          <>
           <CargoTrain
             wagons={cargo.rows.map((r) => ({ kind: kindOf(r.via), pct: r.pct, label: nameOf(r.via) }))}
             selected={sel ? pick : -1}
@@ -74,6 +86,8 @@ export function CargoSection({ slice, kind }: SectionProps) {
               <Text style={h.legVal}>{valueOf(r)}</Text>
             </PressableScale>
           ))}
+          </>
+          )}
           {cargo.olderLeftOut ? <Text style={s.cap}>{C.cargo.olderLeftOut}</Text> : null}
         </Card>
       )}
@@ -95,6 +109,19 @@ export function CargoSection({ slice, kind }: SectionProps) {
       ) : (
         <Card gap>
           <Text style={s.cap}>{C.sites.lead}</Text>
+          {expressive ? (
+            <BarRows
+              ranked
+              rows={sites.map((x) => ({
+                key: x.host,
+                icon: 'public' as const,
+                name: x.host,
+                note: x.debrid ? C.sites.debridTag : undefined,
+                value: by === 'count' ? C.cargo.items(x.count, fmtCount(x.count)) : fmtSize(x.bytes),
+                fraction: (by === 'count' ? x.count : x.bytes) / topSite,
+              }))}
+            />
+          ) : (
           <RouteLine
             stops={sites.map((x, i) => ({
               name: x.host,
@@ -105,6 +132,7 @@ export function CargoSection({ slice, kind }: SectionProps) {
             label={sites.map((x) => x.host).join(', ')}
             ink={ink}
           />
+          )}
         </Card>
       )}
     </View>

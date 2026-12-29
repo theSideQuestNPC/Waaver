@@ -8,6 +8,8 @@ import { empty, statsCopy as C } from '../../constants/copy';
 import { ThemeColors, radius, spacing, type } from '../../constants/theme';
 import { Card, EmptyCard, HBar, SecHead, type SectionProps, useStatsStyles } from './cards';
 import { Heatmap, Histogram, type HeatCell } from './charts';
+import { useTheme } from '../../context/ThemeContext';
+import { BarRows, Columns, DotHeat, HeroFigure, type GIcon } from './ExpressiveSections';
 import { Clock, Speedo, SPEEDO_FULL_SCALE } from './pictures';
 import { SPEED_LABELS } from '../../utils/stats/slice';
 import { fmtCount, fmtHour, fmtSize, fmtSpeed, shortDate, sourceLabel } from '../../utils/stats/format';
@@ -17,9 +19,11 @@ const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'
 const SHORT_DAYS = DAYS.map((d) => d.slice(0, 3));
 const HOUR_LABELS = ['00', '06', '12', '18', '23'];
 const MB = 1024 * 1024;
+const SPEED_ICON: Record<string, GIcon> = { video: 'smart-display', link: 'link', stream: 'live-tv', torrent: 'hub', browser: 'public', debrid: 'cloud' };
 
 export function SpeedSection({ cards }: SectionProps) {
   const { s, colors, ink } = useStatsStyles();
+  const { expressive } = useTheme();
   const h = useMemo(() => makeStyles(colors), [colors]);
   const [cell, setCell] = useState<HeatCell | null>(null);
   const [bar, setBar] = useState(-1);
@@ -49,6 +53,19 @@ export function SpeedSection({ cards }: SectionProps) {
   return (
     <View>
       <SecHead title={C.speed.title} scope={C.speed.scope} />
+      {expressive ? (
+        <Card gap>
+          <HeroFigure
+            icon="bolt"
+            label={C.speed.fastest}
+            value={f ? fmtSpeed(f.value) : '—'}
+            caption={f ? `${f.via ? C.viaShort[f.via as keyof typeof C.viaShort] ?? sourceLabel(f.via) : '—'} · ${shortDate(dayNumber(dayKey(f.at * 1000)))}` : undefined}
+          />
+          {avg.length > 0 ? <Text style={h.sub}>{C.speed.bySource}</Text> : null}
+          <BarRows rows={avg.map((x) => ({ key: x.via, icon: SPEED_ICON[x.via] ?? 'download', name: viaName(x.via), value: fmtSpeed(x.bps), fraction: x.bps / top }))} />
+          {cards.debridFaster != null && cards.debridFaster >= 1 ? <Text style={s.cap}>{C.speed.debridFaster(cards.debridFaster.toFixed(1))}</Text> : null}
+        </Card>
+      ) : (
       <Card gap>
         <View style={h.top}>
           <View style={h.topL}>
@@ -66,6 +83,7 @@ export function SpeedSection({ cards }: SectionProps) {
         ))}
         {cards.debridFaster != null && cards.debridFaster >= 1 ? <Text style={s.cap}>{C.speed.debridFaster(cards.debridFaster.toFixed(1))}</Text> : null}
       </Card>
+      )}
 
       {boost ? (
         <Card gap>
@@ -86,12 +104,17 @@ export function SpeedSection({ cards }: SectionProps) {
       {heat.ready ? (
         <Card gap>
           <Text style={h.sub}>{C.speed.busiest}</Text>
-          {heat.peakHour != null ? (
+          {expressive && heat.peakHour != null ? (
+            <HeroFigure icon="schedule" label={C.speed.usualHour} value={fmtHour(heat.peakHour)} tone={1} kind="c9" />
+          ) : heat.peakHour != null ? (
             <View style={h.top}>
               <Text style={[s.cap, h.topL]}>{C.speed.usually(fmtHour(heat.peakHour))}</Text>
               <Clock hour={heat.peakHour} ink={ink} />
             </View>
           ) : null}
+          {expressive ? (
+            <DotHeat cells={heat.cells} days={SHORT_DAYS} selected={cell} onSelect={setCell} />
+          ) : (
           <Heatmap
             cells={heat.cells}
             dayLabels={SHORT_DAYS}
@@ -102,7 +125,8 @@ export function SpeedSection({ cards }: SectionProps) {
             label={C.speed.heatLabel}
             ink={ink}
           />
-          <Text style={s.cap}>{heatText || C.speed.heatHint}</Text>
+          )}
+          <Text style={s.cap}>{heatText || (expressive ? C.speed.dotHint : C.speed.heatHint)}</Text>
         </Card>
       ) : (
         <EmptyCard e={empty.statsSpeed} />
@@ -111,6 +135,9 @@ export function SpeedSection({ cards }: SectionProps) {
       {hist.total > 0 ? (
         <Card gap>
           <Text style={h.sub}>{C.speed.histTitle}</Text>
+          {expressive ? (
+            <Columns values={hist.counts} labels={SPEED_LABELS} selected={bar} onSelect={setBar} />
+          ) : (
           <Histogram
             buckets={SPEED_LABELS.map((label, i) => ({ label, value: hist.counts[i] }))}
             selected={bar}
@@ -119,6 +146,7 @@ export function SpeedSection({ cards }: SectionProps) {
             label={C.speed.histTitle}
             ink={ink}
           />
+          )}
           <Text style={s.cap}>{histSel || histSentence}</Text>
         </Card>
       ) : null}

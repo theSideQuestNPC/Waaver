@@ -8,6 +8,8 @@ import { empty, statsCopy as C } from '../../constants/copy';
 import { ThemeColors, spacing, type } from '../../constants/theme';
 import { PressableScale } from '../ui/PressableScale';
 import { PixelIcon } from '../PixelIcon';
+import { useTheme } from '../../context/ThemeContext';
+import { IconShape } from './ExpressiveSections';
 import { Card, EmptyCard, SecHead, type SectionProps, useStatsStyles } from './cards';
 import { Fire, Flap, MilestoneTickets, UpDown, type MilestoneTicket } from './pictures';
 import { YearCard } from './YearTicket';
@@ -24,6 +26,7 @@ const ORDER = ['gb100', 'dl1000', 'first4k', 'streak', 'firstDebrid', 'night50',
 
 export function RecordsSection({ slice, cards, today, kind, off, now, onTicket }: SectionProps & { off: boolean; now: number; onTicket: () => void }) {
   const { s, colors, ink } = useStatsStyles();
+  const { expressive } = useTheme();
   const h = useMemo(() => makeStyles(colors), [colors]);
   const m = useMotion();
   const [board, setBoard] = useState(false);
@@ -80,18 +83,18 @@ export function RecordsSection({ slice, cards, today, kind, off, now, onTicket }
       {!hasStreak ? (
         <Card gap>
           <View style={h.fireRow}>
-            <Fire stage={0} ink={ink} />
+            {expressive ? <IconShape icon="local-fire-department" tone={2} size={48} /> : <Fire stage={0} ink={ink} />}
             <View style={{ flex: 1 }}>
               <Text style={s.emptyTitle}>{empty.statsStreak.title}</Text>
               <Text style={s.cap}>{empty.statsStreak.body}</Text>
             </View>
           </View>
-          <MilestoneTickets tickets={tickets} label={C.streak.ticketsLabel} ink={ink} />
+          {expressive ? null : <MilestoneTickets tickets={tickets} label={C.streak.ticketsLabel} ink={ink} />}
         </Card>
       ) : (
         <Card gap>
           <View style={h.fireRow}>
-            <Fire stage={fireStage(rec.current)} ink={ink} />
+            {expressive ? <IconShape icon="local-fire-department" tone={rec.current > 0 ? 2 : 1} size={56} kind="burst" /> : <Fire stage={fireStage(rec.current)} ink={ink} />}
             <View style={{ flex: 1 }}>
               <Text style={s.cap}>{C.streak.inARow}</Text>
               <Text style={h.big}>{fmtDays(rec.current)}</Text>
@@ -102,11 +105,11 @@ export function RecordsSection({ slice, cards, today, kind, off, now, onTicket }
           </View>
           <View style={h.strip} accessible accessibilityLabel={C.streak.stripLabel}>
             {rec.strip.map((on, i) => (
-              <View key={i} style={[h.sq, { backgroundColor: on ? ink.data : ink.raised }, i === rec.strip.length - 1 && { borderWidth: 2, borderColor: ink.hi }]} />
+              <View key={i} style={[h.sq, expressive && h.dot, { backgroundColor: on ? ink.data : ink.raised }, i === rec.strip.length - 1 && { borderWidth: 2, borderColor: ink.hi }]} />
             ))}
           </View>
-          <MilestoneTickets tickets={tickets} label={C.streak.ticketsLabel} ink={ink} />
-          <Text style={s.cap}>{C.streak.quiet}</Text>
+          {expressive ? null : <MilestoneTickets tickets={tickets} label={C.streak.ticketsLabel} ink={ink} />}
+          {expressive ? null : <Text style={s.cap}>{C.streak.quiet}</Text>}
         </Card>
       )}
 
@@ -124,7 +127,7 @@ export function RecordsSection({ slice, cards, today, kind, off, now, onTicket }
         </PressableScale>
         {board ? (
           <View style={h.board}>
-            {rows(bd.p1, [[bd.downloaded, fmtSize(b.torrentDownloaded)], [bd.uploaded, fmtSize(b.torrentUploaded)], [bd.ratio, b.shareRatio == null ? '—' : b.shareRatio.toFixed(2)]], <UpDown down={b.torrentDownloaded} up={b.torrentUploaded} ink={ink} />)}
+            {rows(bd.p1, [[bd.downloaded, fmtSize(b.torrentDownloaded)], [bd.uploaded, fmtSize(b.torrentUploaded)], [bd.ratio, b.shareRatio == null ? '—' : b.shareRatio.toFixed(2)]], expressive ? <IconShape icon="swap-vert" tone={1} size={40} /> : <UpDown down={b.torrentDownloaded} up={b.torrentUploaded} ink={ink} />)}
             {rows(bd.p2, [
               [bd.wifi, fmtSize(b.wifi)],
               [bd.mobile, fmtSize(b.mobile)],
@@ -150,6 +153,7 @@ const makeStyles = (c: ThemeColors) =>
     big: { ...type.heading, fontSize: type.size.xl, color: c.text, fontVariant: ['tabular-nums'] },
     strip: { flexDirection: 'row', gap: 2 },
     sq: { flex: 1, aspectRatio: 1 },
+    dot: { borderRadius: 99 },
     boardBtn: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 56, paddingHorizontal: spacing.lg },
     board: { borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.bg, paddingHorizontal: spacing.md, paddingBottom: spacing.md },
     grpRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

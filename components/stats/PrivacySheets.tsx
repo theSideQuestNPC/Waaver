@@ -10,7 +10,7 @@ import { ThemeColors, motion, spacing, type } from '../../constants/theme';
 import { useEngineActions } from '../../context/EngineContext';
 import { useTheme } from '../../context/ThemeContext';
 import { Button, ButtonPair, ListRow, Sheet, Toggle } from '../ui';
-import { PixelIcon } from '../PixelIcon';
+import { WaaverIcon } from '../WaaverIcon';
 import { forgetHistory } from '../../utils/stats';
 import { setStatsPrefs, useStatsPrefs } from '../../utils/stats/prefs';
 
@@ -75,7 +75,7 @@ export function PrivacySheets({ privacy, onClosePrivacy, forget, onCloseForget }
   const note = (icon: 'file' | 'lock' | 'storage', text: string) => (
     <View key={icon} style={styles.note} accessible accessibilityLabel={text}>
       <View style={styles.noteIcon}>
-        <PixelIcon name={icon} size={16} color={colors.textMuted} />
+        <WaaverIcon name={icon} size={22} color={colors.text} />
       </View>
       <Text style={styles.noteText}>{text}</Text>
     </View>
@@ -125,17 +125,15 @@ export function PrivacySheets({ privacy, onClosePrivacy, forget, onCloseForget }
 
 const makeStyles = (c: ThemeColors) =>
   StyleSheet.create({
-    list: { gap: spacing.lg, paddingTop: spacing.xs },
-    item: { gap: spacing.xs },
-    itemTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: spacing.md },
-    itemTitle: { ...type.bodyStrong, fontSize: type.size.base, color: c.text, flex: 1 },
-    // Right-aligned and never wrapped, so the keep times line up down the sheet.
-    itemKeep: { ...type.body, fontSize: type.size.md, color: c.textMuted, fontVariant: ['tabular-nums'], textAlign: 'right', flexShrink: 0 },
-    itemWhat: { ...type.body, fontSize: type.size.md, lineHeight: 18, color: c.textMuted },
+    list: { gap: spacing.sm, paddingTop: spacing.xs },
+    item: { gap: spacing.xs, backgroundColor: c.surfaceRaised, borderRadius: 20, padding: spacing.lg }, // design-exception: tonal tile per kept thing
+    itemTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm },
+    itemTitle: { ...type.bodyStrong, fontSize: type.size.lg, color: c.text, flexShrink: 1 },
+    itemKeep: { ...type.bodyStrong, fontSize: type.size.sm, color: c.text, fontVariant: ['tabular-nums'], backgroundColor: c.bg, borderRadius: 999, paddingHorizontal: spacing.sm, paddingVertical: 2, overflow: 'hidden' },
+    itemWhat: { ...type.body, fontSize: type.size.base, lineHeight: 21, color: c.text },
     notes: { gap: spacing.md, paddingTop: spacing.xl },
-    note: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
-    // The icon box is as tall as the first text line, so the glyph sits on it instead of floating above.
-    noteIcon: { height: 18, justifyContent: 'center' },
-    noteText: { ...type.body, fontSize: type.size.md, lineHeight: 18, color: c.textMuted, flex: 1 },
+    note: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    noteIcon: { width: 44, height: 44, borderRadius: 16, backgroundColor: c.surfaceRaised, alignItems: 'center', justifyContent: 'center' }, // design-exception: tonal icon tile
+    noteText: { ...type.body, fontSize: type.size.base, lineHeight: 21, color: c.text, flex: 1 },
     actions: { paddingTop: spacing.xl },
   });

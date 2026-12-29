@@ -24,8 +24,8 @@ export interface SectionProps {
 }
 
 export function useStatsStyles() {
-  const { colors } = useTheme();
-  const s = useMemo(() => makeStyles(colors), [colors]);
+  const { colors, expressive } = useTheme();
+  const s = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
   const ink = useMemo(() => statsInk(colors), [colors]);
   return { s, colors, ink };
 }
@@ -105,13 +105,13 @@ export function HBar({ label, fraction, valueText }: { label: string; fraction: 
   );
 }
 
-const makeStyles = (c: ThemeColors) =>
+const makeStyles = (c: ThemeColors, x: boolean) =>
   StyleSheet.create({
-    card: { backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: radius.lg, padding: spacing.lg, marginBottom: spacing.sm },
+    card: { backgroundColor: c.surface, borderWidth: x ? 0 : 1, borderColor: c.border, borderRadius: x ? 28 : radius.lg, padding: spacing.lg, marginBottom: spacing.sm }, // design-exception: expressive card corner
     flush: { padding: 0, overflow: 'hidden' },
     gap: { gap: spacing.sm },
     head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, marginTop: spacing.xl, marginBottom: spacing.sm, marginHorizontal: 2, minHeight: touch.min },
-    headTitle: { ...type.bodyStrong, fontSize: type.size.lg, color: c.text, flexShrink: 1 },
+    headTitle: x ? { ...type.heading, fontSize: 20, lineHeight: 26, color: c.text, flexShrink: 1 } : { ...type.bodyStrong, fontSize: type.size.lg, color: c.text, flexShrink: 1 }, // design-exception: section title 20
     scope: { ...type.body, fontSize: type.size.sm, color: c.textMuted },
     tag: { minHeight: 22, paddingHorizontal: spacing.sm, borderRadius: radius.pill, borderWidth: 1, borderColor: c.border, justifyContent: 'center', alignSelf: 'flex-start' },
     tagStrong: { borderColor: c.borderStrong },

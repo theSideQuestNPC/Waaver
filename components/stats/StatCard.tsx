@@ -62,8 +62,10 @@ const PIC_BOX = { width: 40, height: 40 };
 const BOX = { half: PIC_BOX, full: PIC_BOX, dial: PIC_BOX, none: { width: 0, height: 0 } };
 
 export function StatCard({ title, onPress, value, pre, sub, picture, box = 'half', full = false, icon, iconColor, accessibilityLabel }: StatCardProps) {
-  const { colors } = useTheme();
-  const s = useMemo(() => makeStyles(colors), [colors]);
+  const { colors, expressive } = useTheme();
+  const base = useMemo(() => makeStyles(colors), [colors]);
+  // Expressive: no outline, a big soft corner.
+  const s = useMemo(() => (expressive ? { ...base, card: [base.card, base.soft] } : base), [base, expressive]);
   const wide = useNarrowText() && !full;
   const body = (
     <>
@@ -132,6 +134,7 @@ export const makeStyles = (c: ThemeColors) =>
       gap: spacing.sm,
       justifyContent: 'space-between',
     },
+    soft: { borderWidth: 0, borderRadius: 28 }, // design-exception: expressive tile corner
     half: { flexBasis: '45%', flexGrow: 1, minHeight: 122 },
     wide: { flexBasis: '100%' },
     full: { flexBasis: '100%' },

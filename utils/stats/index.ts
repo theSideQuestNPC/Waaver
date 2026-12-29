@@ -11,6 +11,9 @@ import { AppState } from 'react-native';
 import { attachBlockerStore } from './blocker.ts';
 import { rememberSnapshots } from './derive.ts';
 import { createStatsStore, type StatsStore } from './store.ts';
+import { devFlag, isDevMode, subscribeDevMode } from './devMode.ts';
+import { clearStamps } from '../prefs/profile.ts';
+import { mockSlice } from './mock.ts';
 
 let storePromise: Promise<StatsStore> | null = null;
 let recorder: ReturnType<typeof createRecorder> | null = null;
@@ -50,14 +53,30 @@ export function getStatsStore(): Promise<StatsStore> {
         attachBlockerStore(store);
         // Rollup first, then the milestone check, so a month folded now is already in the parts the check reads.
         void store.foldOld(Date.now()).then(() => store.checkMilestones(Date.now())).catch(() => {});
-        return store;
+        // Dev mode swaps only what the screens read. Recording, backup and Forget still use the real tables.
+        return {
+          ...store,
+          slice: (range: Parameters<StatsStore['slice']>[0], tz?: number) => (devFlag('stats') ? mockSlice(range, tz) : store.slice(range, tz)),
+          subscribe: (l: () => void) => {
+            const real = store.subscribe(l);
+            const dev = subscribeDevMode(l);
+            return () => {
+              real();
+              dev();
+            };
+          },
+        };
       })
       .catch((e) => {
         storePromise = null;
         throw e;
       });
   }
-  return storePromise;
+  // Where the database can't be opened (the web preview), dev mode can still show its made-up numbers.
+  return storePromise.catch((e) => {
+    if (!isDevMode()) throw e;
+    return { slice: mockSlice, subscribe: subscribeDevMode } as unknown as StatsStore;
+  });
 }
 
 /**
@@ -123,4 +142,5 @@ export async function forgetHistory(): Promise<void> {
   if (recorder) await recorder.forget(lastDownloads ? lastTorrents : null, lastDownloads);
   else await store.forget(lastDownloads ? toItems(lastTorrents, lastDownloads) : null);
   originTags.clear();
+  clearStamps();
 }

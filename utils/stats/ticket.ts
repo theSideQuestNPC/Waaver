@@ -193,4 +193,4 @@ export function figureRows<T>(figs: readonly T[]): T[][] {
 }
 
 /** The file name the native side accepts. */
-export const ticketFileName = (year: number): string => `maglev-${year}-ticket.png`;
+export const ticketFileName = (year: number): string => `waaver-${year}-ticket.png`;

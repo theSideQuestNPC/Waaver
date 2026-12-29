@@ -5,14 +5,19 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, findNodeHandle, StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
-import Svg, { Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, G, LinearGradient, Path, Polygon, Rect, Stop } from 'react-native-svg';
 import { maglevEngine } from 'maglev-engine';
 import { useEngineActions } from '../../context/EngineContext';
-import { ThemeColors, alpha, shareCardColors as K, shareCardType as F, spacing, touch, type } from '../../constants/theme';
+import { ThemeColors, alpha, shareCardColors as K, seaCardColors as S, shareCardType as F, type shareCardColors, spacing, touch, type } from '../../constants/theme';
 import { notices, statsCopy as C } from '../../constants/copy';
 import { Button, Sheet } from '../ui';
 import { PressableScale } from '../ui/PressableScale';
 import { PixelIcon } from '../PixelIcon';
+import { useTheme } from '../../context/ThemeContext';
+import { WaaverMark } from '../brand/WaaverMark';
+import { pointsFor } from '../expressive/SoftShape';
+import { heroTileRoles, mixHex, type ExpressiveRoles } from '../../constants/expressivePalette';
+
 import { Card, SecHead, type SectionProps, useStatsStyles } from './cards';
 import { frameD, rectD, spriteD, SPRITES } from './pixels';
 import { MARK_BODY, MARK_CYAN, MARK_LIME, MARK_LINES, MARK_RAILS } from '../brand/markPaths';
@@ -241,13 +246,47 @@ function Tile({ size }: { size: number }) {
   );
 }
 
+/** A wave across the card: its crest line at `y`, `a` high, filled down to `h`. `shift` slides it so layers don't line up. */
+const swell = (y: number, a: number, h: number, shift: number): string =>
+  `M${-90 + shift} ${y}${`q22.5 ${-a} 45 0q22.5 ${a} 45 0`.repeat(6)}V${h}H${-90 + shift}Z`;
+
+/** The Expressive card wears the theme: one tonal block, a soft many-lobed sun and waves stepping into the accent. */
+function themeSea(roles: ExpressiveRoles): Record<keyof typeof S | 'word', string> {
+  const t = heroTileRoles(roles);
+  const step = (n: number) => mixHex(t.hero, t.heron, n);
+  return {
+    ...S,
+    skyTop: t.hero, skyMid: t.hero, skyLow: t.hero, skyBottom: t.hero,
+    sun: t.heroAcc, waveFar: step(0.16), waveMid: step(0.34), waveNear: step(0.55), deep: t.heron, foam: t.hero,
+    kicker: t.heron, hero: t.heron, story: t.heron, strong: t.heron, unit: t.heron, label: t.heron, tagline: t.hero, word: t.hero,
+  };
+}
+
+function SeaScene({ height, k, sea }: { height: number; k: number; sea: ReturnType<typeof themeSea> }) {
+  const H = height / k;
+  const water = Math.max(34, H - 74);
+  const sun = Math.min(88, water + 6);
+  return (
+    <Svg width={CANVAS_W * k} height={H * k} viewBox={`0 0 ${CANVAS_W} ${H}`} style={styles.sceneSvg}>
+      <G transform={`translate(${266 - sun / 2} ${water - sun * 0.7}) scale(${sun / 100})`}>
+        <Polygon points={pointsFor('sunny')} fill={sea.sun} />
+      </G>
+      <Path d={swell(water - 6, 9, H, 30)} fill={sea.waveFar} />
+      <Path d={swell(water + 3, 10, H, 0)} fill={sea.waveMid} />
+      <Path d={swell(water + 17, 9, H, 46)} fill={sea.waveNear} />
+      <Path d={swell(water + 31, 7, H, 12)} fill={sea.deep} />
+      <Path d="M36 0h26M300 14h22M62 22h14" transform={`translate(0 ${water + 8})`} stroke={sea.foam} strokeWidth={2} strokeLinecap="round" opacity={0.5} />
+    </Svg>
+  );
+}
+
 /** What a screen reader says for the whole card. */
-const cardLabel = (l: TicketLines): string =>
+const cardLabel = (l: TicketLines, departsCopy: string): string =>
   [
     l.kicker,
     `${l.big.n} ${l.big.unit}`,
     l.story,
-    l.hour ? C.year.departs.replace('|', l.hour) : '',
+    l.hour ? departsCopy.replace('|', l.hour) : '',
     ...l.figures.map((f) => `${f.label}: ${f.n}${f.unit ? ` ${f.unit}` : ''}`),
   ]
     .filter(Boolean)
@@ -259,29 +298,36 @@ const cardLabel = (l: TicketLines): string =>
  */
 export function ShareCard({ lines, width, viewRef }: { lines: TicketLines; width: number; viewRef?: React.Ref<React.ComponentRef<typeof View>> }) {
   const k = width / CANVAS_W;
-  const st = useMemo(() => makeCardStyles(k), [k]);
+  // Expressive: Waaver's sea card. Classic keeps the night city.
+  const { expressive, roles } = useTheme();
+  const sea = useMemo(() => (roles ? themeSea(roles as ExpressiveRoles) : { ...S, word: S.unit }), [roles]);
+  const st = useMemo(() => makeCardStyles(k, expressive ? sea : K, expressive), [k, expressive, sea]);
+  const sky = expressive ? sea : K;
+  const departsCopy = expressive ? C.year.sails : C.year.departs;
   const [sceneH, setSceneH] = useState(0);
   const onScene = useCallback((e: LayoutChangeEvent) => setSceneH(e.nativeEvent.layout.height), []);
   const rows = figureRows(lines.figures);
-  const departs = C.year.departs.split('|');
+  const departs = departsCopy.split('|');
   const moon = useMemo(() => spriteD(SPRITES.crescent, 0, 0).main, []);
   const height = Math.round(width * (CANVAS_H / CANVAS_W));
   return (
-    <View ref={viewRef} collapsable={false} style={[st.card, { width, height }]} accessible accessibilityRole="image" accessibilityLabel={cardLabel(lines)}>
+    <View ref={viewRef} collapsable={false} style={[st.card, { width, height }]} accessible accessibilityRole="image" accessibilityLabel={cardLabel(lines, departsCopy)}>
       <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
         <Defs>
           <LinearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={K.skyTop} />
-            <Stop offset="0.38" stopColor={K.skyMid} />
-            <Stop offset="0.78" stopColor={K.skyLow} />
-            <Stop offset="1" stopColor={K.skyBottom} />
+            <Stop offset="0" stopColor={sky.skyTop} />
+            <Stop offset={expressive ? 0.45 : 0.38} stopColor={sky.skyMid} />
+            <Stop offset={expressive ? 0.72 : 0.78} stopColor={sky.skyLow} />
+            <Stop offset={expressive ? 0.93 : 1} stopColor={sky.skyBottom} />
           </LinearGradient>
         </Defs>
         <Rect width={width} height={height} fill="url(#sky)" />
       </Svg>
-      <Svg width={14 * 3 * k} height={14 * 3 * k} viewBox="0 0 14 14" style={st.moon} {...crisp}>
-        <Path d={moon} fill={K.moon} {...crisp} />
-      </Svg>
+      {expressive ? null : (
+        <Svg width={14 * 3 * k} height={14 * 3 * k} viewBox="0 0 14 14" style={st.moon} {...crisp}>
+          <Path d={moon} fill={K.moon} {...crisp} />
+        </Svg>
+      )}
       <View style={st.head}>
         <Text allowFontScaling={false} style={st.kick}>{lines.kicker}</Text>
         <View style={st.bigRow}>
@@ -326,10 +372,10 @@ export function ShareCard({ lines, width, viewRef }: { lines: TicketLines; width
         </View>
       ) : null}
       <View style={st.scene} onLayout={onScene}>
-        {sceneH > 0 ? <CardScene height={sceneH} k={k} /> : null}
+        {sceneH <= 0 ? null : expressive ? <SeaScene height={sceneH} k={k} sea={sea} /> : <CardScene height={sceneH} k={k} />}
       </View>
       <View style={st.foot}>
-        <Tile size={26 * k} />
+        {expressive ? <WaaverMark size={26 * k} bare arrow={sea.skyTop} wave={sea.sun} ripple={sea.sun} /> : <Tile size={26 * k} />}
         <Text allowFontScaling={false} style={st.word}>WAAVER</Text>
         <Text allowFontScaling={false} style={st.tag}>{C.year.tagline}</Text>
       </View>
@@ -460,7 +506,7 @@ const makeStyles = (c: ThemeColors) =>
   });
 
 /** The card's styles at `k` dp per canvas unit. */
-const makeCardStyles = (k: number) =>
+const makeCardStyles = (k: number, K: Pick<typeof shareCardColors, 'skyTop' | 'kicker' | 'hero' | 'story' | 'strong' | 'unit' | 'label' | 'moon' | 'tagline'> | ReturnType<typeof themeSea>, tiles = false) =>
   StyleSheet.create({
     card: { overflow: 'hidden', flexDirection: 'column', backgroundColor: K.skyTop },
     moon: { position: 'absolute', right: 26 * k, top: 22 * k },
@@ -472,14 +518,15 @@ const makeCardStyles = (k: number) =>
     story: { ...F.medium, fontSize: SZ.story * k, lineHeight: SZ.story * 1.42 * k, color: K.story, marginTop: 10 * k },
     storyB: { ...F.semi, color: K.strong },
     grid: { paddingTop: 18 * k, paddingHorizontal: 24 * k, rowGap: 12 * k },
-    row: { flexDirection: 'row', columnGap: 16 * k },
-    fig: { flex: 1, minWidth: 0 },
+    row: { flexDirection: 'row', columnGap: (tiles ? 10 : 16) * k },
+    // Expressive: each figure sits on its own soft tile.
+    fig: { flex: 1, minWidth: 0, ...(tiles ? { backgroundColor: alpha(K.strong, 0.1), borderRadius: 18 * k, paddingVertical: 8 * k, paddingHorizontal: 12 * k } : null) }, // design-exception: card artwork
     figV: { flexDirection: 'row', alignItems: 'baseline' },
     figN: { ...F.bold, flexShrink: 1, fontSize: SZ.fig * k, lineHeight: SZ.fig * 1.1 * k, letterSpacing: -SZ.fig * 0.02 * k, color: K.strong, includeFontPadding: false },
     figU: { ...F.bold, fontSize: SZ.figUnit * k, marginLeft: 3 * k, color: K.unit, includeFontPadding: false },
     figL: { ...F.medium, fontSize: SZ.label * k, lineHeight: SZ.label * 1.25 * k, marginTop: 4 * k, color: K.label },
     scene: { flex: 1, minHeight: SCENE_MIN * k },
     foot: { position: 'absolute', left: 0, right: 0, bottom: 0, height: FOOT_H * k, flexDirection: 'row', alignItems: 'center', gap: 9 * k, paddingHorizontal: 24 * k },
-    word: { ...type.brand, fontSize: SZ.word * k, letterSpacing: SZ.word * 0.02 * k, color: K.unit },
+    word: { ...type.brand, fontSize: SZ.word * k, letterSpacing: SZ.word * 0.02 * k, color: 'word' in K ? K.word : K.unit },
     tag: { ...F.medium, marginLeft: 'auto', fontSize: SZ.tag * k, color: K.tagline },
   });
