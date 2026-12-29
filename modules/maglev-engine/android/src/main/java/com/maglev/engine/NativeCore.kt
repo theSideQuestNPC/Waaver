@@ -78,6 +78,7 @@ object NativeCore {
     @JvmStatic external fun nativeSetFilePriorities(id: String, json: String): String
     @JvmStatic external fun nativeRemoveFiles(id: String, indicesJson: String): String
     @JvmStatic external fun nativeReannounce(id: String): String
+    @JvmStatic external fun nativeStartNext(id: String): String
     @JvmStatic external fun nativeAddTrackers(id: String, urlsJson: String): String
     @JvmStatic external fun nativeRemoveTracker(id: String, url: String): String
     @JvmStatic external fun nativeExportTorrent(id: String, destPath: String): String

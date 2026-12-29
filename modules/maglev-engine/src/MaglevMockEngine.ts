@@ -80,6 +80,7 @@ import type {
   StartQueuedResult,
   StartQueuedRow,
 } from './MaglevEngine.types.ts';
+import { devFlag, devOff } from '../../../utils/stats/devMode.ts';
 import { HEALTH_TAGS, LINK_QUEUE_MAX_ENTRIES, subtitleError } from './MaglevEngine.types.ts';
 import { blocksChanged } from './blocksDiff.ts';
 import {
@@ -100,6 +101,9 @@ import { checkTrackerLines, trackerKey } from './trackerUrl.ts';
 import { restartReasons, toNativeConfig } from './toNativeConfig.ts';
 import { MockDownloads } from './MaglevMockDownloads.ts';
 import { MockDebrid } from './MaglevMockDebrid.ts';
+
+/** A pretend torrent's speed: ordinary in the app, fast under the node tests. */
+const PACE = typeof window === 'undefined' ? 14_800_000 : 1_500_000;
 
 const GOVERNANCE_TAGS: ReadonlySet<PausedBy | null> = new Set<PausedBy | null>(['wifi_only', 'battery', 'charging_only', 'network_unvalidated', 'vpn_required', 'seed_metered']);
 const DEFAULT_PAYLOAD_BYTES = 1_610_612_736; // 1.5 GiB when a magnet carries no xl=
@@ -639,7 +643,7 @@ export class MaglevMockEngine implements MaglevEngineApi {
         : this.settings.storage.defaultPath);
 
     const effDown = this.getEffectiveDownloadLimit();
-    const baseDownSpeed = effDown > 0 ? effDown : 14_800_000;
+    const baseDownSpeed = effDown > 0 ? effDown : PACE;
     const paused = !!options.paused || !!options.queued;
 
     const newTorrent: TorrentDetailData = {
@@ -700,7 +704,7 @@ export class MaglevMockEngine implements MaglevEngineApi {
       t.uploadSpeedBytes = effUp > 0 ? effUp : 3_400_000;
     } else {
       t.state = 'DOWNLOADING';
-      t.downloadSpeedBytes = effDown > 0 ? effDown : 14_800_000;
+      t.downloadSpeedBytes = effDown > 0 ? effDown : PACE;
     }
     this.recalculateGovernance();
     this.broadcast();
@@ -741,10 +745,10 @@ export class MaglevMockEngine implements MaglevEngineApi {
       this.metaOf(t.id).pausedBy = null;
       if (t.progressPercent >= 100) {
         t.state = 'SEEDING';
-        t.uploadSpeedBytes = effUp > 0 ? effUp : 2_500_000;
+        t.uploadSpeedBytes = effUp > 0 ? effUp : 400_000;
       } else {
         t.state = 'DOWNLOADING';
-        t.downloadSpeedBytes = effDown > 0 ? effDown : 12_000_000;
+        t.downloadSpeedBytes = effDown > 0 ? effDown : PACE;
       }
     });
     this.downloads.resumeAll();
@@ -1106,7 +1110,7 @@ export class MaglevMockEngine implements MaglevEngineApi {
   public async listTorrents(): Promise<
     EngineResult<{ torrents: Snapshot[]; downloads: ReturnType<MockDownloads['snapshots']>; debridJobs: DebridJob[]; debridAccounts: DebridAccountState[] }>
   > {
-    return { ok: true, torrents: this.snapshots(), downloads: this.downloads.snapshots(), debridJobs: this.debrid.snapshots(), debridAccounts: this.debrid.states() };
+    return { ok: true, torrents: this.shown(this.snapshots()), downloads: this.shown(this.downloads.snapshots()), debridJobs: this.shown(this.debrid.snapshots()), debridAccounts: this.debrid.states() };
   }
 
   // ---- URL downloads ----
@@ -1279,6 +1283,9 @@ export class MaglevMockEngine implements MaglevEngineApi {
     return Promise.resolve({ ok: true });
   }
   public setTransfersOnScreen(_onScreen: boolean): Promise<void> {
+    return Promise.resolve();
+  }
+  public setWidgetTheme(_json: string): Promise<void> {
     return Promise.resolve();
   }
   public animationsOff(): Promise<boolean> {
@@ -1487,6 +1494,12 @@ export class MaglevMockEngine implements MaglevEngineApi {
     this.metaOf(t.id).pausedBy = 'seed_limit';
     t.uploadSpeedBytes = 0;
     t.downloadSpeedBytes = 0;
+  }
+
+  /** The mock has no torrent queue to reorder; link downloads do. */
+  public async startNext(id: string): Promise<EngineResult> {
+    if (this.torrents.has(id)) return ok();
+    return this.downloads.startNext(id);
   }
 
   /** Resumes the torrent and exempts it from the rule pauses until it finishes, is removed or is paused. */
@@ -1808,7 +1821,8 @@ export class MaglevMockEngine implements MaglevEngineApi {
 
   public async getFreeSpace(folder?: string | null): Promise<EngineResult<FreeSpace>> {
     // Real numbers from the device volume (expo-file-system works in Expo Go). If the platform cannot report them, say so
-    // instead of inventing a figure.
+    // instead of inventing a figure. Dev mode pretends a half-full 128 GB phone.
+    if (devFlag('storage')) return { ok: true, path: folder ?? this.getDefaultStoragePath(), freeBytes: 38e9, totalBytes: 128e9, mode: 'direct', targetFreeBytes: null };
     try {
       const { Paths } = require('expo-file-system');
       const freeBytes = Number(Paths.availableDiskSpace);
@@ -2373,7 +2387,7 @@ export class MaglevMockEngine implements MaglevEngineApi {
           if (t.state === 'DOWNLOADING') {
             t.downloadSpeedBytes = effectiveDown > 0 && downloadingCount > 0
               ? Math.floor(effectiveDown / downloadingCount)
-              : 14_800_000;
+              : PACE;
           } else if (t.state === 'SEEDING') {
             t.uploadSpeedBytes = effectiveUp > 0 && seedingCount > 0
               ? Math.floor(effectiveUp / seedingCount)
@@ -2412,6 +2426,7 @@ export class MaglevMockEngine implements MaglevEngineApi {
     if (this.timer) clearInterval(this.timer);
     // Telemetry once per second, like the native engine
     this.timer = setInterval(() => {
+      if (devOff('speed')) return this.broadcast();
       this.stepSimulation(); // each step advances 0.5 s of simulated transfer
       this.stepSimulation();
       this.downloads.step(1);
@@ -2483,7 +2498,7 @@ export class MaglevMockEngine implements MaglevEngineApi {
     const targetDownPerTorrent =
       effectiveDownLimit > 0 && downloadingTorrents.length > 0
         ? Math.floor(effectiveDownLimit / downloadingTorrents.length)
-        : 14_800_000;
+        : PACE;
 
     downloadingTorrents.forEach((t) => {
       t.downloadSpeedBytes = targetDownPerTorrent;
@@ -2576,11 +2591,17 @@ export class MaglevMockEngine implements MaglevEngineApi {
     });
   }
 
+  /** Dev mode's switches: hide the pretend transfers, or show them standing still. */
+  private shown<T extends object>(list: T[]): T[] {
+    if (devOff('downloads')) return [];
+    return devOff('speed') ? list.map((t) => ({ ...t, ...('downBps' in t ? { downBps: 0 } : null), ...('upBps' in t ? { upBps: 0 } : null) })) : list;
+  }
+
   private telemetryEvent(): TelemetryEvent {
     return {
-      torrents: this.snapshots(),
-      downloads: this.downloads.snapshots(),
-      debridJobs: this.debrid.snapshots(),
+      torrents: this.shown(this.snapshots()),
+      downloads: this.shown(this.downloads.snapshots()),
+      debridJobs: this.shown(this.debrid.snapshots()),
       debridAccounts: this.debrid.states(),
     };
   }
@@ -2649,13 +2670,13 @@ export class MaglevMockEngine implements MaglevEngineApi {
           id,
           name,
           state,
-          downloadSpeedBytes: state === 'DOWNLOADING' ? 14_800_000 : 0,
+          downloadSpeedBytes: state === 'DOWNLOADING' ? PACE : 0,
           uploadSpeedBytes: state === 'SEEDING' ? 3_400_000 : 0,
           progressPercent: progress,
           downloadedBytes: downloaded,
           uploadedBytes,
           totalSizeBytes: total,
-          etaSeconds: state === 'DOWNLOADING' ? Math.max(0, Math.floor((total - downloaded) / 14_800_000)) : 0,
+          etaSeconds: state === 'DOWNLOADING' ? Math.max(0, Math.floor((total - downloaded) / PACE)) : 0,
           peersConnected: state === 'DOWNLOADING' ? peers : 0,
           peersTotal: 40,
           seedsConnected: state === 'DOWNLOADING' ? seeds : 0,
@@ -2712,7 +2733,7 @@ export class MaglevMockEngine implements MaglevEngineApi {
       id: id1,
       name: name1,
       state: 'DOWNLOADING',
-      downloadSpeedBytes: 14_800_000,
+      downloadSpeedBytes: PACE,
       uploadSpeedBytes: 850_000,
       progressPercent: 74.2,
       downloadedBytes: downloaded1,

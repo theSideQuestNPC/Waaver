@@ -191,7 +191,7 @@ const USER_ACTION_METHODS: readonly string[] = [
   // Add flow (a paste, share, search or feed add, including the preflight lookups)
   'addTorrent', 'addDownload', 'resolveMetadata', 'probeUrl', 'probeStream',
   // Torrents
-  'pause', 'resume', 'resumeAnyway', 'recheck', 'pauseAll', 'resumeAll', 'startQueued', 'delete',
+  'pause', 'resume', 'resumeAnyway', 'startNext', 'recheck', 'pauseAll', 'resumeAll', 'startQueued', 'delete',
   'setIncludedFiles', 'setFilePriorities', 'removeFiles', 'resolveFiles', 'takeOverFiles', 'takeOverDownload', 'cancelTakeOver', 'setHealth', 'scanFileHealth',
   'reannounce', 'addTrackers', 'removeTracker', 'moveStorage',
   // Limits
@@ -571,6 +571,9 @@ export class MaglevEngineBridge implements MaglevEngineApi {
   }
   public resume(id: string): Promise<ResumeResult> {
     return this.route('resume', id);
+  }
+  public startNext(id: string): Promise<EngineResult> {
+    return this.route('startNext', id);
   }
   public resumeAnyway(id: string): Promise<ResumeResult> {
     return this.route('resumeAnyway', id);
@@ -959,6 +962,16 @@ export class MaglevEngineBridge implements MaglevEngineApi {
       await NativeModule.setTransfersOnScreen(onScreen);
     } catch {
       // Only a hint for notifications; nothing on screen depends on it.
+    }
+  }
+
+  public async setWidgetTheme(json: string): Promise<void> {
+    // An older native build has no widgets.
+    if (!NativeModule || typeof NativeModule.setWidgetTheme !== 'function') return;
+    try {
+      await NativeModule.setWidgetTheme(json);
+    } catch {
+      // The widgets keep the colours they have.
     }
   }
 

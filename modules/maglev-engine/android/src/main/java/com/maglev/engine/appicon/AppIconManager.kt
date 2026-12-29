@@ -23,7 +23,9 @@ object AppIconManager {
 
     /** Same ids, same order as plugins/withAppIcons.js ICON_IDS and constants/appIcons.ts. */
     val IDS: List<String> = listOf(
-        "teal", "all-dark", "lime", "cyan", "mono", "mono-black", "mono-white", "mono-gray",
+        "teal",
+        "waaver-ocean", "waaver-lagoon", "waaver-abyss", "waaver-fern", "waaver-seaglass", "waaver-rose", "waaver-pearl", "waaver-coral",
+        "all-dark", "lime", "cyan", "mono", "mono-black", "mono-white", "mono-gray",
         "m-keycap-teal", "m-keycap-lime", "m-keycap-light", "m-keycap-mono", "m-keycap-cyan",
         "m-bare-lime", "m-bare-teal", "m-bare-mono", "nose", "dash", "crt", "amber",
     )

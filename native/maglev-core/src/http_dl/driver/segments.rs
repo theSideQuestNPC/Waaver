@@ -19,6 +19,9 @@
 //!   server's `Retry-After` and goes on one segment at a time. Nothing already written is thrown away.
 //! - A web page (or text, JSON, a 200 with no type) instead of a segment's bytes means the link now leads to a page:
 //!   every part stops, the layout is kept as it is and the download waits for a new link, which splits on from there.
+//! - Free connections help the slow ones: once nothing waits, the Wi-Fi part with the longest time left is halved and a
+//!   new connection takes the back half, while the old one carries on up to the middle. A part too small to halve but far
+//!   slower than the best is restarted on a new connection. Not after a server has refused a connection.
 //! - Anything else unexpected on a segment (200, 401/403, 416, a Content-Range that does not match, a changed
 //!   validator) sets `split_off` for good and the download goes on over ONE connection from the contiguous prefix.
 //!   The single connection then does the judging it always did (200 on resume starts over, a changed file is
@@ -377,6 +380,41 @@ fn put_back(shared: &PartsShared, waiting: &mut VecDeque<usize>, idx: usize, cut
     }
 }
 
+/// What a free Wi-Fi connection does for a part with `left` bytes to go at `speed` bytes per second, when the best part
+/// of the run has done `best`. Nothing for a part that is nearly done.
+#[derive(Debug, PartialEq, Eq)]
+enum Help {
+    Halve,
+    Restart,
+}
+
+fn help_for(left: u64, speed: f64, best: f64) -> Option<Help> {
+    if left as f64 <= TAIL_SECS * 2.0 * speed {
+        None
+    } else if left >= 4 * MIN_PART_BYTES {
+        Some(Help::Halve)
+    } else if left >= MIN_PART_BYTES && speed < best / 8.0 {
+        Some(Help::Restart)
+    } else {
+        None
+    }
+}
+
+/// Ends part `idx` half way through what it still needs and makes the back half a part of its own; its index. The task
+/// that has the old part stops at the new end by itself (`segment_loop`), so no connection is dropped.
+fn halve(shared: &PartsShared, idx: usize) -> Option<usize> {
+    let mut g = shared.segs.lock();
+    let s = g[idx].clone();
+    let left = (s.end + 1).saturating_sub(s.pos);
+    if left < 4 * MIN_PART_BYTES || g.len() >= MAX_LAYOUT_PARTS {
+        return None;
+    }
+    let mid = s.pos + left / 2;
+    g[idx].end = mid - 1;
+    g.push(Segment { start: mid, end: s.end, pos: mid });
+    Some(g.len() - 1)
+}
+
 pub(super) enum Parts {
     Single,
     /// `fresh`: the part file has to be created and pre-allocated; otherwise it holds the saved offsets' bytes.
@@ -597,6 +635,7 @@ impl Downloads {
         let mut part_pos: Vec<u64> = Vec::new();
         let mut part_speed: Vec<f64> = Vec::new();
         let mut last_speed = Instant::now();
+        let mut best_speed = 0.0_f64;
 
         // Free lanes, Wi-Fi then mobile: clients that ended parts gave back, each with its own connection pool.
         let mut lanes: [Vec<Client>; 2] = Default::default();
@@ -795,21 +834,22 @@ impl Downloads {
                             last_flush = Instant::now();
                             self.flush_parts(id, &shared, &mut side, &side_path);
                         }
-                        if mobile.is_some() {
-                            // Each part's own speed, from how far its written position moved.
-                            let layout = shared.snapshot();
-                            let secs = last_speed.elapsed().as_secs_f64().max(0.001);
-                            last_speed = Instant::now();
-                            for (i, s) in layout.iter().enumerate() {
-                                if i >= part_pos.len() {
-                                    part_pos.push(s.pos);
-                                    part_speed.push(0.0);
-                                    continue;
-                                }
-                                let moved = s.pos.saturating_sub(part_pos[i]) as f64 / secs;
-                                part_speed[i] = part_speed[i] * 0.6 + moved * 0.4;
-                                part_pos[i] = s.pos;
+                        let layout = shared.snapshot();
+                        // Each part's own speed, from how far its written position moved.
+                        let secs = last_speed.elapsed().as_secs_f64().max(0.001);
+                        last_speed = Instant::now();
+                        for (i, s) in layout.iter().enumerate() {
+                            if i >= part_pos.len() {
+                                part_pos.push(s.pos);
+                                part_speed.push(0.0);
+                                continue;
                             }
+                            let moved = s.pos.saturating_sub(part_pos[i]) as f64 / secs;
+                            part_speed[i] = part_speed[i] * 0.6 + moved * 0.4;
+                            part_pos[i] = s.pos;
+                            best_speed = best_speed.max(part_speed[i]);
+                        }
+                        if mobile.is_some() {
                             // Boost switched off while mobile parts run: they stop, and their parts go back to Wi-Fi.
                             if !boost::enabled() {
                                 for r in running.values().filter(|r| r.mobile) {
@@ -837,9 +877,32 @@ impl Downloads {
                                 }
                             }
                         }
+                        if waiting.is_empty() && wifi_n < max_live && !refused_once && resume_at.is_none() && cutting.is_empty() {
+                            let worst = running
+                                .values()
+                                .filter(|r| !r.mobile && !stopped.contains(&r.idx) && r.started.elapsed() >= TAIL_MIN_AGE)
+                                .filter_map(|r| {
+                                    let s = layout.get(r.idx)?;
+                                    let left = (s.end + 1).saturating_sub(s.pos);
+                                    let speed = part_speed.get(r.idx).copied().unwrap_or(0.0);
+                                    let help = help_for(left, speed, best_speed)?;
+                                    Some((left as f64 / speed.max(1.0), help, r))
+                                })
+                                .max_by(|a, b| a.0.total_cmp(&b.0));
+                            match worst {
+                                Some((_, Help::Halve, r)) => waiting.extend(halve(&shared, r.idx)),
+                                Some((_, Help::Restart, r)) => {
+                                    r.abort.abort();
+                                    stopped.insert(r.idx);
+                                    cutting.insert(r.idx);
+                                }
+                                None => {}
+                            }
+                        }
                     }
                 }
             };
+
             // Every segment task is over before anything else happens: no late write can land after this.
             set.abort_all();
             while set.join_next().await.is_some() {}
@@ -1169,8 +1232,12 @@ impl Downloads {
                 }
                 self.throttle_global(shared, chunk.len()).await;
                 let now = Instant::now();
-                let mut stored = wb.push(&chunk, now, &mut write);
-                if stored.is_ok() && wb.due(now) {
+                // Another connection may have taken the back half of this part: keep only what is still this one's.
+                let cap = shared.segs.lock()[idx].end + 1;
+                let take = cap.saturating_sub(wb.received()).min(len) as usize;
+                let split_off_here = cap <= end && wb.received() + len >= cap;
+                let mut stored = wb.push(&chunk[..take], now, &mut write);
+                if stored.is_ok() && (split_off_here || wb.due(now)) {
                     stored = wb.flush(&mut write);
                 }
                 publish(shared, idx, &wb, &mut pos, mobile);
@@ -1182,8 +1249,11 @@ impl Downloads {
                     return SegEnd::Fatal(ev);
                 }
                 // Speed and the stall clock count what arrived; progress counts what is written.
-                shared.bytes.fetch_add(len, Ordering::Relaxed);
+                shared.bytes.fetch_add(take as u64, Ordering::Relaxed);
                 attempts = 0;
+                if split_off_here {
+                    return SegEnd::Done;
+                }
                 self.pace_parts(shared, len).await;
             }
             // The connection ended or broke: write what is held (a failure only means those bytes are asked for again).
@@ -1207,7 +1277,8 @@ impl Downloads {
 /// Moves a segment's recorded position up to what is on disk. Never past it: `wb.written()` only advances after a
 /// successful write.
 fn publish(shared: &PartsShared, idx: usize, wb: &WriteBuf, pos: &mut u64, mobile: bool) {
-    let written = wb.written();
+    // Never past the part's end, which a split may have pulled in.
+    let written = wb.written().min(shared.segs.lock()[idx].end + 1);
     if written != *pos {
         if mobile {
             shared.mobile_bytes.fetch_add(written.saturating_sub(*pos), Ordering::Relaxed);
@@ -1256,6 +1327,15 @@ mod tests {
 
     fn facts<'a>(v: Option<&'a str>) -> SplitFacts<'a> {
         SplitFacts { requested: 4, size: Some(MIN_SPLIT_BYTES), validator: v, resumable: true, probe_ok: true, split_off: false }
+    }
+
+    #[test]
+    fn a_free_connection_halves_a_long_tail_and_restarts_a_crawling_small_one() {
+        let mib = MIN_PART_BYTES;
+        assert_eq!(help_for(40 * mib, 1e6, 5e6), Some(Help::Halve));
+        assert_eq!(help_for(40 * mib, 20e6, 20e6), None, "nearly done");
+        assert_eq!(help_for(2 * mib, 1e4, 5e6), Some(Help::Restart));
+        assert_eq!(help_for(2 * mib, 1e5, 5e5), None, "slow, but so is everything");
     }
 
     #[test]

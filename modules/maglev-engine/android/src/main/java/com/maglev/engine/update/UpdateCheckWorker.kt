@@ -115,11 +115,11 @@ object UpdateSchedule {
             }
             // "Wi-Fi only" (Settings > Network) also covers the check itself.
             val changed = !p.contains(KEY_SCHEDULED_WIFI_ONLY) || p.getBoolean(KEY_SCHEDULED_WIFI_ONLY, false) != cfg.wifiOnly
-            val daily = PeriodicWorkRequest.Builder(UpdateCheckWorker::class.java, 1, TimeUnit.DAYS)
+            val daily = PeriodicWorkRequest.Builder(UpdateCheckWorker::class.java, 30, TimeUnit.MINUTES)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(if (cfg.wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED).build())
                 .build()
-            // KEEP leaves the running schedule alone; UPDATE swaps a changed network rule and keeps the period.
-            wm.enqueueUniquePeriodicWork(UNIQUE_DAILY, if (changed) ExistingPeriodicWorkPolicy.UPDATE else ExistingPeriodicWorkPolicy.KEEP, daily)
+            // UPDATE every time: an install that already holds the old daily schedule moves to the 30 minute one.
+            wm.enqueueUniquePeriodicWork(UNIQUE_DAILY, ExistingPeriodicWorkPolicy.UPDATE, daily)
             p.edit().putBoolean(KEY_SCHEDULED_WIFI_ONLY, cfg.wifiOnly).apply()
             if (waitForWifi && cfg.mode != "ask") enqueueWifiRun(c) else wm.cancelUniqueWork(UNIQUE_WIFI)
         } catch (t: Throwable) {

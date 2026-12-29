@@ -9,6 +9,7 @@
 //! `"storage_full"`, `"storage_unavailable"`, `"no_peers"`) are governance tags too, set by a torrent's own `health`
 //! field.
 
+use std::cmp::Reverse;
 use serde::{Deserialize, Serialize};
 
 pub const PAUSED_BY_USER: &str = "user";
@@ -309,6 +310,8 @@ pub fn stops_when_done(own: Option<bool>, global: bool) -> bool {
 pub struct TorrentFacts {
     pub id: String,
     pub added_at: i64,
+    /// When the user chose "Download next"; 0 = never. The latest choice goes first.
+    pub next_at: i64,
     /// Every selected piece is verified.
     pub finished: bool,
     /// librqbit is actively running it (live, or checking and not paused).
@@ -469,7 +472,17 @@ pub fn plan(facts: &[TorrentFacts], cfg: &SchedulerConfig, blocked: &[String]) -
             .copied()
             .filter(|f| f.finished == want_finished)
             .collect();
-        group.sort_by(|a, b| a.added_at.cmp(&b.added_at).then_with(|| a.id.cmp(&b.id)));
+        // With a "Download next" choice in the group, whoever holds a slot keeps it and the chosen one is first in the
+        // wait. Without one this is added_at order, as before.
+        let chosen = group.iter().any(|f| f.next_at > 0);
+        let rank = |f: &TorrentFacts| match (chosen, !f.queued && f.paused_by.is_none(), f.next_at > 0) {
+            (false, _, _) | (true, true, _) => 0u8,
+            (true, false, true) => 1,
+            (true, false, false) => 2,
+        };
+        group.sort_by(|a, b| {
+            (rank(a), Reverse(a.next_at), a.added_at, &a.id).cmp(&(rank(b), Reverse(b.next_at), b.added_at, &b.id))
+        });
         for (idx, f) in group.into_iter().enumerate() {
             let has_slot = max == 0 || idx < max as usize;
             if has_slot {
@@ -553,6 +566,7 @@ mod tests {
         TorrentFacts {
             id: id.into(),
             added_at,
+            next_at: 0,
             finished: false,
             running: true,
             paused_by: None,
@@ -601,6 +615,24 @@ mod tests {
                 Action::Queue { id: "d".into() }
             ]
         );
+    }
+
+    #[test]
+    fn download_next_goes_first_in_the_wait_and_takes_no_slot() {
+        let mut facts = vec![f("a", 1), f("b", 2), f("c", 3), f("d", 4)];
+        // a and b hold the two slots; c and d wait; the user chose d.
+        for x in &mut facts[..2] {
+            x.running = true;
+        }
+        for x in &mut facts[2..] {
+            x.running = false;
+            x.queued = true;
+        }
+        facts[3].next_at = 10;
+        assert!(plan(&facts, &cfg(), &[]).is_empty(), "nothing changes while both slots are busy");
+        // a finishes: d takes the slot, ahead of the older c.
+        facts.remove(0);
+        assert_eq!(plan(&facts, &cfg(), &[]), vec![Action::Resume { id: "d".to_string() }]);
     }
 
     #[test]

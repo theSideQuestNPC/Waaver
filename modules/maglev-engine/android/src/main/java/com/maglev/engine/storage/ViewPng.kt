@@ -13,7 +13,7 @@ import kotlin.math.roundToInt
  */
 object ViewPng {
     private const val DIR = "stats"
-    private val NAME = Regex("^maglev-\\d{4}-ticket\\.png$")
+    private val NAME = Regex("^waaver-\\d{4}-ticket\\.png$")
 
     /** Writes [view] at [widthPx] wide. Returns the file, or null when the name or the view is not usable. */
     fun write(context: Context, view: View, widthPx: Int, fileName: String): File? {

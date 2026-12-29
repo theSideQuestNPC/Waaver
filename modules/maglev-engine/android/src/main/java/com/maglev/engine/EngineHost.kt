@@ -3900,6 +3900,9 @@ object EngineHost {
     }
 
     /** Resume one torrent and exempt it from the rule pauses. */
+    /** "Download next": ahead of the others waiting for a slot. */
+    fun startNext(id: String): Map<String, Any?> = call { NativeCore.nativeStartNext(id) }
+
     fun resumeAnyway(id: String): Map<String, Any?> {
         freedAtStopRefusal(id)?.let { return it }
         return resumeExempt(DownloadNoticeModel.keyOfTorrent(id)) { NativeCore.nativeResumeAnyway(id) }

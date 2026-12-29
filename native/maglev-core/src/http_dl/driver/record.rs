@@ -30,6 +30,8 @@ pub struct DlRecord {
     pub validator: Option<String>,
     pub resumable: bool,
     pub added_at: i64,
+    /// "Download next": when it was chosen, 0 = never.
+    pub next_at: i64,
     pub down_limit_bps: u64,
     pub segments: u32,
     /// The probe answered `Range: bytes=0-0` with 206 and the server says `Accept-Ranges: bytes`.
@@ -175,6 +177,7 @@ impl Default for DlRecord {
             validator: None,
             resumable: false,
             added_at: 0,
+            next_at: 0,
             down_limit_bps: 0,
             segments: 1,
             parts_ok: false,

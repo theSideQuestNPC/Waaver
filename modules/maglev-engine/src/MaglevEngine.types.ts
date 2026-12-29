@@ -1441,6 +1441,8 @@ export interface MaglevEngineApi {
   resume(id: string): Promise<ResumeResult>;
   /** Resume and exempt this torrent from the rule pauses until it finishes, is removed or is paused. */
   resumeAnyway(id: string): Promise<ResumeResult>;
+  /** A waiting torrent or link download goes ahead of the others that wait. */
+  startNext(id: string): Promise<EngineResult>;
   recheck(id: string): Promise<EngineResult>;
   pauseAll(): Promise<EngineResult>;
   resumeAll(): Promise<ResumeAllResult>;
@@ -1755,6 +1757,8 @@ export interface MaglevEngineApi {
    * one), and opening Transfers clears the reminders that only said "open Maglev".
    */
   setTransfersOnScreen(onScreen: boolean): Promise<void>;
+  /** The palette for the home-screen widgets, as `utils/widgetTheme.ts` writes it. Kept until the next one. */
+  setWidgetTheme(json: string): Promise<void>;
   /**
    * True once per install, for someone who had blocked the old Problems channel before the update: Transfers tells
    * them those notices now come under Needs you. Reading it clears it. False without the native module.

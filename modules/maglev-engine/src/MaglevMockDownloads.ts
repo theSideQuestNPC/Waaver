@@ -20,7 +20,8 @@ import { displayUrl, nameFromUrl, parseDownloadUrl, sanitizeFileName } from './d
 /** Rule tags an item can be exempted from. */
 const EXEMPTABLE = new Set(['wifi_only', 'battery', 'charging_only', 'schedule', 'seed_metered']);
 const MAX_ACTIVE = 3;
-const SPEED = 2_000_000;
+// Slow in the app, so the preview reads like an ordinary connection; the node tests keep the fast clock.
+const SPEED = typeof window === 'undefined' ? 2_000_000 : 250_000;
 const MIN = 1_000_000;
 const SPAN = 400_000_000;
 
@@ -303,6 +304,14 @@ export class MockDownloads {
     this.items.forEach((i) => {
       if (i.state === 'paused' && !i.queued) this.resume(i.id);
     });
+  }
+
+  startNext(id: string): EngineResult {
+    const i = this.items.get(id);
+    if (!i) return fail('NOT_FOUND', "That download isn't in your list");
+    // The tick fills free slots in this map's order.
+    this.items = new Map([[id, i], ...this.items]);
+    return { ok: true };
   }
 
   pause(id: string): EngineResult {

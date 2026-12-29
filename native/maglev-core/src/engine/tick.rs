@@ -504,6 +504,7 @@ impl MaglevEngine {
                 facts.push(TorrentFacts {
                     id: id.clone(),
                     added_at: m.added_at,
+                    next_at: m.next_at,
                     finished: stats.finished,
                     running,
                     paused_by: m.paused_by.clone(),

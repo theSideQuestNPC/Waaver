@@ -444,6 +444,9 @@ class MaglevEngineModule : Module() {
         AsyncFunction("resumeAnyway") { id: String, promise: Promise ->
             engine(promise) { EngineHost.resumeAnyway(id) }
         }
+        AsyncFunction("startNext") { id: String, promise: Promise ->
+            engine(promise) { EngineHost.startNext(id) }
+        }
         AsyncFunction("recheck") { id: String, promise: Promise ->
             io(promise) { EngineHost.call { NativeCore.nativeRecheck(id, true) } }
         }

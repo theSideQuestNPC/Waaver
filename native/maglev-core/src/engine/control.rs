@@ -7,6 +7,15 @@ use crate::http_dl::driver::need_on_volume;
 impl MaglevEngine {
     // ---- user actions ---------------------------------------------------------------------------
 
+    /// "Download next": this one, torrent or link download, goes ahead of the others waiting for a slot.
+    pub fn start_next(&self, id: &str) -> Result<(), EngineError> {
+        if self.downloads.start_next(id, super::now_ms()) {
+            return Ok(());
+        }
+        let (id, _) = Self::parse_id(id)?;
+        self.meta.lock().update(&id, |m| m.next_at = super::now_ms()).ok_or_else(EngineError::not_found)
+    }
+
     pub fn pause(&self, id: &str) -> Result<(), EngineError> {
         let (id, hash) = Self::parse_id(id)?;
         self.reject_if_moving(&id)?;
@@ -274,7 +283,7 @@ impl MaglevEngine {
         let max = self.config.lock().scheduler().max_active_downloads;
         let handles = self.handles();
         let moving: HashSet<String> = self.moves.lock().keys().cloned().collect();
-        let mut line: Vec<(i64, String, Handle20)> = {
+        let mut line: Vec<((std::cmp::Reverse<i64>, i64), String, Handle20)> = {
             let meta = self.meta.lock();
             handles
                 .into_iter()
@@ -285,7 +294,8 @@ impl MaglevEngine {
                     }
                     let planned = !moving.contains(&id) && !nothing_selected(&h);
                     let added_at = writer_line_key(meta.get(&id), planned)?;
-                    Some((added_at, id, h))
+                    let next_at = meta.get(&id).map_or(0, |m| m.next_at);
+                    Some(((std::cmp::Reverse(next_at), added_at), id, h))
                 })
                 .collect()
         };

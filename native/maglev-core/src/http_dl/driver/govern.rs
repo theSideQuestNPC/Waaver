@@ -26,6 +26,7 @@ impl Downloads {
             tag: Option<String>,
             dead: bool,
             added_at: i64,
+            next_at: i64,
             folder: String,
             size: Option<u64>,
             held: u64,
@@ -47,6 +48,7 @@ impl Downloads {
                             .map(|l| l.task.as_ref().map(|t| t.is_finished()).unwrap_or(true))
                             .unwrap_or(true),
                     added_at: r.added_at,
+                    next_at: r.next_at,
                     folder: r.folder.clone(),
                     size: r.size,
                     held: r.held,
@@ -164,15 +166,15 @@ impl Downloads {
 
         // Queued downloads start in `added_at` order while slots are free and nothing blocks.
         {
-            let mut queued: Vec<(i64, String)> = facts
+            let mut queued: Vec<(std::cmp::Reverse<i64>, i64, String)> = facts
                 .iter()
                 .filter(|f| matches!(f.state, State::Queued) || self.state_of(&f.id) == Some(State::Queued))
                 .filter(|f| self.gov_allows_for(&f.id))
-                .map(|f| (f.added_at, f.id.clone()))
+                .map(|f| (std::cmp::Reverse(f.next_at), f.added_at, f.id.clone()))
                 .collect();
             queued.sort();
             queued.dedup();
-            for (_, id) in queued {
+            for (_, _, id) in queued {
                 // Check the slot and take it under one lock, so a probe finishing now can't pass the cap too.
                 let _start = self.start_lock.lock();
                 if !self.has_free_slot(&self.inner.lock()) {

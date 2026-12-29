@@ -199,6 +199,15 @@ impl Downloads {
         Ok(AddedDownload { id, refresh_link: false })
     }
 
+    /// Puts a download ahead of the others that wait. False when the id is not a download.
+    pub fn start_next(&self, id: &str, at: i64) -> bool {
+        let found = self.inner.lock().records.get_mut(id).map(|r| r.next_at = at).is_some();
+        if found {
+            self.save();
+        }
+        found
+    }
+
     pub fn pause(self: &Arc<Self>, id: &str) -> Result<(), EngineError> {
         self.state_of(id).ok_or_else(EngineError::not_found)?;
         let mut marked = false;

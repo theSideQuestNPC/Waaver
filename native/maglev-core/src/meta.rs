@@ -58,6 +58,8 @@ pub struct PendingAdd {
 #[serde(default)]
 pub struct TorrentMeta {
     pub added_at: i64,
+    /// "Download next", as in `scheduler::TorrentFacts`.
+    pub next_at: i64,
     pub paused_by: Option<String>,
     pub queued: bool,
     /// Wall-clock milliseconds spent in SEEDING.
