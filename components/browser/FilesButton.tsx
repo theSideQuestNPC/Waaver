@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, I18nManager, StyleSheet, Text, View, type AccessibilityActionEvent, type LayoutChangeEvent } from 'react-native';
+import { AccessibilityInfo, I18nManager, StyleSheet, Text, View, type AccessibilityActionEvent, type LayoutChangeEvent, Platform } from 'react-native';
 import { GestureDetector, useExclusiveGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -218,7 +218,8 @@ export function FilesButton({ label, accessibilityLabel, showButton, spot, onMov
               collapsable={false}
               pointerEvents="box-only"
               accessible
-              accessibilityRole="button"
+              // Web draws this role as a real <button>, which may not hold the Button drawn inside.
+              accessibilityRole={Platform.OS === 'web' ? undefined : 'button'}
               accessibilityLabel={accessibilityLabel}
               accessibilityHint={foundTray.buttonHint}
               accessibilityActions={[

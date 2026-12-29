@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../context/ThemeContext';
-import { EXPRESSIVE_SCRIM, type ExpressiveRoles } from '../../constants/expressivePalette';
+import { EXPRESSIVE_SCRIM, isNight, type ExpressiveRoles } from '../../constants/expressivePalette';
 import { spacing, type } from '../../constants/theme';
 import { WaaverIcon, type WaaverIconName } from '../WaaverIcon';
 import { useReduceMotion } from '../motion/useReduceMotion';
@@ -107,7 +107,7 @@ export function AddMenuPills({ visible, onClose, pills }: { visible: boolean; on
                   accessibilityState={{ disabled: !!p.disabled }}
                   style={({ pressed }) => [styles.pill, p.iconOnly ? styles.pillIcon : styles.pillWide, p.disabled && styles.disabled, pressed && styles.pressed]}
                 >
-                  <WaaverIcon name={p.icon} size={24} color={r.con} />
+                  <WaaverIcon name={p.icon} size={24} color={isNight(r.ink) ? r.cCon : r.con} />
                   {p.iconOnly ? null : <Text style={styles.label} numberOfLines={1}>{p.label}</Text>}
                 </Pressable>
               ))}
@@ -138,10 +138,10 @@ const makeStyles = (r: ExpressiveRoles) =>
     scrim: { ...StyleSheet.absoluteFill, backgroundColor: EXPRESSIVE_SCRIM },
     column: { position: 'absolute', right: spacing.md, gap: 10 }, // design-exception: pill gap 10
     row: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }, // design-exception: pill gap 10
-    pill: { height: 52, borderRadius: 26, backgroundColor: r.c, flexDirection: 'row', alignItems: 'center' }, // design-exception: sheet menu pill
+    pill: { height: 52, borderRadius: 26, backgroundColor: isNight(r.ink) ? r.cC : r.c, flexDirection: 'row', alignItems: 'center' }, // design-exception: sheet menu pill
     pillWide: { paddingLeft: 16, paddingRight: 22, gap: 12 }, // design-exception: a wide pill has its own row
     pillIcon: { width: 52, justifyContent: 'center' }, // design-exception: icon-only pill is a circle 56 high, fully rounded
-    label: { ...type.bodyStrong, fontSize: 15, flexShrink: 1, color: r.con }, // design-exception: menu pill label 15/700
+    label: { ...type.bodyStrong, fontSize: 15, flexShrink: 1, color: isNight(r.ink) ? r.cCon : r.con }, // design-exception: menu pill label 15/700
     disabled: { opacity: 0.45 },
     pressed: { transform: [{ scale: 0.96 }] },
     close: { position: 'absolute', right: spacing.md, width: 64, height: 64, alignItems: 'center', justifyContent: 'center' }, // design-exception: the Add button, turned into close

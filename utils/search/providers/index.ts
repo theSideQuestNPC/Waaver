@@ -38,7 +38,7 @@ import { zeromagnet } from './zeromagnet.ts';
 PROVIDERS.push(btsow, torrentkitty, filemood, zeromagnet);
 export { btsow, torrentkitty, filemood, zeromagnet };
 
-// Games, books and regional sources (ported from TorrentSearch). All off by default.
+// Games, books and regional sources (ported from TorrentSearch). FitGirl is on by default; the rest are off.
 import { fitgirl } from './fitgirl.ts';
 import { blueroms } from './blueroms.ts';
 import { audiobookbay } from './audiobookbay.ts';

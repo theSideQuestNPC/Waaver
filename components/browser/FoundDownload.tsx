@@ -16,6 +16,7 @@ import { buildDownloadHeaders } from './downloadHeaders';
 import { Banner, Button, ButtonPair, TextField } from '../ui';
 import { FloatingSheet, afterSheetCloses, NoteRow } from './FloatingSheet';
 import { useSettings } from '../../context/SettingsContext';
+import { askMobile } from '../../utils/mobileAsk';
 import { SaveToCard } from '../add/SaveToCard';
 import { useSaveTo } from '../add/useSaveTo';
 import { saveOptions } from '../../utils/saveChoice';
@@ -243,6 +244,7 @@ export function FoundDownloadSheet({
   // `queued` adds the file paused ("Add to queue"): it waits on Transfers under Not started.
   const start = async (queued = false) => {
     if (startedRef.current) return;
+    if (!queued && !(await askMobile(onMeteredNetwork, settings.network.wifiOnly, size))) return;
     startedRef.current = true;
     // A closed or re-probed sheet bumps the token and resets the ref itself, so a stale start must leave both alone.
     const mine = token.current;

@@ -15,6 +15,7 @@ import { hostOf } from '../../utils/browserUrl';
 import { Banner, Button, LoadingDots, MorphButton, RadioCard, TextField, useMorphSettle } from '../ui';
 import { FloatingSheet, afterSheetCloses, NoteRow } from './FloatingSheet';
 import { useSettings } from '../../context/SettingsContext';
+import { askMobile } from '../../utils/mobileAsk';
 import { streamHeaders } from './FoundDownload';
 import { probeStreamWithAgents, userAgentCandidates } from './streamProbe';
 import { SaveToCard } from '../add/SaveToCard';
@@ -189,6 +190,7 @@ export function StreamSheet({ item, pageTitle, userAgent = '', pageUrl = '', all
   const start = async (queued = false) => {
     if (phase !== 'ready' || !probe || !variant) return;
     if (startedRef.current) return;
+    if (!queued && !(await askMobile(onMeteredNetwork, settings.network.wifiOnly, variant.estBytes))) return;
     startedRef.current = true;
     // A closed or re-probed sheet bumps the token and resets the ref itself, so a stale start must leave both alone.
     const mine = token.current;

@@ -56,7 +56,7 @@ export const animetosho: SearchProvider = {
   mirrors: ['https://animetosho.org'],
   categories: ['anime'],
   nsfw: false,
-  enabledByDefault: false,
+  enabledByDefault: true,
   method: 'html',
   canPage: true,
   async search(q, category, page, ctx) {

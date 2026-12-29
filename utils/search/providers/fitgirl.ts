@@ -45,7 +45,7 @@ export const fitgirl: SearchProvider = {
   mirrors: ['https://fitgirl-repacks.site'],
   categories: ['games'],
   nsfw: false,
-  enabledByDefault: false,
+  enabledByDefault: true,
   method: 'html',
   canPage: true,
   async search(q, category, page, ctx) {
