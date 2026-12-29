@@ -4,6 +4,7 @@ import { useSettings } from '../../context/SettingsContext';
 import { ListRow, Toggle } from '../../components/ui';
 import { Card, SettingsPage, parseIntIn } from '../../components/settings/SettingsParts';
 import { SliderSetting } from '../../components/settings/SliderSetting';
+import { screenOn } from '../../utils/prefs/extras';
 
 // Every 5%; a typed value can be any whole percent and the thumb rests on the nearest stop.
 const CUTOFF_STOPS = Array.from({ length: 21 }, (_, i) => i * 5);
@@ -11,6 +12,7 @@ const CUTOFF_STOPS = Array.from({ length: 21 }, (_, i) => i * 5);
 export default function PowerSettings() {
   const { settings, updateSettings } = useSettings();
   const p = settings.power;
+  const keepOn = screenOn.use();
   const set = (patch: Partial<typeof p>) => updateSettings((prev) => ({ power: { ...prev.power, ...patch } }));
   return (
     <SettingsPage title="Power">
@@ -20,6 +22,11 @@ export default function PowerSettings() {
           title="Charging only"
           subtitle="Download only while plugged in."
           accessory={<Toggle value={p.downloadOnlyWhileCharging} onValueChange={(v) => set({ downloadOnlyWhileCharging: v })} accessibilityLabel="Charging only" />}
+         icon="power"/>
+        <ListRow
+          title="Keep the screen on"
+          subtitle="While you watch a running download. Uses more battery."
+          accessory={<Toggle value={keepOn} onValueChange={screenOn.set} accessibilityLabel="Keep the screen on" />}
          icon="power"/>
       </Card>
       <Card>

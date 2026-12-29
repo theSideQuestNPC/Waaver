@@ -7,6 +7,9 @@ import { pickAnchor } from './settingsFocusMatch';
 
 export { pickAnchor, rowKey, sectionKey } from './settingsFocusMatch';
 
+/** True inside a grouped settings tile, where the tile owns the corners. */
+export const ListGroupContext = createContext(false);
+
 type ViewNode = React.ComponentRef<typeof View>;
 // The found row stays lit while the scroll settles, then fades slowly so the eye can land on it.
 const HOLD_MS = 1500;
@@ -127,6 +130,8 @@ export function SettingsFocusProvider({
 export function FocusAnchor({ anchorKey, children }: { anchorKey: string; children: React.ReactNode }) {
   const ctx = useContext(FocusContext);
   const { colors, dark } = useTheme();
+  // Inside a grouped tile the tile clips the flash, so a square flash takes the tile's own size and corners.
+  const tiled = useContext(ListGroupContext);
   const ref = useRef<React.ComponentRef<typeof View>>(null);
   const register = ctx?.register;
   useEffect(() => {
@@ -154,7 +159,7 @@ export function FocusAnchor({ anchorKey, children }: { anchorKey: string; childr
             opacity: ctx.pulse,
             // A tonal flash with no outline: the text colour at low strength, so dark mode lightens the row and light mode darkens it.
             backgroundColor: alpha(colors.text, dark ? 0.2 : 0.13),
-            borderRadius: radius.md,
+            borderRadius: tiled ? 0 : radius.md,
           }}
         />
       ) : null}

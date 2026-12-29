@@ -60,6 +60,14 @@ export const PREF_KEYS = {
   swipe: 'waaver.swipe.v1',
   tipsHidden: 'waaver.tips.hidden.v1',
   finishedShelf: 'waaver.finishedShelf.v1',
+  uiLayout: 'waaver.uiLayout.v1',
+  boat: 'waaver.boat.v1',
+  profile: 'waaver.profile.v1',
+  medals: 'waaver.medals.v1',
+  loadout: 'waaver.loadout.v1',
+  cardPictures: 'waaver.cardPictures.v1',
+  mobileAsk: 'waaver.mobileAsk.v1',
+  screenOn: 'waaver.screenOn.v1',
 } as const;
 export type PrefKey = (typeof PREF_KEYS)[keyof typeof PREF_KEYS];
 export const PREF_KEY_LIST: readonly PrefKey[] = Object.values(PREF_KEYS);
@@ -105,6 +113,14 @@ export const PART_PREFS: Record<Exclude<BackupPart, 'torrents' | 'downloads'>, r
     PREF_KEYS.swipe,
     PREF_KEYS.tipsHidden,
     PREF_KEYS.finishedShelf,
+    PREF_KEYS.uiLayout,
+    PREF_KEYS.boat,
+    PREF_KEYS.profile,
+    PREF_KEYS.medals,
+    PREF_KEYS.loadout,
+    PREF_KEYS.cardPictures,
+    PREF_KEYS.mobileAsk,
+    PREF_KEYS.screenOn,
     PREF_KEYS.filesNameLines,
   ],
   search: [PREF_KEYS.search],
@@ -360,7 +376,8 @@ export function previewSentence(p: BackupPreview): string {
  */
 export const NEVER_BACK_UP: Readonly<Record<string, string>> = {
   'assistant.chat.v1': 'past chats',
-  'waaver.theme.darkDefaultV1': 'one-time flag: the default look moved to dark once',
+  'waaver.theme.aetherDefaultV1': 'one-time flag: the default look moved to light Aether once',
+  'waaver.rush.v1': 'which downloads a rush is holding; their ids mean nothing on another phone',
   'waaver.upNext.v1': 'waits on ids of transfers on this phone, which a restore does not bring back',
   'maglev.assistant.models.v1': 'cache',
   'maglev.backup.includeStats.v1': 'the Backup screen own tick',

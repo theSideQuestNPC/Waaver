@@ -58,7 +58,7 @@ export interface SearchPrefs {
  * Sources that became defaults after first release. A saved source list never picks up new defaults by itself,
  * so each of these is switched on once for existing installs. Only safe, trusted sources become defaults.
  */
-export const LATER_DEFAULTS: readonly string[] = ['gutenberg', 'librivox'];
+export const LATER_DEFAULTS: readonly string[] = ['gutenberg', 'librivox', 'fitgirl', 'animetosho'];
 
 /**
  * Sources that stopped being defaults. Existing installs have them in a saved list, so each is switched off once;

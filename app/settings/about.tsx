@@ -72,6 +72,7 @@ export default function AboutSettings() {
   const external = <PixelIcon name="external" size={16} color={colors.textFaint} />;
   const dev = aboutExtrasCopy.developer;
   const developer = (
+    <View style={s.developer}>
     <Section title={dev.title}>
       <Card>
         <View style={s.bioBlock}>
@@ -82,6 +83,7 @@ export default function AboutSettings() {
         <ListRow title={aboutExtrasCopy.developer.watchwave.title} subtitle={dev.watchwave.subtitle} icon="link" accessory={external} onPress={() => openLink(dev.watchwave.url)} accessibilityHint={dev.watchwave.hint} />
       </Card>
     </Section>
+    </View>
   );
 
   return (
@@ -122,6 +124,7 @@ export default function AboutSettings() {
             </Card>
           </Section>
           {developer}
+          <View style={{ paddingTop: spacing.md }}>
           <Section title="Project">
             <Card>
               <ListRow title={aboutExtrasCopy.licence.title} subtitle={aboutExtrasCopy.licence.value} icon="file" onPress={() => router.push('/settings/licenses' as Href)} />
@@ -132,6 +135,7 @@ export default function AboutSettings() {
               <ListRow title="Updates" subtitle={`Version ${appVersion}`} icon="download" onPress={openUpdates} />
             </Card>
           </Section>
+          </View>
         </>
       ) : (
         <>
@@ -206,6 +210,7 @@ const makeStyles = (c: ThemeColors) =>
     tagline: { ...type.body, fontSize: type.size.base, color: c.textMuted, textAlign: 'center', paddingHorizontal: spacing.lg },
     footer: { minHeight: touch.min, alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.md },
     dialogBody: { ...type.body, color: c.textMuted },
+    developer: { marginTop: spacing.lg },
     bioBlock: { padding: spacing.lg, gap: spacing.md },
     bio: { ...type.body, color: c.text },
     footerText: { ...type.mono, fontSize: type.size.md, color: c.textMuted, textAlign: 'center' },

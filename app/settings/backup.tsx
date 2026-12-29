@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { maglevEngine } from 'maglev-engine';
 import { useTheme } from '../../context/ThemeContext';
@@ -136,11 +136,14 @@ export default function BackupSettings() {
               }
               disabled={step.kind === 'busy'}
              icon="grid"/>
+            {/* One tip, joined to the Stats row it explains: what a backup holds and what it leaves out. */}
+            <View style={s.tipJoined}>
+              <Text style={[type.body, { color: colors.textMuted }]}>{copy.includeStats.note}</Text>
+              <Text style={[type.body, { color: colors.textMuted }]}>{copy.secrets}</Text>
+              <Text style={[type.body, { color: colors.textMuted }]}>{copy.notIncluded}</Text>
+            </View>
           </Card>
-          <Caption>{copy.includeStats.note}</Caption>
           <Caption>{lastAt ? copy.last(relativeTime(lastAt)) : copy.never}</Caption>
-          <Caption>{copy.secrets}</Caption>
-          <Caption>{copy.notIncluded}</Caption>
         </>
       ) : null}
 
@@ -242,4 +245,5 @@ function Done({ st, onStart, onClose }: { st: Extract<Step, { kind: 'done' }>; o
 const makeStyles = (c: ThemeColors) =>
   StyleSheet.create({
     lead: { ...type.body, color: c.text, paddingHorizontal: spacing.xs },
+    tipJoined: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, gap: spacing.sm },
   });

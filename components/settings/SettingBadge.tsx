@@ -9,7 +9,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { alpha, spacing, type } from '../../constants/theme';
 import { mixHex } from '../../constants/expressivePalette';
 import { SETTINGS_ACCENTS, SETTINGS_BLACK, SETTINGS_SHAPES, SETTINGS_WHITE } from '../../constants/settingsAccents';
-import { ensureContrast, boldenHex } from '../../utils/color';
+import { ensureContrast, boldenHex, contrastRatio } from '../../utils/color';
 import { PixelIcon, type PixelIconName } from '../PixelIcon';
 import { GoogleIcon, ROW_ICONS } from '../WaaverIcon';
 
@@ -48,7 +48,7 @@ export interface SettingAccent {
   /** The group's colour at full strength, for the page's big icon, and the ink that reads on it. */
   hex: string;
   onHex: string;
-  /** A deeper step of it that white text reads on: tips, chips and small buttons. */
+  /** A pale step of it, and the ink on it: chips and small buttons. */
   fill: string;
   onFill: string;
   /** The fill of the chosen one of a row of them. */
@@ -68,20 +68,29 @@ export function groupColor(slug: string): string {
   return boldenHex(SETTINGS_ACCENTS[slug] ?? SETTINGS_ACCENTS[FAMILY.find(([re]) => re.test(slug))?.[1] ?? 'about'], 0.72);
 }
 
+/** Pure white or black for a glyph on a coloured shape: whichever the shape's colour can carry, never a grey. */
+export function onShape(hex: string): string {
+  return contrastRatio(SETTINGS_WHITE, hex) >= 3 ? SETTINGS_WHITE : SETTINGS_BLACK;
+}
+
 export function useSettingAccent(): SettingAccent | null {
   const slug = useContext(SettingTone);
   const { colors, expressive, dark } = useTheme();
   if (!expressive || !slug) return null;
   const main = slug === 'settings';
-  const hex = main ? colors.accent : groupColor(slug);
+  // Every settings page wears the palette's own accent, the same as the presets, not a colour of its own.
+  const hex = colors.accent;
   const bg = mixHex(hex, dark ? SETTINGS_BLACK : SETTINGS_WHITE, dark ? 0.62 : 0.8);
   const solid = ensureContrast(hex, SETTINGS_WHITE, 4.5);
-  const fill = dark ? mixHex(solid, SETTINGS_BLACK, 0.12) : solid;
+  // Tonal, as Material 3 Expressive draws choices: a pale wash of the group's colour, the chosen one a step stronger.
+  const fill = dark ? mixHex(solid, SETTINGS_BLACK, 0.68) : mixHex(hex, SETTINGS_WHITE, 0.82);
+  const chosen = dark ? mixHex(solid, SETTINGS_BLACK, 0.3) : mixHex(hex, SETTINGS_WHITE, 0.55);
+  const onFill = dark ? SETTINGS_WHITE : ensureContrast(mixHex(hex, SETTINGS_BLACK, 0.5), chosen, 4.5);
   const family = slug in SETTINGS_SHAPES ? slug : (FAMILY.find(([re]) => re.test(slug))?.[1] ?? 'about');
   const shape = SETTINGS_SHAPES[family as keyof typeof SETTINGS_SHAPES] ?? 'circle';
   // The explanation slice is the group colour seen through: a quiet wash with the theme's own words on it.
-  const tip = alpha(hex, dark ? 0.24 : 0.16);
-  return { slug, shape, tip, onTip: colors.text, fill, onFill: SETTINGS_WHITE, chosen: mixHex(fill, SETTINGS_BLACK, 0.45), hex, onHex: ensureContrast(SETTINGS_WHITE, hex, 3), bg, fg: ensureContrast(hex, bg, 4.5), ink: main ? colors.textMuted : ensureContrast(hex, colors.surface, 4.5) };
+  const tip = dark ? alpha(hex, 0.24) : alpha(boldenHex(hex, 1.3), 0.22);
+  return { slug, shape, tip, onTip: colors.text, fill, onFill, chosen, hex, onHex: onShape(hex), bg, fg: ensureContrast(hex, bg, 4.5), ink: main ? colors.textMuted : dark ? ensureContrast(hex, colors.surface, 4.5) : mixHex(hex, SETTINGS_BLACK, 0.7) };
 }
 
 export function settingIcon(title: string, slug: string): PixelIconName {

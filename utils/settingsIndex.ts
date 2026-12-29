@@ -176,6 +176,13 @@ const ALL_SETTINGS: SettingEntry[] = [
     ["author", "developer", "kaos", "maglev", "source code", "github", "open source", "gpl", "original project"],
   ),
   e(
+    "developer-mode",
+    "Developer mode",
+    "developer",
+    "Developer",
+    ["dev mode", "pretend", "mock", "test data", "1221"],
+  ),
+  e(
     "about-developer",
     "Who is theSideQuestNPC",
     "about",
@@ -526,8 +533,8 @@ const ALL_SETTINGS: SettingEntry[] = [
   e(
     "appearance-transfer-details",
     "Download page look",
-    "interface",
-    "Appearance",
+    "interface-waves",
+    "Interface",
     [
       "compact",
       "detailed",
@@ -544,8 +551,8 @@ const ALL_SETTINGS: SettingEntry[] = [
   e(
     "appearance-transfer-name-lines",
     "Transfer name lines",
-    "interface",
-    "Appearance",
+    "interface-waves",
+    "Interface",
     [
       "name lines",
       "long names",
@@ -564,8 +571,8 @@ const ALL_SETTINGS: SettingEntry[] = [
   e(
     "appearance-file-name-lines",
     "File name lines",
-    "interface",
-    "Appearance",
+    "interface-waves",
+    "Interface",
     [
       "file name lines",
       "filename",
@@ -585,8 +592,8 @@ const ALL_SETTINGS: SettingEntry[] = [
   e(
     "appearance-speed-totals",
     "Speed totals",
-    "interface",
-    "Appearance",
+    "interface-waves",
+    "Interface",
     [
     "speed",
     "total",
@@ -2661,6 +2668,8 @@ const ALL_SETTINGS: SettingEntry[] = [
     "open source",
   ],
   ),
+  e("profile", "Profile", "profile", "Profile", ["captain", "name", "emblem", "avatar", "rank", "medals", "achievements", "badges", "vessel"]),
+  e("medals", "Medals", "medals", "Medals", ["achievements", "badges", "trophies", "rarity", "mythic", "legendary", "unlock"]),
   e("announcements", "Announcements", "announcements", "Announcements", ["news", "horn", "notification dot", "new", "update"]),
   e("announcements-notes", "Release notes", "announcements", "Announcements", ["what's new", "changes", "version"]),
   e(
@@ -2684,22 +2693,22 @@ const ALL_SETTINGS: SettingEntry[] = [
   e(
     "appearance-swipe-actions",
     "Swipe to pause or remove",
-    "interface",
-    "Appearance",
+    "interface-waves",
+    "Interface",
     ["swipe", "gesture", "slide", "pause", "resume", "remove", "delete", "transfers", "downloads", "list"],
   ),
   e(
     "appearance-swipe-right",
     "Swipe right",
-    "interface",
-    "Appearance",
+    "interface-waves",
+    "Interface",
     ["swipe", "right", "pause", "resume", "remove", "gesture", "quick action", "wave", "magnet"],
   ),
   e(
     "appearance-swipe-left",
     "Swipe left",
-    "interface",
-    "Appearance",
+    "interface-waves",
+    "Interface",
     ["swipe", "left", "remove", "gesture", "quick action", "wave", "magnet"],
   ),
   e(
@@ -2733,8 +2742,8 @@ const ALL_SETTINGS: SettingEntry[] = [
   e(
     "appearance-speed-units",
     "Speed units",
-    "interface",
-    "Appearance",
+    "interface-waves",
+    "Interface",
     ["speed", "units", "megabits", "mbps", "gigabits", "bits", "bytes", "mb/s", "kib", "mib", "kibibytes", "mebibytes", "gigabytes", "download speed"],
   ),
   e(
@@ -2760,17 +2769,66 @@ const ALL_SETTINGS: SettingEntry[] = [
     ["pack", "sound pack", "theme", "chime", "pop", "bells", "choose sound", "finish sound", "pause sound"],
   ),
   e(
+    "appearance-card-pictures",
+    "Pictures on cards",
+    "interface-waves",
+    "Interface",
+    ["thumbnail", "picture", "preview", "image", "photo", "video", "card"],
+  ),
+  e(
+    "profile-front-medals",
+    "Medals on the front",
+    "profile",
+    "Profile",
+    ["front", "card", "medals", "show", "pick", "choose", "badge", "profile", "captain"],
+  ),
+  e(
+    "profile-front-auto",
+    "Let the app choose",
+    "profile",
+    "Profile",
+    ["front", "card", "medals", "auto", "rarest", "default", "profile"],
+  ),
+  e(
+    "appearance-ui-layout",
+    "Layout",
+    "interface-waves",
+    "Interface",
+    ["compact", "classic", "layout", "tiles", "density", "tight", "spacing", "rows", "default", "look"],
+  ),
+  e(
+    "appearance-boat",
+    "Your ride",
+    "interface-waves",
+    "Interface",
+    ["boat", "ship", "sailboat", "speedboat", "helicopter", "beach ball", "tankwa", "ferry", "ticket", "sea", "vehicle", "world", "environment", "night", "sunset", "storm", "sunny", "snow", "desert", "landmark", "lighthouse", "palm", "pal"],
+  ),
+  e(
+    "network-mobile-ask",
+    "Ask before big downloads",
+    "network",
+    "Network",
+    ["mobile data", "cellular", "warn", "big", "large", "confirm"],
+  ),
+  e(
+    "power-screen-on",
+    "Keep the screen on",
+    "power",
+    "Power",
+    ["screen", "awake", "sleep", "display", "lock"],
+  ),
+  e(
     "appearance-recently-finished",
     "Recently finished",
-    "interface",
-    "Appearance",
+    "interface-waves",
+    "Interface",
     ["finished", "carousel", "shelf", "recent", "done", "downloads", "waves", "hide", "show"],
   ),
   e(
     "appearance-wave-tiles",
     "Wave tiles",
-    "interface",
-    "Appearance",
+    "interface-waves",
+    "Interface",
     ["tiles", "storage", "swipe", "hero", "order", "pager", "wave speed", "reorder"],
   ),
   e(
@@ -2779,6 +2837,13 @@ const ALL_SETTINGS: SettingEntry[] = [
     "interface",
     "Appearance",
     ["shapes", "rotate", "spin", "turning", "animation", "motion", "badge"],
+  ),
+  e(
+    "appearance-splash",
+    "Opening animation",
+    "interface",
+    "Appearance",
+    ["splash", "startup", "launch", "intro", "arrow", "animation", "disable"],
   ),
   e(
     "appearance-animations",
@@ -2818,15 +2883,15 @@ const ALL_SETTINGS: SettingEntry[] = [
   e(
     "appearance-vibration",
     "Vibration",
-    "interface",
-    "Appearance",
+    "interface-waves",
+    "Interface",
     ["vibration", "haptic", "haptics", "buzz", "vibrate", "feedback"],
   ),
   e(
     "appearance-file-icons",
     "Show file type icons in Waves",
-    "interface",
-    "Appearance",
+    "interface-waves",
+    "Interface",
     ["file icon", "file type", "icon", "icons", "media", "video", "audio", "kind of file", "transfers", "downloads"],
   ),
   e(

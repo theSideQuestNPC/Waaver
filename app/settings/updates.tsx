@@ -265,6 +265,7 @@ export default function UpdatesSettings() {
                 <SettingHead title={WHEN_FOUND} icon="bell" plain={s.label} />
                 {updateCopy.modes.map((m) => (
                   <RadioCard
+                    clean
                     key={m.value}
                     title={m.title}
                     icon={MODE_ICONS[m.value]}

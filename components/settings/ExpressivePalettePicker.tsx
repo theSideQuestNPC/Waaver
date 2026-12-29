@@ -9,7 +9,6 @@ import { SEED_SWATCHES, isHexColor, presetSeeds, type ExpressivePreset, PALETTE_
 import { PressableScale } from '../ui/PressableScale';
 import { Button, Sheet, TextField } from '../ui';
 import { SoftShape } from '../expressive/SoftShape';
-import { WavyProgress } from '../expressive/WavyProgress';
 import { PixelIcon } from '../PixelIcon';
 import { WaaverIcon } from '../WaaverIcon';
 import { ColorWheel } from './ColorWheel';
@@ -26,15 +25,12 @@ const SLOTS: readonly { id: Slot; label: string }[] = [
   { id: 'secondary', label: 'Secondary' },
   { id: 'tertiary', label: 'Tertiary' },
 ];
-// A different corner is square on each slot so the three read as a family, not three copies.
-const SLOT_CORNERS = {
-  primary: { borderBottomLeftRadius: 12 }, // design-exception: one square corner
-  secondary: { borderTopLeftRadius: 12 }, // design-exception: one square corner
-  tertiary: { borderBottomRightRadius: 12 }, // design-exception: one square corner
-} as const;
 const PRESETS = PALETTE_PRESETS;
+const SLOT = 88;
 
-/** Live preview, three source colours, a swatch row and the presets: the sheet's Appearance screen. */
+const SWATCH = 42; // design-exception: the many-sided colour swatch
+
+/** Three source colours, a swatch row and the presets: the sheet's Appearance screen. */
 export function ExpressivePalettePicker() {
   // Swatches and preview show the person's own palette; the tiles themselves sit on the page's surfaces like every other row.
   const { colors, roles } = useBaseTheme();
@@ -64,18 +60,6 @@ export function ExpressivePalettePicker() {
   return (
     <>
     <View style={styles.tile}>
-      <SettingHead title="Live preview" icon="interface" plain={styles.sectionTitle} />
-      <View style={styles.preview} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <SoftShape kind="burst" size={44} fill={roles.pill}><WaaverIcon name="download" size={22} color={roles.pillOn} /></SoftShape>
-        <View style={styles.previewBody}>
-          <Text style={styles.previewName} numberOfLines={1}>ubuntu-24.04-desktop…</Text>
-          <WavyProgress progress={0.6} color={roles.aon} />
-        </View>
-        <Text style={styles.previewPct}>68<Text style={styles.previewSign}>%</Text></Text>
-      </View>
-    </View>
-
-    <View style={styles.tile}>
       <SettingHead title="Your three colors" icon="sun" plain={styles.sectionTitle} />
       <Text style={styles.sectionHint}>Pick a slot, then a colour. Everything else in the app is built from these three.</Text>
       <View style={styles.slots} accessibilityRole="radiogroup" accessibilityLabel="Source colour">
@@ -89,12 +73,10 @@ export function ExpressivePalettePicker() {
               accessibilityLabel={`${s.label} colour`}
               accessibilityState={{ selected: on, checked: on }}
               containerStyle={styles.slotOuter}
-              style={[styles.slot, { backgroundColor: roleFor[s.id].fill }, SLOT_CORNERS[s.id], !on && styles.slotOff]}
+              style={[styles.slot, !on && styles.slotOff]}
             >
-              <View style={[styles.slotCheck, { backgroundColor: roleFor[s.id].on, opacity: on ? 1 : 0 }]}>
-                <WaaverIcon name="check" size={16} color={roleFor[s.id].fill} />
-              </View>
-              <Text style={[styles.slotTitle, { color: roleFor[s.id].on }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{s.label}</Text>
+              <SoftShape kind="sunny" size={SLOT} fill={roleFor[s.id].fill}>{on ? <WaaverIcon name="check" size={28} color={roleFor[s.id].on} /> : null}</SoftShape>
+              <Text style={styles.slotTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{s.label}</Text>
             </PressableScale>
           );
         })}
@@ -112,12 +94,14 @@ export function ExpressivePalettePicker() {
               accessibilityState={{ selected: on, checked: on }}
               style={styles.swatchRing}
             >
-              <View style={[styles.swatch, on && styles.swatchOn, { backgroundColor: c }]}>{on ? <WaaverIcon name="check" size={20} color={colors.bg} /> : null}</View>
+              <View style={on && styles.swatchOn}>
+                <SoftShape kind="sunny" size={SWATCH} fill={c}>{on ? <WaaverIcon name="check" size={20} color={colors.bg} /> : null}</SoftShape>
+              </View>
             </PressableScale>
           );
         })}
         <PressableScale onPress={() => { setHex(seeds[slot]); setCustomOpen(true); }} accessibilityRole="button" accessibilityLabel="Custom colour" style={styles.swatchRing}>
-          <View style={[styles.swatch, styles.custom]}><WaaverIcon name="plus" size={20} color={colors.textMuted} /></View>
+          <SoftShape kind="sunny" size={SWATCH} fill={page.colors.surfaceRaised}><WaaverIcon name="plus" size={20} color={colors.textMuted} /></SoftShape>
         </PressableScale>
       </View>
     </View>
@@ -242,24 +226,18 @@ const makeStyles = (c: ThemeColors) =>
     sectionTitle: { ...type.heading, fontSize: 20, lineHeight: 26, color: c.text }, // design-exception: section title 20
     sectionHint: { ...type.body, fontSize: type.size.base, color: c.textMuted, marginTop: -spacing.sm },
     preview: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: 32, borderBottomLeftRadius: 12, padding: spacing.lg, backgroundColor: c.accentText }, // design-exception: sheet preview card 32 / 12
-    previewBody: { flex: 1, gap: 6 }, // design-exception: tight stack in the preview
     previewName: { ...type.heading, fontSize: type.size.lg, color: c.bg },
-    previewPct: { fontFamily: DISPLAY_FONT, fontSize: 40, lineHeight: 46, color: c.bg }, // design-exception: sheet card percent 40
-    previewSign: { fontSize: 16 }, // design-exception: sheet percent sign 16
     slots: { flexDirection: 'row', gap: spacing.sm },
     slotOuter: { flex: 1 },
-    slot: { height: 104, borderRadius: 32, paddingVertical: spacing.lg, paddingHorizontal: spacing.md, justifyContent: 'space-between' }, // design-exception: sheet source tile 32
+    slot: { alignItems: 'center', gap: spacing.xs },
     slotOff: { opacity: 0.62 }, // design-exception: unselected slot dims
-    slotCheck: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' }, // design-exception: 28 check badge
-    slotTitle: { ...type.heading, fontSize: type.size.lg },
+    slotTitle: { ...type.heading, fontSize: type.size.md, color: c.text },
     swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
     swatchRing: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }, // design-exception: 52 dp touch target around a swatch
-    swatch: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' }, // design-exception: 38 swatch
     swatchOn: { transform: [{ scale: 1.22 }] }, // design-exception: the chosen swatch grows
-    custom: { borderWidth: 2, borderStyle: 'dashed', borderColor: c.textMuted },
     presets: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.md },
     presetOuter: { width: '33.33%' }, // design-exception: three presets to a row
-    wallpaper: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: 32, borderTopRightRadius: 12, padding: spacing.lg, backgroundColor: c.surfaceRaised }, // design-exception: sheet tile 32 / 12
+    wallpaper: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm }, // flush, so its icon lines up with the ones above
     wallpaperOff: { opacity: 0.6 },
     wallpaperText: { flex: 1, gap: 2 }, // design-exception: tight text stack
     wallpaperLabel: { ...type.heading, fontSize: type.size.md, lineHeight: 22, color: c.text }, // design-exception: bolder label

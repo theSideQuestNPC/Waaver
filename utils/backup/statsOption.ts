@@ -7,9 +7,9 @@ import type { Backup, BackupPart, RestorePart } from './format.ts';
 
 const INCLUDE_STATS_KEY = 'maglev.backup.includeStats.v1';
 
-/** Off unless the user switched it on. */
+/** On unless the user switched it off: a backup should bring medal progress back with it. */
 export function getIncludeStats(): boolean {
-  return kvGet(INCLUDE_STATS_KEY) === '1';
+  return kvGet(INCLUDE_STATS_KEY) !== '0';
 }
 
 export function setIncludeStats(on: boolean): void {

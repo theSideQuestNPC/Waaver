@@ -6,11 +6,13 @@
  * Read: expo-document-picker `getDocumentAsync` (copies to cache), then `File.text()`.
  * Docs: https://docs.expo.dev/versions/latest/sdk/filesystem/ and https://docs.expo.dev/versions/latest/sdk/document-picker/
  */
+import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import * as DocumentPicker from 'expo-document-picker';
 import { Directory, File } from 'expo-file-system';
 import { maglevEngine, settingsStore } from 'maglev-engine';
 import { kvGet, kvSet } from '../prefs/kv';
+import { webDownload } from '../webDownload';
 import { deleteTorznabApiKey, getSearchPrefs, normalizeSearchPrefs, updateSearchPrefs } from '../prefs/search';
 import { importBookmarks } from '../browser/bookmarks';
 import { getBrowserPrefs, normalizeBrowserPrefs, updateBrowserPrefs } from '../prefs/browser';
@@ -97,6 +99,13 @@ export type SaveOutcome = { ok: true; fileName: string; count: number } | { canc
 
 /** Builds the backup and writes it to a folder the user picks. */
 export async function exportBackup(opts: { includeStats?: boolean } = {}): Promise<SaveOutcome> {
+  if (Platform.OS === 'web') {
+    const backup = await collectBackup(opts);
+    const fileName = backupFileName(Date.now());
+    webDownload(fileName, serializeBackup(backup), 'application/json');
+    kvSet(LAST_BACKUP_KEY, String(Date.now()));
+    return { ok: true, fileName, count: backup.torrents.length + backup.downloads.length };
+  }
   let dir: Directory;
   try {
     dir = await Directory.pickDirectoryAsync();

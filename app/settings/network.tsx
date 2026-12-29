@@ -5,12 +5,14 @@ import { ListRow, Toggle } from '../../components/ui';
 import { Card, SettingsPage } from '../../components/settings/SettingsParts';
 import { NetworkRestartBanner, useNetworkStatus } from '../../components/settings/NetworkRestartBanner';
 import { networkAdvancedCopy as advanced } from '../../constants/copy';
+import { mobileAsk } from '../../utils/prefs/extras';
 
 export default function NetworkSettings() {
   const { settings, updateSettings } = useSettings();
   const router = useRouter();
   const { restartPending, busy, restart } = useNetworkStatus();
   const n = settings.network;
+  const askFirst = mobileAsk.use();
 
   const set = (patch: Partial<typeof n>) => updateSettings((prev) => ({ network: { ...prev.network, ...patch } }));
   const sw = (label: string, value: boolean, onValueChange: (v: boolean) => void) => (
@@ -27,6 +29,11 @@ export default function NetworkSettings() {
           title="Wi-Fi only"
           subtitle="Pause downloads on mobile data."
           accessory={sw('Wi-Fi only', n.wifiOnly, (v) => set({ wifiOnly: v }))}
+         icon="wifi"/>
+        <ListRow
+          title="Ask before big downloads"
+          subtitle="On mobile data, check first when a download is 200 MB or more."
+          accessory={sw('Ask before big downloads', askFirst, mobileAsk.set)}
          icon="wifi"/>
         <ListRow
           title="Share on mobile data"

@@ -1,4 +1,4 @@
-/** Three looks-and-feel switches: shapes that turn, items that pop in, and a dock that shrinks while you scroll. UI only. */
+/** Looks-and-feel switches: the opening animation, shapes that turn, items that pop in, and a dock that shrinks while you scroll. UI only. */
 import { useSyncExternalStore } from 'react';
 import { kvGet, kvSet } from './kv.ts';
 
@@ -11,10 +11,12 @@ export interface MotionPrefs {
   popIn: boolean;
   /** The dock gets a little smaller while the list scrolls down. */
   dockShrink: boolean;
+  /** The animation that plays as the app opens. */
+  splash: boolean;
 }
 
 export const MOTION_PREFS_KEY = 'waaver.motion.v1';
-const DEFAULTS: MotionPrefs = { animations: true, spin: true, popIn: true, dockShrink: true };
+const DEFAULTS: MotionPrefs = { animations: true, spin: true, popIn: true, dockShrink: true, splash: true };
 
 const listeners = new Set<() => void>();
 let cache: MotionPrefs | null = null;
@@ -32,7 +34,7 @@ function read(): MotionPrefs {
   } catch {
     o = {};
   }
-  return { animations: o.animations !== false, spin: o.spin !== false, popIn: o.popIn !== false, dockShrink: o.dockShrink !== false };
+  return { animations: o.animations !== false, spin: o.spin !== false, popIn: o.popIn !== false, dockShrink: o.dockShrink !== false, splash: o.splash !== false };
 }
 
 /** Every switch is on until the person turns it off. */

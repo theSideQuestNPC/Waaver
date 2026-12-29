@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { useUiLayout } from '../../utils/prefs/uiLayout';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, { LinearTransition, ZoomIn, ZoomOut } from 'react-native-reanimated';
@@ -55,17 +56,18 @@ const GO = ZoomOut.duration(120); // design-exception: a removed tile is gone be
 function Tile({ id, face, onRemove }: { id: QuickControlId; face: Face; onRemove?: () => void }) {
   const { roles, dark, colors } = useTheme();
   const accent = useSettingAccent();
+  const compact = useUiLayout() === 'compact';
   const r = roles as ExpressiveRoles;
   const on = face.on === true;
   // Dark mode: the plain palette roles. Light mode: on is a clear tint of the primary and off a faint one.
-  const bg = on ? (dark ? r.a : washHex(r.a, 0.5)) : dark ? r.s1 : washHex(r.a, 0.82);
-  const fg = on ? (dark ? r.aon : ensureContrast(r.ink, bg, 7)) : r.ink;
+  const bg = on ? (dark ? r.aC : washHex(r.a, 0.5)) : dark ? r.s1 : washHex(r.a, 0.82);
+  const fg = on ? (dark ? r.aCon : ensureContrast(r.ink, bg, 7)) : r.ink;
   const words = useMemo(() => makeWords(fg), [fg, colors]);
   const title = face.title ?? QUICK_CONTROLS[id].title;
   const value = face.value ?? (face.on ? 'On' : 'Off');
   return (
     <PressableScale
-      style={[styles.tile, { backgroundColor: bg, borderRadius: on && !onRemove ? 36 : 22 }]} // design-exception: a control that is on turns into a pill
+      style={[styles.tile, compact && styles.tileCompact, { backgroundColor: bg, borderRadius: on && !onRemove ? 36 : 22 }]} // design-exception: a control that is on turns into a pill
       haptic={onRemove || face.on !== undefined ? 'select' : 'tap'}
       onPress={onRemove ?? face.press}
       accessibilityRole={face.on !== undefined && !onRemove ? 'switch' : 'button'}
@@ -78,7 +80,7 @@ function Tile({ id, face, onRemove }: { id: QuickControlId; face: Face; onRemove
         </View>
       ) : null}
       <View style={styles.text}>
-        <Text style={words.title} numberOfLines={2}>{title}</Text>
+        <Text style={words.title} numberOfLines={compact ? 1 : 2}>{title}</Text>
         <Text style={words.value} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{value}</Text>
       </View>
       {onRemove ? (
@@ -308,10 +310,12 @@ function EmptyNote() {
 
 const styles = StyleSheet.create({
   section: { gap: 8 }, // design-exception: the same gap as every section on the page
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 }, // design-exception: sheet tile gap 10
-  cell: { flexGrow: 1, flexBasis: '46%' },
+  // Two equal columns that run to the card edges: each cell carries half the gap, the grid takes it back.
+  grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5 }, // design-exception: half the tile gap
+  cell: { width: '50%', padding: 5 }, // design-exception: half the tile gap each side
   tile: { height: 76, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }, // design-exception: quick tile 76 high
-  circle: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' }, // design-exception: 36 icon circle
+  tileCompact: { height: 56 }, // design-exception: compact quick tile 56 high
+  circle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' }, // design-exception: the same 40 circle as every setting
   text: { flex: 1, minWidth: 0 },
   minus: { position: 'absolute', top: -5, right: -5, width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' }, // design-exception: remove badge, 26 circle on the tile's corner
   more: { gap: 18, marginTop: 10 }, // design-exception: space between the groups of controls to add

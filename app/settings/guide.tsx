@@ -6,6 +6,8 @@ import { PressableScale } from '../../components/ui';
 import { SoftShape, type SoftShapeKind } from '../../components/expressive/SoftShape';
 import { PopIn } from '../../components/motion/PopIn';
 import { WaaverIcon } from '../../components/WaaverIcon';
+import { WaaverMark } from '../../components/brand/WaaverMark';
+import { onShape } from '../../components/settings/SettingBadge';
 import { useReduceMotion } from '../../components/motion/useReduceMotion';
 import { useTheme } from '../../context/ThemeContext';
 import { GUIDE, guideCopy, type GuideCategory, type GuideItem } from '../../constants/guideCopy';
@@ -108,7 +110,8 @@ export default function GuideScreen() {
         <PopIn index={0}>
           <View style={styles.head}>
             <SoftShape kind={SHAPES[active % SHAPES.length]} size={88} fill={badge} spin>
-              <WaaverIcon name={cat.icon} size={38} color={badgeOn} />
+              {/* The first page is about Waaver itself, so it wears the logo rather than an icon. */}
+              {active === 0 ? <WaaverMark bare size={56} arrow={onShape(badge)} wave={onShape(badge)} /> : <WaaverIcon name={cat.icon} size={38} color={onShape(badge)} />}
             </SoftShape>
             <Text style={styles.heading} accessibilityRole="header">{cat.heading}</Text>
             <Text style={styles.intro}>{cat.intro}</Text>
@@ -152,9 +155,9 @@ const makeStyles = (text: string, muted: string) =>
     page: { gap: spacing.sm, paddingTop: spacing.sm },
     head: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg },
     heading: { ...type.heading, fontSize: type.size.xl, color: text, textAlign: 'center' },
-    intro: { ...type.body, fontSize: type.size.md, lineHeight: 22, color: muted, textAlign: 'center' }, // design-exception: readable intro line height
+    intro: { ...type.body, fontSize: type.size.lg, lineHeight: 26, color: muted, textAlign: 'center' }, // design-exception: readable intro line height
     item: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: 28, overflow: 'hidden' }, // design-exception: guide card radius
-    itemIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }, // design-exception: icon badge is a circle
+    itemIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' }, // design-exception: icon badge is a circle
     itemText: { flex: 1, gap: 2 },
     itemTitle: { ...type.bodyStrong, fontSize: type.size.md },
     itemBody: { ...type.body, fontSize: type.size.base, lineHeight: 20 }, // design-exception: card body line height

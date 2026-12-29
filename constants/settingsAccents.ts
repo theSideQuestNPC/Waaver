@@ -68,9 +68,3 @@ export const CATEGORY_ACCENTS: Record<string, string> = {
 export const SETTINGS_WHITE = '#FFFFFF';
 /** What a badge's fill is mixed toward in dark mode. */
 export const SETTINGS_BLACK = '#000000';
-/** The Settings pages' background at night: a neutral matte black, not the palette's colour. */
-export const SETTINGS_MATTE = '#121212';
-export const PURE_BLACK = '#000000';
-/** The cards and raised controls on the matte black: neutral, like the Pure black look a step lighter. */
-export const SETTINGS_MATTE_SURFACE = '#1B1D20';
-export const SETTINGS_MATTE_RAISED = '#2A2D32';

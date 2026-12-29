@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useUiLayout } from '../../utils/prefs/uiLayout';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { ScrollView, StyleSheet, Text, View, StyleProp, ViewStyle, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, usePathname, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,7 +17,7 @@ import { SoftShape } from '../expressive/SoftShape';
 import { CornerGlow } from './CornerGlow';
 import { WaaverIcon, type WaaverIconName } from '../WaaverIcon';
 import { ListGroupContext } from '../ui/ListRow';
-import { SettingHead, SettingTone, groupColor, useSettingAccent } from './SettingBadge';
+import { SettingHead, SettingTone, groupColor, useSettingAccent, onShape } from './SettingBadge';
 
 /** Sub-screen shell: header with back, scrolling body, instant-apply content. */
 export function SettingsPage({
@@ -48,7 +50,8 @@ export function SettingsPage({
   const pathname = usePathname();
   const [tone] = useState(() => pathname.split('/').filter(Boolean).pop() ?? null);
   const { width } = useWindowDimensions();
-  const pageStyle = useMemo(() => makePageStyle(expressive, width >= 840), [expressive, width]);
+  const compact = useUiLayout() === 'compact';
+  const pageStyle = useMemo(() => makePageStyle(expressive, width >= 840, compact), [expressive, width, compact]);
   const scrollTo = useCallback((y: number, animated: boolean) => scrollRef.current?.scrollTo({ y, animated }), []);
   useEffect(() => {
     if (!scrollToRef) return;
@@ -76,14 +79,14 @@ export function SettingsPage({
   }, []);
   return (
     <SettingTone.Provider value={tone}>
-    <SettingsTheme accent={tone ? groupColor(tone) : null}>
+    <SettingsTheme accent={null}>
     <Screen title={expressive ? undefined : title} onBack={expressive ? undefined : () => router.back()} edges={expressive ? ['left', 'right', 'bottom'] : ['top', 'left', 'right', 'bottom']}>
       <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} overScrollMode="always" bounces ref={scrollRef} style={pageFill} keyboardShouldPersistTaps="handled" onScrollBeginDrag={onScrollBeginDrag} scrollEventThrottle={32} onScroll={expressive ? (e) => setFloating(e.nativeEvent.contentOffset.y > 12) : undefined}>
         <View ref={contentRef} collapsable={false} style={[pageStyle, expressive && { paddingTop: insets.top + BACK_ROOM }]}>
           {expressive ? <CornerGlow /> : null}
           {expressive ? <SettingsHero title={title} /> : null}
           <SettingsFocusProvider target={target} contentRef={contentRef} scrollTo={scrollTo} onDone={onDone}>
-            {expressive ? joinHeadings(children).slice(0, whole || target ? undefined : FIRST_GROUPS).map((child, i) => (
+            {expressive ? joinHeadings(children, compact).slice(0, whole || target ? undefined : FIRST_GROUPS).map((child, i) => (
               <PopIn key={i} index={i} grow={false}>{child}</PopIn>
             )) : children}
           </SettingsFocusProvider>
@@ -102,13 +105,25 @@ const REST_AFTER_MS = 250;
 /** Room the floating back button takes above the page's own content. */
 const BACK_ROOM = 64; // design-exception: a 48 button with 8 above and below
 
-/** Back, over the page. Still at the top it is a bare arrow; once the page moves it gets its own circle to stay readable. */
+/** Back, over the page: a bare arrow, never a circle. Once the page moves, the page colour fades down behind it. */
 function FloatingBack({ top, floating, onPress }: { top: number; floating: boolean; onPress: () => void }) {
   const { colors } = useTheme();
   return (
     <>
-      {floating && top > 0 ? <View pointerEvents="none" style={[floatStyles.statusBar, { height: top, backgroundColor: colors.bg }]} /> : null}
-      <View style={[floatStyles.back, { top: top + spacing.sm, backgroundColor: floating ? colors.surfaceRaised : 'transparent' }]}>
+      {floating ? (
+        <View pointerEvents="none" style={[floatStyles.fade, { height: top + BACK_ROOM }]}>
+          <Svg width="100%" height="100%">
+            <Defs>
+              <LinearGradient id="wvBack" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0.65" stopColor={colors.bg} stopOpacity={1} />
+                <Stop offset="1" stopColor={colors.bg} stopOpacity={0} />
+              </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill="url(#wvBack)" />
+          </Svg>
+        </View>
+      ) : null}
+      <View style={[floatStyles.back, { top: top + spacing.sm }]}>
         <IconButton icon="back" bare onPress={onPress} accessibilityLabel="Go back" />
       </View>
     </>
@@ -116,17 +131,20 @@ function FloatingBack({ top, floating, onPress }: { top: number; floating: boole
 }
 
 const floatStyles = StyleSheet.create({
-  statusBar: { position: 'absolute', left: 0, right: 0, top: 0 },
-  back: { position: 'absolute', left: spacing.md, borderRadius: 26, padding: 2 }, // design-exception: the floating button's circle
+  fade: { position: 'absolute', left: 0, right: 0, top: 0 },
+  back: { position: 'absolute', left: spacing.md },
 });
 
 /** A section heading and the block under it move as one, so the page's wide gap falls above the heading, not below. */
-function joinHeadings(children: React.ReactNode): React.ReactNode[] {
+function joinHeadings(children: React.ReactNode, compact: boolean): React.ReactNode[] {
   const kids = React.Children.toArray(children);
   const out: React.ReactNode[] = [];
   for (let i = 0; i < kids.length; i++) {
     const kid = kids[i];
-    if (React.isValidElement(kid) && kid.type === SectionHeader && i + 1 < kids.length) {
+    // A fragment's blocks get the page's own gap, or its cards and tips sit flush against each other.
+    if (React.isValidElement<{ children?: React.ReactNode }>(kid) && kid.type === React.Fragment) {
+      out.push(<View key={kid.key} style={compact ? compactGroup : groupStyle}>{joinHeadings(kid.props.children, compact)}</View>);
+    } else if (React.isValidElement(kid) && kid.type === SectionHeader && i + 1 < kids.length) {
       out.push(
         <View key={kid.key} style={sectionStyle}>
           {kid}
@@ -139,7 +157,7 @@ function joinHeadings(children: React.ReactNode): React.ReactNode[] {
 }
 
 const HERO_ICONS: [RegExp, WaaverIconName][] = [
-  [/announce/i, 'announcement'],
+  [/announce/i, 'announcement'], [/profile|medal/i, 'anchor'],
   [/appearance/i, 'interface'], [/sound|haptic/i, 'alarm'], [/download|adding|finishing/i, 'download'], [/browser|pop-?up|ad /i, 'browser'], [/network|wi-?fi/i, 'wifi'],
   [/notif|alert/i, 'bell'], [/speed|bandwidth|limit/i, 'bandwidth'], [/power|battery/i, 'power'], [/search/i, 'search'], [/assistant/i, 'assistant'],
   [/about/i, 'about'], [/update/i, 'download'], [/backup|restore/i, 'upload'], [/storage|folder/i, 'folder'], [/schedul/i, 'schedule'],
@@ -156,7 +174,7 @@ function SettingsHero({ title }: { title: string }) {
   return (
     <View style={{ gap: spacing.md, paddingTop: spacing.xs }}>
       <SoftShape spin kind={accent?.shape ?? 'circle'} size={76} fill={accent?.hex ?? r.a}>
-        <WaaverIcon name={icon} size={34} color={accent?.onHex ?? r.aon} />
+        <WaaverIcon name={icon} size={34} color={accent?.onHex ?? onShape(r.a)} />
       </SoftShape>
       <Text accessibilityRole="header" style={{ ...type.heading, fontSize: 34, // design-exception: sheet page title 34
         lineHeight: 38, letterSpacing: -0.6, color: colors.text }}>
@@ -167,13 +185,13 @@ function SettingsHero({ title }: { title: string }) {
 }
 
 const pageFill: StyleProp<ViewStyle> = { flex: 1 };
-const makePageStyle = (expressive: boolean, wide: boolean): StyleProp<ViewStyle> => ({
+const makePageStyle = (expressive: boolean, wide: boolean, compact: boolean): StyleProp<ViewStyle> => ({
   width: '100%',
   maxWidth: wide ? 840 : undefined,
   alignSelf: wide ? 'center' : 'stretch',
-  paddingHorizontal: expressive ? spacing.xxl : spacing.lg,
-  paddingTop: expressive ? spacing.xl : spacing.lg,
-  gap: expressive ? spacing.xxl : spacing.lg,
+  paddingHorizontal: expressive ? (compact ? spacing.md : spacing.xxl) : spacing.lg,
+  paddingTop: expressive ? (compact ? spacing.sm : spacing.xl) : spacing.lg,
+  gap: expressive ? (compact ? spacing.md : spacing.xxl) : compact ? spacing.md : spacing.lg,
   paddingBottom: spacing.xxxl,
 });
 
@@ -293,10 +311,10 @@ export function Caption({ children, tone }: { children: React.ReactNode; tone?: 
   const s = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
   const group = useSettingAccent();
   const inGroup = React.useContext(ListGroupContext);
-  // A tip inside a group is its own small filled block in the group's colour, so it reads as part of that setting.
-  if (group && inGroup && !tone) {
+  // A tip on a settings page is its own filled block in the group's colour, in a card or under it.
+  if (group && !tone) {
     return (
-      <View style={[s.tip, { backgroundColor: group.tip }]}>
+      <View style={[s.tip, !inGroup && s.tipTile, { backgroundColor: group.tip }]}>
         <Text style={[s.caption, { color: group.onTip }]}>{children}</Text>
       </View>
     );
@@ -316,6 +334,8 @@ export function Section({ title, caption, children }: { title: string; caption?:
 }
 
 const sectionStyle: StyleProp<ViewStyle> = { gap: spacing.sm };
+const groupStyle: StyleProp<ViewStyle> = { gap: spacing.xxl };
+const compactGroup: StyleProp<ViewStyle> = { gap: spacing.md }; // design-exception: the compact gap between groups
 
 /** A labelled group of Chips for picking one value. */
 export function ChipGroup<T extends string | number>({
