@@ -1,8 +1,9 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import type { ExpressiveRoles } from '../../constants/expressivePalette';
 import { useReduceMotion } from '../motion/useReduceMotion';
+import { getMotionPrefs } from '../../utils/prefs/motionPrefs';
 import { useTheme } from '../../context/ThemeContext';
 import { useThemeM3 } from '../../context/ThemeM3Provider';
 import { ensureContrast } from '../../utils/color';
@@ -108,11 +109,18 @@ const at = (ms: number, anim: Animated.CompositeAnimation) => Animated.sequence(
 
 const CREST = 44; // design-exception: height of the flood's wavy edge
 const SPARE = 0.3; // how much taller than the screen the flood is, so it hides the whole screen for a moment
-const LAND = 400; // design-exception: when the arrow hits the water
+const LAND = 430; // design-exception: when the arrow hits the water
 const CREST_TOP = 'M0 22C60 0 140 0 200 22S340 44 400 22V45H0Z';
 const CREST_END = 'M0 -1H400V22C340 44 260 44 200 22S60 0 0 22Z';
 /** Where each drop flies when the arrow lands: how far out, how high, and its size. */
-const DROPS = [[-104, 74, 13], [-70, 112, 9], [-34, 88, 7], [38, 100, 8], [74, 118, 12], [108, 66, 9]] as const; // design-exception: splash drops
+const DROPS = [[-124, 88, 14], [-86, 136, 10], [-44, 108, 8], [-16, 152, 6], [20, 144, 7], [46, 120, 9], [90, 142, 13], [128, 82, 10]] as const; // design-exception: splash drops
+
+/** The water taking the arrow: down fast, then a loose spring that bounces past rest a few times. */
+const splashDown = (v: Animated.Value) =>
+  Animated.sequence([
+    Animated.timing(v, { toValue: 1, duration: 90, easing: Easing.out(Easing.quad), useNativeDriver: true }), // design-exception: splash choreography timing
+    Animated.spring(v, { toValue: 0, damping: 4.5, stiffness: 230, mass: 0.7, useNativeDriver: true }),
+  ]);
 
 /**
  * The Expressive splash. It opens as the native splash leaves off (the still mark on Void), so nothing jumps. The arrow
@@ -125,6 +133,8 @@ function ExpressiveSplash({ onDone, r }: { onDone: () => void; r: ExpressiveRole
   const { seeds } = useThemeM3().expressiveTheme;
   const dive = useRef(new Animated.Value(0)).current;
   const squash = useRef(new Animated.Value(0)).current;
+  const tide = useRef(new Animated.Value(0)).current;
+  const ripple = useRef(new Animated.Value(0)).current;
   const drops = useRef(new Animated.Value(0)).current;
   const flood = useRef(new Animated.Value(0)).current;
   const fade = useRef(new Animated.Value(1)).current;
@@ -143,21 +153,21 @@ function ExpressiveSplash({ onDone, r }: { onDone: () => void; r: ExpressiveRole
       ? Animated.sequence([Animated.delay(500), Animated.timing(fade, { toValue: 0, duration: 200, useNativeDriver: true })]) // design-exception: splash choreography timing
       : Animated.parallel([
           at(60, Animated.sequence([
-            Animated.timing(dive, { toValue: -1, duration: 200, easing: Easing.out(Easing.cubic), useNativeDriver: true }), // design-exception: splash choreography timing
-            Animated.timing(dive, { toValue: 0.3, duration: 150, easing: Easing.in(Easing.quad), useNativeDriver: true }), // design-exception: splash choreography timing
-            Animated.spring(dive, { toValue: 0, damping: 9, stiffness: 260, mass: 0.7, useNativeDriver: true }),
+            Animated.timing(dive, { toValue: -1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }), // design-exception: splash choreography timing
+            Animated.timing(dive, { toValue: 0.55, duration: 130, easing: Easing.in(Easing.cubic), useNativeDriver: true }), // design-exception: splash choreography timing
+            Animated.spring(dive, { toValue: 0, damping: 7, stiffness: 280, mass: 0.8, useNativeDriver: true }),
           ])),
-          at(LAND - 20, Animated.sequence([
-            Animated.timing(squash, { toValue: 1, duration: 90, easing: Easing.out(Easing.quad), useNativeDriver: true }), // design-exception: splash choreography timing
-            Animated.spring(squash, { toValue: 0, damping: 7, stiffness: 240, mass: 0.7, useNativeDriver: true }),
-          ])),
-          at(LAND, Animated.timing(drops, { toValue: 1, duration: 560, easing: Easing.linear, useNativeDriver: true })), // design-exception: splash choreography timing
-          at(780, Animated.timing(flood, { toValue: 1, duration: 820, easing: Easing.inOut(Easing.quad), useNativeDriver: true })), // design-exception: splash choreography timing
+          at(LAND - 20, splashDown(squash)),
+          // The nearer water answers a beat late, so the sea wobbles instead of moving as one block.
+          at(LAND + 60, splashDown(tide)),
+          at(LAND, Animated.timing(ripple, { toValue: 1, duration: 700, easing: Easing.out(Easing.cubic), useNativeDriver: true })), // design-exception: splash choreography timing
+          at(LAND, Animated.timing(drops, { toValue: 1, duration: 640, easing: Easing.linear, useNativeDriver: true })), // design-exception: splash choreography timing
+          at(1100, Animated.timing(flood, { toValue: 1, duration: 820, easing: Easing.inOut(Easing.quad), useNativeDriver: true })), // design-exception: splash choreography timing
         ]);
     sequence.start(({ finished }) => {
       if (finished) end();
     });
-    const guard = setTimeout(end, 2600); // design-exception: splash safety net
+    const guard = setTimeout(end, 3000); // design-exception: splash safety net
     return () => {
       clearTimeout(guard);
       sequence.stop();
@@ -173,14 +183,16 @@ function ExpressiveSplash({ onDone, r }: { onDone: () => void; r: ExpressiveRole
   const travel = height + tall;
   const covered = lag + (1 - lag) * ((height + CREST + (height * SPARE) / 2) / travel);
   const behind = flood.interpolate({ inputRange: [0, covered - 0.01, covered + 0.01, 1], outputRange: [1, 1, 0, 0] });
-  const arrowY = dive.interpolate({ inputRange: [-1, 0, 1], outputRange: [-96 * k, 0, 60 * k] });
-  const seaStyle = {
+  const arrowY = dive.interpolate({ inputRange: [-1, 0, 1], outputRange: [-156 * k, 0, 110 * k] });
+  // A hit flattens the water and pushes it down; the spring then stretches it the other way before it settles.
+  const wobble = (v: Animated.Value) => ({
     transformOrigin: '50% 90%',
     transform: [
-      { scaleX: squash.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) },
-      { scaleY: squash.interpolate({ inputRange: [0, 1], outputRange: [1, 0.84] }) },
+      { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, 30 * k] }) },
+      { scaleX: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.26] }) },
+      { scaleY: v.interpolate({ inputRange: [0, 1], outputRange: [1, 0.64] }) },
     ],
-  };
+  });
   // On Void whatever the theme, so each colour is lifted until it reads there.
   const on = (hex: string) => ensureContrast(hex, VOID, 4.5);
   const steps = [0, 0.25, 0.5, 0.75, 1];
@@ -206,12 +218,29 @@ function ExpressiveSplash({ onDone, r }: { onDone: () => void; r: ExpressiveRole
               ]}
             />
           ))}
-          <Animated.View style={[styles.layer, seaStyle]}>
-            <Svg width={SIZE} height={SIZE} viewBox={`0 0 ${BOX} ${BOX}`}>
-              <Path d={MARK_SEA} fill={on(seeds.secondary)} />
-              <Path d={MARK_TIDE} fill={on(seeds.tertiary)} />
-            </Svg>
-          </Animated.View>
+          {[0, 1].map((i) => (
+            <Animated.View
+              key={`ring${i}`}
+              style={[styles.layer, {
+                opacity: ripple.interpolate({ inputRange: [0, 0.05, 1], outputRange: [0, 0.9 - i * 0.3, 0] }),
+                transform: [
+                  { translateY: ripple.interpolate({ inputRange: [0, 1], outputRange: [0, (90 + i * 70) * k] }) },
+                  { scaleX: ripple.interpolate({ inputRange: [0, 1], outputRange: [1, 1.6 + i * 0.4] }) },
+                ],
+              }]}
+            >
+              <Svg width={SIZE} height={SIZE} viewBox={`0 0 ${BOX} ${BOX}`} style={styles.spill}>
+                <Path d={RIPPLE} stroke={on(seeds.secondary)} strokeWidth={14 - i * 5} strokeLinecap="round" fill="none" />
+              </Svg>
+            </Animated.View>
+          ))}
+          {([[MARK_SEA, seeds.secondary, squash], [MARK_TIDE, seeds.tertiary, tide]] as const).map(([d, seed, v]) => (
+            <Animated.View key={seed} style={[styles.layer, wobble(v)]}>
+              <Svg width={SIZE} height={SIZE} viewBox={`0 0 ${BOX} ${BOX}`} style={styles.spill}>
+                <Path d={d} fill={on(seed)} />
+              </Svg>
+            </Animated.View>
+          ))}
           <Animated.View style={[styles.layer, { transform: [{ translateY: arrowY }] }]}>
             <Svg width={SIZE} height={SIZE} viewBox={`0 0 ${BOX} ${BOX}`} style={styles.spill}>
               <Path d={MARK_ARROW} fill={on(seeds.primary)} stroke={on(seeds.primary)} strokeWidth={MARK_ARROW_W} strokeLinejoin="round" />
@@ -239,6 +268,12 @@ function ExpressiveSplash({ onDone, r }: { onDone: () => void; r: ExpressiveRole
 /** The splash over the app: the Expressive one in the Expressive theme, the original pixel-era drop in Classic. */
 export function AnimatedSplash({ onDone }: { onDone: () => void }) {
   const { expressive, roles } = useTheme();
+  // Read once at launch: turning it on in Settings must not play it over the app.
+  const [on] = useState(() => getMotionPrefs().splash);
+  useEffect(() => {
+    if (!on) onDone();
+  }, [on, onDone]);
+  if (!on) return null;
   if (expressive && roles) return <ExpressiveSplash onDone={onDone} r={roles as ExpressiveRoles} />;
   return <ClassicSplash onDone={onDone} />;
 }

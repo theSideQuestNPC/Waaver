@@ -15,7 +15,6 @@ import { WaaverIcon, type WaaverIconName } from '../WaaverIcon';
 import { useReduceMotion } from '../motion/useReduceMotion';
 import { PressableScale } from '../ui/PressableScale';
 import { LoadingDots } from '../ui';
-import { WavyProgress } from './WavyProgress';
 import { formatSpeed } from '../../constants/format';
 import { useSpeedUnit } from '../../utils/prefs/speedUnit';
 import { todayTileCopy } from '../../constants/copy';
@@ -27,7 +26,7 @@ import { dayKey, dayNumber } from '../../utils/stats/time';
 import { SPEED_TEST_HOST, SPEED_TEST_USES, cancelSpeedTest, runSpeedTest, useSpeedTest, type SpeedTestResult } from '../../utils/speedTest';
 
 /** The shell every extra tile shares: same colour, same flat top and rounded bottom as the wave speed card. */
-function TileShell({ topInset, header, icon, title, spin = true, children }: { topInset: number; header: React.ReactNode; icon: WaaverIconName; title: string; spin?: boolean; children: React.ReactNode }) {
+export function TileShell({ topInset, header, icon, title, spin = true, children }: { topInset: number; header: React.ReactNode; icon: WaaverIconName; title: string; spin?: boolean; children: React.ReactNode }) {
   const { roles } = useTheme();
   const r = useMemo(() => heroTileRoles(roles as ExpressiveRoles), [roles]);
   const { short } = useResponsive();
@@ -185,26 +184,37 @@ export function SpeedTestTile({ topInset, header }: { topInset: number; header: 
   const shown: Partial<SpeedTestResult> = busy ? test.live : test.result ?? {};
   const down = shown.downBps ? formatSpeed(shown.downBps).split(' ') : null;
   const label: Record<string, string> = { ping: 'Checking ping…', down: 'Testing download…', up: 'Testing upload…' };
-  const stat = (name: string, value: string | null, unit: string) => (
-    <View style={styles.chip} key={name}>
-      {value == null && busy ? <LoadingDots color={r.heron} /> : <Text style={styles.chipCount}>{value ?? '–'}</Text>}
-      <Text style={styles.chipLabel}>{unit ? `${name} · ${unit}` : name}</Text>
-    </View>
-  );
+  // Only what was measured: a chip with nothing in it is not drawn.
+  const stat = (name: string, value: string | null, unit: string) =>
+    value == null ? null : (
+      <View style={styles.chip} key={name}>
+        <Text style={styles.chipCount}>{value}</Text>
+        <Text style={styles.chipLabel}>{unit ? `${name} · ${unit}` : name}</Text>
+      </View>
+    );
+  const steps = ['ping', 'down', 'up'] as const;
+  const at = steps.indexOf(test.phase as (typeof steps)[number]);
   const up = shown.upBps ? formatSpeed(shown.upBps).split(' ') : null;
   return (
     <TileShell topInset={topInset} header={header} icon="bandwidth" title="Speed test" spin={busy}>
       <View style={styles.mid}>
-        {!down && busy ? (
-          // A flowing wave where the number will be, until there is one.
-          <View style={{ flex: 1, alignSelf: 'center' }}><WavyProgress progress={1} active color={r.heron} /></View>
-        ) : (
-          <Text style={styles.num} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-            {down ? down[0] : '–'}
-          </Text>
-        )}
-        <Text style={styles.unitText}>{down ? down[1] : 'download'}</Text>
+        <Text style={styles.num} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+          {down ? down[0] : busy ? 'Listening…' : 'How fast?'}
+        </Text>
+        {down ? <Text style={styles.unitText}>{down[1]}</Text> : null}
       </View>
+      {busy ? (
+        // The three parts of the test, the one running now filled in.
+        <View style={styles.chips} accessibilityLabel={label[test.phase]}>
+          {steps.map((step, i) => (
+            <View key={step} style={[styles.chip, i === at && styles.stepOn]}>
+              {i < at ? <WaaverIcon name="check" size={16} color={r.heron} /> : null}
+              <Text style={[styles.chipLabel, i === at && styles.stepOnText]}>{step === 'ping' ? 'Ping' : step === 'down' ? 'Download' : 'Upload'}</Text>
+              {i === at ? <LoadingDots color={r.hero} /> : null}
+            </View>
+          ))}
+        </View>
+      ) : null}
       <View style={styles.chips}>
         {stat('Ping', shown.pingMs != null ? String(shown.pingMs) : null, 'ms')}
         {stat('Jitter', shown.jitterMs != null ? String(shown.jitterMs) : null, 'ms')}
@@ -221,11 +231,9 @@ export function SpeedTestTile({ topInset, header }: { topInset: number; header: 
           <Text style={styles.runText}>{busy ? 'Stop' : test.result ? 'Run again' : 'Run test'}</Text>
           <WaaverIcon name={busy ? 'stop' : 'play'} size={18} color={r.hero} />
         </PressableScale>
-        {busy || test.phase === 'failed' || !test.result ? (
+        {!busy && (test.phase === 'failed' || !test.result) ? (
           <Text style={[styles.caption, { flex: 1 }]} numberOfLines={2}>
-            {busy
-              ? label[test.phase]
-              : test.phase === 'failed'
+            {test.phase === 'failed'
                 ? "Couldn't reach the test server. Check your connection."
                 : `Uses about ${SPEED_TEST_USES} and contacts ${SPEED_TEST_HOST}.`}
           </Text>
@@ -246,15 +254,21 @@ export function HeroPager({
   variant = 'hero',
   onIndexChange,
   label = 'Wave tiles',
+  steady = false,
+  initialIndex = 0,
 }: {
   pages: React.ReactNode[];
   topInset?: number;
   header?: React.ReactNode;
   /** 'hero' is the card that runs to the top of the screen; 'tile' is a rounded card that sits in a page. */
-  variant?: 'hero' | 'tile';
+  variant?: 'hero' | 'tile' | 'bare';
   /** Called when a swipe lands on another page, with its index. */
   onIndexChange?: (index: number) => void;
   label?: string;
+  /** Keep the tallest tile's height on every tile, so what is under the card never jumps. */
+  steady?: boolean;
+  /** The page shown first. */
+  initialIndex?: number;
 }) {
   const { roles } = useTheme();
   const r = useMemo(() => heroTileRoles(roles as ExpressiveRoles), [roles]);
@@ -262,16 +276,18 @@ export function HeroPager({
   const styles = useMemo(() => makeStyles(r, short), [r, short]);
   const reduce = useReduceMotion();
   const count = pages.length;
-  const [index, setIndex] = useState(0);
-  const indexRef = useRef(0);
+  const start = Math.max(0, Math.min(count - 1, initialIndex));
+  const [index, setIndex] = useState(start);
+  const indexRef = useRef(start);
   const onIndexChangeRef = useRef(onIndexChange);
   onIndexChangeRef.current = onIndexChange;
   const [heights, setHeights] = useState<number[]>([]);
   // The card is as tall as the tile showing, so the short speed tile is not padded out to the height of the tallest one.
-  const area = heights[index] ?? (heights.length ? Math.max(...heights) : 0);
+  const tallest = heights.length ? Math.max(...heights.filter((h) => h != null)) : 0;
+  const area = steady ? tallest : heights[index] ?? tallest;
   // Where each page sits relative to the current one: 0 is showing, -1 left of it, 1 right of it.
   const pos = useRef<Animated.Value[]>([]);
-  while (pos.current.length < count) pos.current.push(new Animated.Value(pos.current.length));
+  while (pos.current.length < count) pos.current.push(new Animated.Value(pos.current.length - start));
   const drag = useRef(new Animated.Value(0)).current;
 
   const go = (to: number) => {
@@ -315,9 +331,9 @@ export function HeroPager({
 
   if (count === 1) return <>{pages[0]}</>;
   return (
-    <View style={[variant === 'tile' ? styles.tilePager : styles.pager, { paddingTop: variant === 'tile' ? 18 : topInset }]} {...pan.panHandlers} accessibilityLabel={`${label}, ${index + 1} of ${count}`}>
+    <View style={[variant === 'bare' ? null : variant === 'tile' ? styles.tilePager : styles.pager, { paddingTop: variant === 'tile' ? 18 : variant === 'bare' ? 0 : topInset }]} {...pan.panHandlers} accessibilityLabel={`${label}, ${index + 1} of ${count}`}>
       {header ? <View style={styles.pagerHead}>{header}</View> : null}
-      <View style={area > 0 ? { height: area + DOT_ROOM } : undefined}>
+      <View style={area > 0 ? { height: variant === 'bare' ? area : area + DOT_ROOM } : undefined}>
         {pages.map((p, i) => {
           const v = pos.current[i];
           return (
@@ -346,7 +362,8 @@ export function HeroPager({
           );
         })}
       </View>
-      <View style={styles.dots} pointerEvents="none">
+      {/* A bare pager keeps its dots under the pages, outside whatever they show. */}
+      <View style={variant === 'bare' ? styles.dotsBelow : styles.dots} pointerEvents="none">
         {pages.map((_, i) => (
           <Dot key={i} on={i === index} animate={!reduce} color={r.heron} />
         ))}
@@ -385,6 +402,8 @@ const makeStyles = (r: ExpressiveRoles, short: boolean) =>
     chip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 12, backgroundColor: alpha(r.heron, 0.14) }, // design-exception: assist chip 34 high, 12 corners
     chipCount: { ...type.bodyStrong, fontSize: 15, color: r.heron }, // design-exception: chip count 15
     chipLabel: { ...type.body, fontSize: 13, color: r.heron, opacity: 0.9 }, // design-exception: chip label 13
+    stepOn: { backgroundColor: r.heron },
+    stepOnText: { ...type.bodyStrong, color: r.hero, opacity: 1 },
     runRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     runBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 38, paddingHorizontal: 16, borderRadius: 12, backgroundColor: r.heroAcc }, // design-exception: Run pill 48 high
     runText: { ...type.bodyStrong, fontSize: 14, color: r.hero }, // design-exception: chip label 14
@@ -393,5 +412,9 @@ const makeStyles = (r: ExpressiveRoles, short: boolean) =>
     pagerHead: { paddingHorizontal: 22, marginBottom: 12 },
     page: { position: 'absolute', left: 0, right: 0, top: 0 },
     pageAway: { zIndex: 0 },
+    dotsBelow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, paddingTop: 10 }, // design-exception: dot row under a bare pager
     dots: { position: 'absolute', left: 0, right: 0, bottom: 10, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6 },
   });
+
+/** The tiles' own styles, for tiles drawn outside this file. */
+export const makeTileStyles = makeStyles;

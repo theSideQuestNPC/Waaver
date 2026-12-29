@@ -13,6 +13,7 @@ import { PressableScale } from '../ui/PressableScale';
 import { WaaverIcon, type WaaverIconName } from '../WaaverIcon';
 import { BITE, HANG, SIDE_ROOM, STUB_H, TOOTH, acrossPath, bend, leftTeethPath, sheetPath, sheetStops } from './tearShape';
 import { nearWater } from './SailStrip';
+import { useGround } from './Scene';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
@@ -100,6 +101,7 @@ function TornSheet({ width, tear, paper, ink, split, children }: { width: number
  * nothing depends on the gesture. The paper stays solid throughout: it never fades.
  */
 export function TicketStub({ action, paste, paper, ink, page }: TicketStubProps) {
+  const ground = useGround(ink);
   const reduce = useReduceMotion();
   const screen = useWindowDimensions().width;
   const [width, setWidth] = useState(0);
@@ -238,8 +240,8 @@ export function TicketStub({ action, paste, paper, ink, page }: TicketStubProps)
           <Svg width={width} height={SPILL} style={styles.spill}>
             <Defs>
               <LinearGradient id="stub-sea" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={nearWater(paper, ink)} />
-                <Stop offset="1" stopColor={nearWater(paper, ink)} stopOpacity={0} />
+                <Stop offset="0" stopColor={nearWater(paper, ground)} />
+                <Stop offset="1" stopColor={nearWater(paper, ground)} stopOpacity={0} />
               </LinearGradient>
             </Defs>
             <Path d={`M${BITE} 0H${width - BITE}A${BITE} ${BITE} 0 0 0 ${width} ${BITE}V${SPILL}H0V${BITE}A${BITE} ${BITE} 0 0 0 ${BITE} 0Z`} fill="url(#stub-sea)" />

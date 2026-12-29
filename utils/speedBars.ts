@@ -2,6 +2,8 @@
 export interface SpeedPoint {
   at: number;
   value: number;
+  /** Upload at the same moment, where it is read. */
+  up?: number;
 }
 
 /**

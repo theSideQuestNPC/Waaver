@@ -10,16 +10,16 @@ const SHAPES = {
   burst: [8, 40, 8],
   c9: [6, 42, 6],
   c8: [7, 42, 5],
-  c7: [5, 42, 6],
-  // More of the Material shape family: a twelve-lobed sunny, a fat five-petal flower, a puffy nine-lobed cookie, a rounded triangle and an oval. Nothing with four points.
+  c7: [9, 42, 4],
+  // More of the Material shape family: a twelve-lobed sunny, a fat six-petal flower, a puffy nine-lobed cookie, a rounded triangle and an oval. Nothing with four or five points.
   sunny: [12, 41, 4],
-  flower: [5, 33, 14],
+  flower: [6, 34, 12],
   puffy: [9, 39, 5],
   tri: [3, 36, 13],
   hex: [6, 42, 2.5, 0],
   oval: [2, 39, 7, Math.PI / 2],
   // Plump, cloud-like members for the settings pages: round bumps with soft pinches. The 5th number switches that on.
-  p5: [5, 42, 5, 0, 1],
+  p5: [6, 42, 5, 0, 1],
   p6: [6, 43, 4.5, 0, 1],
   p7: [7, 43, 4.5, 0, 1],
   p8: [8, 43, 4, 0, 1],

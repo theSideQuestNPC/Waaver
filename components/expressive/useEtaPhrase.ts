@@ -6,7 +6,7 @@ import { etaLabelSecs, etaPhrase, etaSecs, formatEta, smoothRate } from '../../u
  * over a few seconds so a spike doesn't swing the answer, the words only change when the time moves by 10%, and a
  * transfer that should be running but gets no bytes for 30 seconds says it is waiting instead of guessing.
  */
-export function useEtaPhrase(remainingBytes: number | null, bps: number, running: boolean): string | null {
+export function useEtaPhrase(remainingBytes: number | null, bps: number, running: boolean, finishWord?: (at: string) => string): string | null {
   const smooth = useRef<number | null>(null);
   const lastAt = useRef(Date.now());
   const lastByte = useRef(Date.now());
@@ -31,11 +31,15 @@ export function useEtaPhrase(remainingBytes: number | null, bps: number, running
   const secs = remainingBytes != null ? etaSecs(remainingBytes, smooth.current ?? 0) : -1;
   const label = formatEta(secs, prevLabel.current);
   prevLabel.current = Number.isFinite(etaLabelSecs(label)) ? label : null;
-  return etaPhrase({
+  const phrase = etaPhrase({
     remainingBytes,
     smoothedBps: smooth.current ?? 0,
     running,
     idleSecs: running ? (now - lastByte.current) / 1000 : null,
     prevLabel: prevLabel.current,
   });
+  // The clock time, from the same steady estimate as the words. None past a day, or with no estimate.
+  const left = prevLabel.current ? etaLabelSecs(prevLabel.current) : NaN;
+  if (!finishWord || !phrase || !running || !(left > 0 && left < 86400)) return phrase;
+  return `${phrase} · ${finishWord(new Date(now + left * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}`;
 }

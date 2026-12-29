@@ -34,7 +34,9 @@ export function WavyProgress({ progress, color, active = false, amplitude = 4, w
   const height = 2 * amplitude + stroke + 2;
   const base = amplitude + stroke / 2 + 1;
   const amount = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
-  const filled = Math.round(Math.max(0, width - 12) * amount);
+  // Full: the wave runs to the very end, with no stop mark and no track after it.
+  const full = amount >= 1;
+  const filled = Math.round(Math.max(0, width - (full ? 0 : 12)) * amount);
   const moving = active && !reduce && filled > 0;
 
   const phase = useSharedValue(0);
@@ -99,8 +101,12 @@ export function WavyProgress({ progress, color, active = false, amplitude = 4, w
           <AnimatedPath animatedProps={lineProps} stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" fill="none" />
         </Svg>
       ) : null}
-      <Animated.View style={[styles.thumb, { top: -2, height: height + 4, backgroundColor: color }, thumbStyle]} />
-      <Animated.View style={[styles.track, { top: (height - stroke) / 2, height: stroke, backgroundColor: color }, trackStyle]} />
+      {full ? null : (
+        <>
+          <Animated.View style={[styles.thumb, { top: -2, height: height + 4, backgroundColor: color }, thumbStyle]} />
+          <Animated.View style={[styles.track, { top: (height - stroke) / 2, height: stroke, backgroundColor: color }, trackStyle]} />
+        </>
+      )}
     </View>
   );
 }

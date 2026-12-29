@@ -31,6 +31,7 @@ const SMALL_MAX = 32;
 const SEA_SMALL =
   'M418.94 256.3A26 26 0 0 1 462.89 269.93A66 66 0 0 1 429.3 340.11A20 20 0 0 0 419.63 363.46A66 66 0 0 1 337.46 445.63A20 20 0 0 0 314.11 455.3A66 66 0 0 1 197.89 455.3A20 20 0 0 0 174.54 445.63A66 66 0 0 1 92.37 363.46A20 20 0 0 0 82.7 340.11A66 66 0 0 1 49.11 269.93A26 26 0 0 1 93.06 256.3L204.38 367.62A73 73 0 0 0 307.62 367.62Z';
 
+
 /** The two colours of the mark: its own violets, or in the Expressive look the theme's primary (arrow) and a softer primary (wave). */
 export function useMarkColors(): { wave: string; arrow: string; tile: string; ripple: string } {
   const { roles, expressive, dark } = useTheme();
