@@ -3,7 +3,7 @@ import { Animated, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomTabBarProps } from 'expo-router/build/layouts/Tabs';
 import { useTheme } from '../../context/ThemeContext';
-import { DOCK_SHADOW, dockInk, dockSelected, dockSurface, type ExpressiveRoles } from '../../constants/expressivePalette';
+import { DOCK_DROP, DOCK_SHADOW, dockInk, dockSelected, dockSurface, type ExpressiveRoles } from '../../constants/expressivePalette';
 import { alpha, spacing, type } from '../../constants/theme';
 import { WaaverIcon, type WaaverIconName } from '../WaaverIcon';
 import { PressableScale } from '../ui/PressableScale';
@@ -164,10 +164,8 @@ function Dock(props: BarProps) {
         haptic="tap"
         accessibilityRole="button"
         accessibilityLabel="Add a link or torrent"
-        style={styles.fab}
+        style={[styles.fab, { filter: DOCK_DROP }]}
       >
-        {/* The Add shape is drawn in SVG, so its shadow comes from a round plate under it. */}
-        <View style={[styles.plate, { width: dockH, height: dockH, borderRadius: dockH / 2 }]} />
         <MorphShape size={dockH} fill={r.c} ink={r.con}>
           {(ink) => <WaaverIcon name="plus" size={30} color={ink} />}
         </MorphShape>
@@ -210,7 +208,6 @@ const makeDockStyles = (r: ExpressiveRoles, dockH: number, narrow: boolean) =>
     // Floats over the screen: nothing is drawn behind the dock, so lists scroll underneath it.
     outer: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md },
     dock: { flex: 1, height: dockH, borderRadius: dockH / 2, backgroundColor: dockSurface(r), padding: DOCK_PAD, flexDirection: 'row', boxShadow: DOCK_SHADOW }, // design-exception: dock 64 high, fully rounded
-    plate: { position: 'absolute', boxShadow: DOCK_SHADOW },
     slot: { height: '100%' },
     fill: { flex: 1 },
     item: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: narrow ? spacing.xs : spacing.sm, borderRadius: (dockH - 2 * DOCK_PAD) / 2 }, // design-exception: selected pill inside the 64 dock
@@ -237,16 +234,13 @@ function TileDock(props: BarProps) {
   const sel = dockSelected(r);
   const activeName = props.state.routes[props.state.index]?.name;
   const h = dockHeight - 2 * DOCK_PAD;
-  const search = items.find((i) => i.name === 'search');
-  const main = items.filter((i) => i !== search);
   // On Waves the details panel holds the right side; the dock centres over the list, never over the panel.
   const paneWidth = usePaneWidth(width);
   const beside = activeName === 'index' && width >= SPLIT_MIN_WIDTH ? paneWidth : 0;
   return (
     <View pointerEvents="box-none" style={[tileStyles.wrap, { paddingBottom: Math.max(insets.bottom, spacing.sm), paddingRight: spacing.md + beside }]}>
-      {[main, search ? [search] : []].map((group, g) => (
-      <View key={g} style={[tileStyles.dock, { backgroundColor: dockSurface(r), borderRadius: dockHeight / 2 }]}>
-        {group.map((item) => {
+      <View style={[tileStyles.dock, { backgroundColor: dockSurface(r), borderRadius: dockHeight / 2 }]}>
+        {items.map((item) => {
           const selected = item.name === activeName;
           const badgeText = badgeLabel(item.badge ?? 0);
           const color = selected ? sel.fg : dockInk(r);
@@ -280,15 +274,12 @@ function TileDock(props: BarProps) {
             </PressableScale>
           );
         })}
-        {g === 1 || !search ? (
-          <PressableScale onPress={add} haptic="tap" accessibilityRole="button" accessibilityLabel="Add a link or torrent">
-            <MorphShape size={h} fill={r.c} ink={r.con}>
-              {(ink) => <WaaverIcon name="plus" size={Math.round(h * 0.54)} color={ink} />}
-            </MorphShape>
-          </PressableScale>
-        ) : null}
       </View>
-      )).slice(0, search ? 2 : 1)}
+      <PressableScale onPress={add} haptic="tap" accessibilityRole="button" accessibilityLabel="Add a link or torrent" style={tileStyles.add}>
+        <MorphShape size={dockHeight} fill={r.c} ink={r.con}>
+          {(ink) => <WaaverIcon name="plus" size={Math.round(h * 0.54)} color={ink} />}
+        </MorphShape>
+      </PressableScale>
     </View>
   );
 }
@@ -296,6 +287,7 @@ function TileDock(props: BarProps) {
 const makeTileStyles = () => StyleSheet.create({
   wrap: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md },
   dock: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, padding: DOCK_PAD, flexShrink: 1, boxShadow: DOCK_SHADOW },
+  add: { filter: DOCK_DROP },
   slot: { flexShrink: 1 },
   tile: { maxWidth: '100%', paddingHorizontal: spacing.xs, alignItems: 'center', justifyContent: 'center' },
   tileOpen: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.xl },

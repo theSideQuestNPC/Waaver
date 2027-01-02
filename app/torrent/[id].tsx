@@ -15,6 +15,8 @@ import { ThemeColors, spacing, type } from '../../constants/theme';
 import { formatProgressPercent, formatSpeed } from '../../constants/format';
 import { haptic } from '../../constants/haptics';
 import { formatBytes } from '../../constants/format';
+import { formatEta } from '../../constants/format';
+import { fullWhen } from '../../utils/stats/format';
 import { PixelIcon } from '../../components/PixelIcon';
 import { SubtitleSheet } from '../../components/subtitles/SubtitleSheet';
 import { MultiSubtitleSheet } from '../../components/subtitles/MultiSubtitleSheet';
@@ -142,6 +144,18 @@ interface Notice {
   text: string;
   actionLabel?: string;
   onAction?: () => void;
+}
+
+/** What a seeding torrent has to say for itself. A time or amount the engine does not know is left out. */
+function seedFacts(snap: { finishedAt?: number; activeSecs?: number; sessionBytes?: number; uploadedBytes: number; ratio: number }) {
+  const { finishedAt, activeSecs = 0, sessionBytes = 0, uploadedBytes, ratio } = snap;
+  const finished = fullWhen(finishedAt);
+  return [
+    finished ? { label: 'Finished', value: finished } : null,
+    activeSecs > 0 && sessionBytes > 0 ? { label: 'Average speed', value: formatSpeed(sessionBytes / activeSecs) } : null,
+    activeSecs > 0 ? { label: 'Download time', value: formatEta(activeSecs) } : null,
+    { label: 'Sent', value: `${formatBytes(uploadedBytes)} ${String.fromCharCode(183)} ratio ${ratio.toFixed(2)}` },
+  ].filter((f): f is { label: string; value: string } => f !== null);
 }
 
 export default function TorrentDetailScreen() {
@@ -1285,6 +1299,7 @@ export default function TorrentDetailScreen() {
         sessionBytes={snap.sessionBytes}
         peers={detail.peers}
         seedBps={snap.state === 'SEEDING' ? snap.upBps : undefined}
+        facts={snap.state === 'SEEDING' ? seedFacts(snap) : undefined}
         sizeText={snap.totalBytes > 0 ? `${formatBytes(snap.progressBytes)} / ${formatBytes(snap.totalBytes)}` : undefined}
       >
         {compact && !expressive && snap.state === 'DOWNLOADING' ? <CompactLine down={snap.downBps} up={snap.upBps} etaSecs={snap.etaSecs > 0 ? snap.etaSecs : undefined} bolt={boosting} /> : null}

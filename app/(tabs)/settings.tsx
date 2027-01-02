@@ -30,7 +30,7 @@ import { spacing, type } from '../../constants/theme';
 import { mixHex } from '../../constants/expressivePalette';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useResponsive } from '../../hooks/useResponsive';
-import { audioCopy, banners, watchCopy } from '../../constants/copy';
+import { settingsAbout, audioCopy, banners, watchCopy } from '../../constants/copy';
 import { useWatches } from '../../utils/watch/store';
 import { useUpdatePrefs } from '../../utils/prefs/update';
 import { useStatsPrefs } from '../../utils/stats/prefs';
@@ -77,7 +77,9 @@ interface RowSpec {
 const SettingsRow = React.memo(function SettingsRow({ icon, title, value, route }: RowSpec) {
   const router = useRouter();
   const onPress = useCallback(() => router.push(`/settings/${route}` as never), [router, route]);
-  return <ListRow icon={icon} title={title} value={value} onPress={onPress} />;
+  // The landscape tablet's wider column has room to say what is behind each row.
+  const { tablet, width } = useResponsive();
+  return <ListRow icon={icon} title={title} subtitle={tablet && width >= 900 ? settingsAbout[route] : undefined} value={value} onPress={onPress} />;
 });
 
 /** The captain's card at the top: emblem, name, rank. Opens the profile with its medals. */
@@ -393,7 +395,7 @@ export default function SettingsIndex() {
     <Screen title={expressive ? undefined : 'SETTINGS'} edges={EDGES_NO_BOTTOM} contentStyle={styles.body}>
       <View style={columns ? styles.columns : styles.body}>
       {columns ? (
-        <View style={styles.column}>
+        <View style={styles.sideColumn}>
           {header}
           <ScrollView showsVerticalScrollIndicator={false} overScrollMode="never" style={styles.body} contentContainerStyle={[styles.side, { paddingBottom: dockRoom }]} keyboardShouldPersistTaps="handled">
             <NeedsAttention />
@@ -403,7 +405,7 @@ export default function SettingsIndex() {
         </View>
       ) : null}
       {/* On a landscape tablet the search field stays above the settings it searches. */}
-      <View style={columns ? styles.column : styles.body}>
+      <View style={columns ? styles.mainColumn : styles.body}>
       {columns ? <View style={styles.sideTop}>{searchBar}</View> : null}
       <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} overScrollMode="always" bounces
         ref={scrollRef}
@@ -530,7 +532,8 @@ const styles = StyleSheet.create({
   stopSection: { marginTop: spacing.xxl },
   full: { maxWidth: '100%' },
   columns: { flex: 1, flexDirection: 'row' },
-  column: { flex: 1 },
+  sideColumn: { flex: 2 },
+  mainColumn: { flex: 3 },
   sideTop: { paddingHorizontal: spacing.xl, paddingTop: spacing.xxl },
   side: { paddingHorizontal: spacing.xl, paddingTop: spacing.sm, gap: spacing.lg },
 });

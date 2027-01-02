@@ -344,7 +344,7 @@ Waaver's default look (Material 3 Expressive). Classic keeps everything above as
 - **Motion** stops with reduce motion on, as everywhere else.
 
 ### Tablet, dock and worlds
-- The dock casts `DOCK_SHADOW`. On tablets Search and Add sit in their own dock beside the main one.
+- The dock casts `DOCK_SHADOW`.
 - The side pane is resized with `layout/PaneHandle.tsx`, between the `paneLimits`; the width is kept.
 - Snackbars are centred and never wider than `SNACK_MAX_WIDTH`.
 - Pals cross slowly, pause and breathe; water pals stay in the water.

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
@@ -17,16 +17,22 @@ export function SpeedGraph({ points, now, height, line, up, tipInk }: { points: 
   const reduce = useReduceMotion();
   const slide = useSharedValue(0);
   const last = points[points.length - 1]?.at ?? 0;
-  // A new reading arrives a step to the right and glides in.
+  // The line scrolls at the pace of the clock and keeps going past the next reading, so a late one never stalls it.
+  const before = useRef(last);
   useEffect(() => {
+    const gap = Math.min(3000, Math.max(500, last - before.current || 1000)); // design-exception: readings are about a second apart
+    before.current = last;
     if (!width || reduce) return;
-    slide.value = width / 60;
-    slide.value = withTiming(0, { duration: 1000, easing: Easing.linear }); // design-exception: one reading a second
+    const perMs = (width - width / 60) / WINDOW_MS;
+    slide.value = perMs * gap;
+    slide.value = withTiming(-perMs * 4000, { duration: gap + 4000, easing: Easing.linear }); // design-exception: runs on through a few missed readings
   }, [last, width, reduce, slide]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: slide.value }] }));
-  const g = graphPaths(points, now, WINDOW_MS, width, height);
+  // Drawn up to the newest reading, a step short of the edge: the next one slides in from there.
+  const at0 = reduce ? now : last || now;
+  const g = graphPaths(points, at0, WINDOW_MS, reduce ? width : width - width / 60, height);
   const nearest = (x: number) => {
-    const at = now - WINDOW_MS + (x / width) * WINDOW_MS;
+    const at = at0 - WINDOW_MS + (x / width) * WINDOW_MS;
     return points.reduce<SpeedPoint | null>((best, p) => (!best || Math.abs(p.at - at) < Math.abs(best.at - at) ? p : best), null);
   };
   return (

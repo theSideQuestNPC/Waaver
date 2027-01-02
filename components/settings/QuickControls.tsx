@@ -55,7 +55,7 @@ const SWAP = LinearTransition.springify().damping(17).stiffness(320).mass(0.7);
 const COME = ZoomIn.springify().damping(14).stiffness(320).mass(0.6);
 const GO = ZoomOut.duration(120); // design-exception: a removed tile is gone before the next one slides into its place
 
-function Tile({ id, face, onRemove, wide }: { id: QuickControlId; face: Face; onRemove?: () => void; wide?: boolean }) {
+function Tile({ id, face, onRemove, wide, height }: { id: QuickControlId; face: Face; onRemove?: () => void; wide?: boolean; height?: number }) {
   const { roles, dark, colors } = useTheme();
   const accent = useSettingAccent();
   const compact = useUiLayout() === 'compact';
@@ -69,7 +69,7 @@ function Tile({ id, face, onRemove, wide }: { id: QuickControlId; face: Face; on
   const value = face.value ?? (face.on ? 'On' : 'Off');
   return (
     <PressableScale
-      style={[styles.tile, wide && styles.tileWide, compact && styles.tileCompact, { backgroundColor: bg, borderRadius: on && !onRemove ? 36 : 22 }]} // design-exception: a control that is on turns into a pill
+      style={[styles.tile, wide && styles.tileWide, compact && styles.tileCompact, height ? { height } : null, { backgroundColor: bg, borderRadius: on && !onRemove ? 36 : 22 }]} // design-exception: a control that is on turns into a pill
       haptic={onRemove || face.on !== undefined ? 'select' : 'tap'}
       onPress={onRemove ?? face.press}
       accessibilityRole={face.on !== undefined && !onRemove ? 'switch' : 'button'}
@@ -99,6 +99,7 @@ interface LiveProps {
   id: QuickControlId;
   onRemove?: () => void;
   wide?: boolean;
+  height?: number;
 }
 
 /** Pause all, or Resume all once nothing runs. Reads the list itself, so its ticks redraw this one tile only. */
@@ -255,7 +256,7 @@ function useFaces(): Record<Exclude<QuickControlId, LiveId>, Face> {
 }
 
 /** The tiles at the top of Settings. While `editing`, a tap takes one out and the chips under them put more in.
- *  `wide` is the landscape tablet's column: three across, and its own, longer list. */
+ *  `wide` is the landscape tablet's column: it fills the height, with its own, longer list. */
 export function QuickControls({ editing, wide = false, trailing }: { editing: boolean; wide?: boolean; /** Buttons beside the section's name. */ trailing?: React.ReactNode }) {
   const prefs = useQuickControls();
   const ids = wide ? prefs.tabletIds : prefs.ids;
@@ -263,14 +264,17 @@ export function QuickControls({ editing, wide = false, trailing }: { editing: bo
   const { expressive } = useTheme();
   const reduce = useReduceMotion();
   const faces = useFaces();
-  // The tablet's starting list shows as many rows as the screen holds without scrolling. A list the person edited shows whole.
-  const { height } = useWindowDimensions();
+  // The tablet's starting list fills the column, up to seven rows, without scrolling. A list the person edited shows whole.
+  const { height, width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const dockRoom = useDockClearance();
-  const rowH = useUiLayout() === 'compact' ? 66 : 80; // design-exception: a wide tile and its gap
+  const compact = useUiLayout() === 'compact';
   const untouched = wide && !editing && ids.join() === DEFAULT_TABLET_QUICK_CONTROLS.join();
-  const rows = Math.max(3, Math.floor((height - insets.top - ABOVE_GRID - dockRoom + 10) / rowH));
-  const shown = untouched ? ids.slice(0, rows * 3) : ids;
+  const room = height - insets.top - ABOVE_GRID - dockRoom + 10;
+  const rows = Math.max(3, Math.min(WIDE_ROWS, Math.floor(room / (compact ? 62 : 68)))); // design-exception: the shortest tile and its gap
+  const tileH = wide ? Math.round(Math.min(compact ? 70 : 90, Math.max(compact ? 50 : 56, room / rows - 10))) : undefined; // design-exception: tile height bounds
+  const across = width * 0.4 >= 500 ? 3 : 2; // design-exception: three tiles need this much of the two-fifths column
+  const shown = untouched ? ids.slice(0, rows * across) : ids;
   const rest = useMemo(() => QUICK_CONTROL_IDS.filter((id) => !ids.includes(id)), [ids]);
   if (!expressive || (ids.length === 0 && !editing && !trailing)) return null;
   const move = editing && !reduce;
@@ -284,8 +288,8 @@ export function QuickControls({ editing, wide = false, trailing }: { editing: bo
             const onRemove = editing ? () => save(ids.filter((x) => x !== id)) : undefined;
             const Live = id in LIVE ? LIVE[id as LiveId] : null;
             return (
-              <Animated.View key={id} style={[styles.cell, wide && styles.cellWide]} layout={move ? SWAP : undefined} entering={move ? COME : undefined} exiting={move ? GO : undefined}>
-                {Live ? <Live id={id} onRemove={onRemove} wide={wide} /> : <Tile id={id} face={faces[id as Exclude<QuickControlId, LiveId>]} onRemove={onRemove} wide={wide} />}
+              <Animated.View key={id} style={[styles.cell, wide && across === 3 && styles.cellThird]} layout={move ? SWAP : undefined} entering={move ? COME : undefined} exiting={move ? GO : undefined}>
+                {Live ? <Live id={id} onRemove={onRemove} wide={wide} height={tileH} /> : <Tile id={id} face={faces[id as Exclude<QuickControlId, LiveId>]} onRemove={onRemove} wide={wide} height={tileH} />}
               </Animated.View>
             );
           })}
@@ -323,16 +327,17 @@ function EmptyNote() {
 }
 
 /** The tablet column above the tiles: its title, the profile card and the section's name. */
-const ABOVE_GRID = 270; // design-exception: measured height above the quick controls
+const ABOVE_GRID = 240; // design-exception: measured height above the quick controls
+const WIDE_ROWS = 7; // design-exception: rows of quick controls on a tablet
 
 const styles = StyleSheet.create({
   section: { gap: 8 }, // design-exception: the same gap as every section on the page
   // Two equal columns that run to the card edges: each cell carries half the gap, the grid takes it back.
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5 }, // design-exception: half the tile gap
   cell: { width: '50%', padding: 5 }, // design-exception: half the tile gap each side
-  cellWide: { width: '33.333%' },
+  cellThird: { width: '33.333%' },
   tile: { height: 76, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }, // design-exception: quick tile 76 high
-  tileWide: { height: 70 }, // design-exception: tablet quick tile 70 high, so five rows fit
+  tileWide: { paddingHorizontal: 10 }, // design-exception: a little more room for words in the column
   tileCompact: { height: 56 }, // design-exception: compact quick tile 56 high
   circle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' }, // design-exception: the same 40 circle as every setting
   text: { flex: 1, minWidth: 0 },

@@ -55,7 +55,7 @@ export function PaneHandle({ live, width, min, max }: { live: SharedValue<number
 }
 
 const styles = StyleSheet.create({
-  // A 24 wide strip to grab, half over the gap beside the panel.
-  hit: { position: 'absolute', left: 0, top: '50%', marginTop: -spacing.huge, width: spacing.xl, height: 2 * spacing.huge, alignItems: 'center', justifyContent: 'center' },
+  // A strip to grab, centred in the gap: the panel's page starts `spacing.md` in from the panel's edge.
+  hit: { position: 'absolute', left: (spacing.md - spacing.xl) / 2, top: '50%', marginTop: -spacing.huge, width: spacing.xl, height: 2 * spacing.huge, alignItems: 'center', justifyContent: 'center' },
   grip: { width: 5, height: spacing.huge, borderRadius: 3 }, // design-exception: a 5 x 40 grip
 });

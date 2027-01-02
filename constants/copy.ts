@@ -3057,3 +3057,28 @@ export const gearCopy = {
   skyUse: 'Tap to use this sky',
   skyAuto: 'The sky the app picks for you',
 };
+
+/** What is behind each Settings row, by its route. Shown where the row is wide enough. */
+export const settingsAbout: Readonly<Record<string, string>> = {
+  interface: 'Colours, light and dark, fonts and app icon',
+  'interface-waves': 'Cards, tiles and what the Waves tab shows',
+  assistant: 'An optional AI helper with your own provider',
+  browser: 'Ad blocking, privacy and how pages open',
+  notifications: 'Which downloads tell you, and how',
+  sounds: 'Sound packs and vibration',
+  backup: 'Save or restore your settings and downloads',
+  'search-providers': 'Where Search looks for files',
+  feeds: 'Follow feeds and add matches by rule',
+  subtitles: 'Find and save subtitles for videos',
+  downloads: 'Where files go and what happens when done',
+  speed: 'Speed limits, queue size and seeding',
+  'video-sites': 'Quality, format and audio only',
+  scheduling: 'Start and stop downloads at set times',
+  watch: 'Get told when a title appears',
+  network: 'Wi-Fi, VPN and mobile data',
+  power: 'Battery and charging rules',
+  guide: 'Short tips for each feature',
+  about: 'Version, logs and licences',
+  developer: 'Tools for testing',
+  updates: 'New versions and refreshed lists',
+};

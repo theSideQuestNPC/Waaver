@@ -60,6 +60,8 @@ export interface WaveSpeedCardProps {
   flush?: boolean;
   /** A torrent that is giving back: the speed is upload, and one dot per column rolls along instead of filled columns. */
   seeding?: boolean;
+  /** Short facts under the bar, such as when it finished. */
+  facts?: readonly { label: string; value: string }[];
   /** Nothing is moving: what the same slots hold instead of the speed, so the card keeps its size. */
   idle?: WaveSpeedIdle;
 }
@@ -91,7 +93,7 @@ const DotColumn = memo(function DotColumn({ lit, only, styles }: { lit: number; 
   );
 });
 
-export function WaveSpeedCard({ bps, history, status, progress, progressText, actions, running, bleed, eta, dots, flush, idle, seeding }: WaveSpeedCardProps) {
+export function WaveSpeedCard({ bps, history, status, progress, progressText, actions, running, bleed, eta, dots, flush, idle, seeding, facts }: WaveSpeedCardProps) {
   const { roles } = useTheme();
   const r = useMemo(() => heroTileRoles(roles as ExpressiveRoles), [roles]);
   const reduce = useReduceMotion();
@@ -179,6 +181,17 @@ export function WaveSpeedCard({ bps, history, status, progress, progressText, ac
         </PopIn>
       ) : null}
 
+      {facts && facts.length > 0 ? (
+        <View style={styles.facts}>
+          {facts.map((f) => (
+            <View key={f.label} style={styles.fact} accessible accessibilityLabel={`${f.label}: ${f.value}`}>
+              <Text style={styles.axisText} numberOfLines={1}>{f.label}</Text>
+              <Text style={styles.etaText} numberOfLines={1} adjustsFontSizeToFit>{f.value}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
       {actions && actions.length > 0 ? (
         <PopIn index={4} grow={false} enabled={!flush}>
         <View style={styles.actions}>
@@ -229,6 +242,8 @@ const makeStyles = (r: ExpressiveRoles, short: boolean, compact: boolean) =>
     progress: { gap: 8 },
     progressText: { ...type.body, fontSize: 13, color: r.heron, opacity: 0.9 }, // design-exception: progress caption 13
     etaText: { ...type.bodyStrong, fontSize: 14, color: r.heron }, // design-exception: time-left sentence 14
+    facts: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 10 }, // design-exception: two facts a row
+    fact: { width: '50%', paddingRight: 8 }, // design-exception: half the card each
     actions: { flexDirection: 'row', gap: 10, marginTop: 2 },
     pill: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 38, paddingHorizontal: 14, borderRadius: 12, backgroundColor: alpha(r.heron, 0.16) }, // design-exception: assist chip 38 high, 12 corners
     pillText: { ...type.bodyStrong, fontSize: 14, color: r.heron }, // design-exception: pill label 15

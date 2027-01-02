@@ -2666,6 +2666,8 @@ export class MaglevMockEngine implements MaglevEngineApi {
         }
         this.pieceMatrices.set(id, matrix);
         this.meta.set(id, { pausedBy: state === 'PAUSED' ? 'user' : null, addedAt: seededAt - (parsed.length - index) });
+        // A finished sample also has the times a real finished torrent carries, so its detail page is whole.
+        if (downloaded >= total) Object.assign(this.metaOf(id), { finishedAt: seededAt - 3600, activeMs: Math.round(total / PACE) * 1000, sessionBytes: total });
         const peers = Math.max(0, Math.floor(Number(item.peers) || 0));
         const seeds = Math.max(0, Math.floor(Number(item.seeds) || 0));
         const uploadedBytes = Math.max(0, Math.floor(Number(item.uploadedBytes) || 0));

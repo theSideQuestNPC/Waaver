@@ -343,4 +343,6 @@ export function liftHex(hex: string): string {
 }
 
 /** The soft drop shadow under the dock and its Add button. */
-export const DOCK_SHADOW = '0px 4px 14px 0px rgba(0, 0, 0, 0.22)';
+export const DOCK_SHADOW = '0px 7px 18px 0px rgba(0, 0, 0, 0.28)';
+/** The same lift for the Add shape: it follows the outline, where a box shadow would draw a disc around it. */
+export const DOCK_DROP = 'drop-shadow(0px 6px 8px rgba(0, 0, 0, 0.3))';

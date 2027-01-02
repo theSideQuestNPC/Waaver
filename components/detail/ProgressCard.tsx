@@ -62,6 +62,8 @@ export interface ProgressCardProps {
   peers?: readonly DetailPeer[];
   /** Set only while seeding: the upload speed the card shows instead of the download's. */
   seedBps?: number;
+  /** Expressive: short facts under the bar, such as when it finished. */
+  facts?: readonly { label: string; value: string }[];
   /** Expressive: the card runs flush from the top of the screen and draws this header (back, actions) inside it. */
   bleed?: { topInset: number; header: React.ReactNode };
   /** Under the bar: the Compact line, or the torrent's limit row. */
@@ -69,7 +71,7 @@ export interface ProgressCardProps {
 }
 
 /** The progress card both transfer pages (and the previews in the Download page look sheet) draw: badge and percent, the bar, then what is under it. */
-export function ProgressCard({ badge, percent, percentLabel, progress, indeterminate, tone, flow = null, barLabel, accessibilityLabel, speedBps, moving, sizeText, remainingBytes, doneBytes = 0, activeSecs, sessionBytes, peers, seedBps, bleed, children }: ProgressCardProps) {
+export function ProgressCard({ badge, percent, percentLabel, progress, indeterminate, tone, flow = null, barLabel, accessibilityLabel, speedBps, moving, sizeText, remainingBytes, doneBytes = 0, activeSecs, sessionBytes, peers, seedBps, facts, bleed, children }: ProgressCardProps) {
   const pane = useContext(DetailPaneContext);
   const { colors, expressive, roles } = useTheme();
   const seeding = seedBps != null;
@@ -92,6 +94,7 @@ export function ProgressCard({ badge, percent, percentLabel, progress, indetermi
         eta={eta}
         dots
         seeding={seeding}
+        facts={facts}
         flush={paged}
         bleed={paged ? undefined : bleed}
       />

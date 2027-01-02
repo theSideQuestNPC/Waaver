@@ -300,8 +300,8 @@ export const Voyage = memo(function Voyage({ width, ink, paper, sail, lit, phase
       <View style={[styles.layer, { left: house, top: foot - tall }]}>
         <Svg width={HOUSE} height={tall} viewBox="0 0 24 32">
           {/* A halo in two steps: a landmark reads as the goal, not as background. */}
-          <Circle cx={12} cy={18} r={16} fill={glow ?? SUN} fillOpacity={0.16} />
-          <Circle cx={12} cy={18} r={11} fill={glow ?? SUN} fillOpacity={0.2} />
+          <Circle cx={12} cy={18} r={16} fill={glow ?? SUN} fillOpacity={lamp ? 0.04 : 0.16} />
+          <Circle cx={12} cy={18} r={11} fill={glow ?? SUN} fillOpacity={lamp ? 0.06 : 0.2} />
           <PropArt id={prop} far={far} paper={paper} glow={glow} />
         </Svg>
       </View>
@@ -309,13 +309,6 @@ export const Voyage = memo(function Voyage({ width, ink, paper, sail, lit, phase
       <View style={[styles.water, { left: -bleed, top: -HEAD, width: across, height: SEA_HEIGHT + HEAD }]} pointerEvents="none">
         <View style={[styles.layer, { left: bleed, top: HEAD }]}>
           <Animated.View style={[styles.layer, styles.ship, ship]}>
-            {/* Crystal and reef skies are nearly the ride's own colour: a pale glow keeps it clear. */}
-            {terrain === 'space' || terrain === 'deep' ? (
-              <Svg width={SHIP} height={SHIP} style={styles.layer}>
-                <Circle cx={SHIP / 2} cy={SHIP / 2} r={SHIP / 2} fill={sceneColors.snow} fillOpacity={0.3} />
-                <Circle cx={SHIP / 2} cy={SHIP / 2} r={SHIP * 0.38} fill={sceneColors.snow} fillOpacity={0.6} />
-              </Svg>
-            ) : null}
             {craft}
           </Animated.View>
         </View>
