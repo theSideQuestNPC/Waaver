@@ -12,11 +12,7 @@ Waaver is a fork of [Maglev](https://github.com/Kaos599/Maglev) by Kaos599. It k
 **Version 0.9.0:** no release APK yet, and checked in Expo Go only. See the [known limits](guide/privacy.md#known-limitations).
 
 <p align="center">
-  <picture><source media="(max-width: 700px)" srcset=".github/readme/features-m.svg"><img src=".github/readme/features.svg" alt="Core features: Waves, video sites, torrents, browser, search, share to Waaver, feeds and Radar, rules, quick controls, your colours, sounds and haptics, private" width="100%"></picture>
-</p>
-
-<p align="center">
-  <picture><source media="(max-width: 700px)" srcset=".github/readme/ticket-m.svg"><img src=".github/readme/ticket.svg" alt="Your ticket: tear it to paste or pause, watch the ship sail to the lighthouse, swipe the tiles, pull to refresh" width="100%"></picture>
+  <picture><source media="(max-width: 700px)" srcset=".github/readme/features-m.svg"><img src=".github/readme/features.svg" alt="Core features: Waves, video sites, torrents, browser, search, share to Waaver, feeds and Radar, rules, quick controls, your colours, sounds and haptics, private, widgets, tablets, worlds" width="100%"></picture>
 </p>
 
 <p align="center">
@@ -25,10 +21,6 @@ Waaver is a fork of [Maglev](https://github.com/Kaos599/Maglev) by Kaos599. It k
 
 <p align="center">
   <picture><source media="(max-width: 700px)" srcset=".github/readme/yours-m.svg"><img src=".github/readme/yours.svg" alt="Make it yours: nine palettes, light, dark or pure black, colour boldness, seven sound packs" width="100%"></picture>
-</p>
-
-<p align="center">
-  <picture><source media="(max-width: 700px)" srcset=".github/readme/voyage-m.svg"><img src=".github/readme/voyage.svg" alt="A cargo ship seen from the front, loaded with files. In the app, a ship sails as far as your downloads have got, then the lighthouse lights up" width="100%"></picture>
 </p>
 
 <p align="center">

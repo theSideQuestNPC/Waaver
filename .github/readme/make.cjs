@@ -1,13 +1,13 @@
 // Draws the README artwork in .github/readme/ (Material 3 Expressive, Ocean palette).
 // Run from the repository root after `npm i --no-save opentype.js@1`:  node .github/readme/make.cjs
 // Text is turned into paths so GitHub shows the app's fonts on every device. Each letter is drawn once per file and
-// reused, which keeps the files small. Only the ship moves, and it stops for reduced-motion readers.
+// reused, which keeps the files small. Nothing moves.
 const fs = require('fs');
 const path = require('path');
 const opentype = require('opentype.js');
 
 const root = process.cwd();
-const out = path.join(root, '.github', 'readme');
+const out = process.env.README_OUT || path.join(root, '.github', 'readme');
 const nm = (p) => path.join(root, 'node_modules', p);
 const load = (p) => {
   const b = fs.readFileSync(nm(p));
@@ -159,19 +159,11 @@ const BUILT_LABEL = 'Built on ' + BUILT.map((i) => i[0]).join(', ');
 }
 
 // ---- section headers, drawn into the picture below them so they cost no extra request
-// The Material 3 Expressive wavy progress bar: the done part waves, the rest is a flat track with a stop dot.
-const wavy = (x, y, w, fill) => {
-  const done = Math.round((w * 0.62) / 40) * 40;
-  let d = `M${x} ${y}q10 -14 20 0`;
-  for (let i = 20; i < done; i += 20) d += 't20 0';
-  return `<path d="${d}" fill="none" stroke="${fill}" stroke-width="9" stroke-linecap="round"/><path d="M${x + done + 18} ${y}H${x + w}" stroke="${fill}" stroke-width="9" stroke-linecap="round" opacity=".35"/><circle cx="${x + w}" cy="${y}" r="4.5" fill="${fill}"/>`;
-};
 const HEADS = {
-  features: { fill: C.orange, on: ON.orange, chip: '12 THINGS IT DOES', ic: 'star-four-points', title: 'Core features', desc: 'Everything a download needs, from the first link to the finished file.', shapes: [['puffy', 'download'], ['sunny', 'magnet'], ['flower', 'web']] },
+  features: { fill: C.orange, on: ON.orange, chip: '15 THINGS IT DOES', ic: 'star-four-points', title: 'Core features', desc: 'Everything a download needs, from the first link to the finished file.', shapes: [['puffy', 'download'], ['sunny', 'magnet'], ['flower', 'web']] },
   look: { fill: C.teal, on: ON.teal, chip: 'MATERIAL 3 EXPRESSIVE', ic: 'palette', title: 'A quick look', desc: 'Big numbers, soft shapes and your own colours, in light or dark.', shapes: [['flower', 'palette'], ['c8', 'white-balance-sunny'], ['p10', 'shape']] },
   start: { fill: C.blue, on: ON.blue, chip: '3 STEPS', ic: 'rocket-launch', title: 'Get started', desc: 'Try the interface on your own phone with sample data. No account needed.', shapes: [['c9', 'qrcode'], ['burst', 'cellphone'], ['p8', 'play']] },
   more: { fill: C.high, on: C.ink, chip: 'GUIDES', ic: 'book-open-variant', title: 'Read more', desc: 'For people who use Waaver and people who want to build it.', shapes: [['sunny', 'help'], ['puffy', 'shield-check'], ['flower', 'code-tags']] },
-  ticket: { fill: C.blue, on: ON.blue, chip: 'THE HOME SCREEN', ic: 'ticket-confirmation', title: 'Your ticket', desc: 'The top of Waves is a ticket. Watch it to see how far you are. Tear it to act.', shapes: [['sunny', 'ferry'], ['puffy', 'lighthouse'], ['flower', 'gesture-swipe']] },
   yours: { fill: C.orange, on: ON.orange, chip: 'NINE PALETTES', ic: 'brush', title: 'Make it yours', desc: 'Pick a palette or mix your own three colours, then choose how the app sounds.', shapes: [['c8', 'palette'], ['flower', 'music'], ['p10', 'white-balance-sunny']] },
 };
 const SPOTS = [C.ink, C.deep, C.blue];
@@ -190,7 +182,6 @@ const header = (key, narrow) => {
   b += rect(x, 36, cw, 48, 24, C.deep) + icon(h.ic, x + 30, 60, 24, C.ink) + text(h.chip, x + 52, 67, 20, C.ink, F.xb);
   b += text(h.title, x, narrow ? 196 : 180, narrow ? 92 : 104, h.on, F.title);
   wrap(h.desc, narrow ? 520 : 640, 27, F.b).forEach((l, i) => { b += text(l, x, (narrow ? 250 : 224) + i * 36, 27, h.on, F.b); });
-  b += wavy(x + 5, narrow ? 346 : 298, narrow ? 510 : 560, h.on);
   return { b, height, label: `${h.title}. ${h.desc}` };
 };
 const under = (top, body) => `<g transform="translate(0 ${top})">${body}</g>`;
@@ -209,6 +200,9 @@ const FEATURES = [
   ['Your colours', 'Material 3 Expressive with nine palettes or your own. Light and dark.', 'palette', 'flower', 'orange'],
   ['Sounds and haptics', 'Seven sound packs and vibration, each with its own switch.', 'music', 'p8', 'blue'],
   ['Private', 'Stays on your phone. No ads, no analytics, no trackers.', 'shield-check', 'puffy', 'teal'],
+  ['Widgets', 'Downloads, paste and add on your home screen, with your ride and landmark.', 'widgets', 'c9', 'orange'],
+  ['Tablets', 'Side by side panes you can resize, a second dock and keyboard shortcuts.', 'tablet', 'p10', 'blue'],
+  ['Worlds', 'Skies, rides and pals that travel along as your downloads do.', 'ferry', 'c8', 'teal'],
 ];
 const FEATURES_LABEL = 'Core features: ' + FEATURES.map((f) => f[0]).join(', ');
 const lines = (s, max, limit, size, x, y, step) => {
@@ -224,7 +218,7 @@ const lines = (s, max, limit, size, x, y, step) => {
     b += rect(x + 4, y + 4, 388, 328, 46, C.surface) + shape(kind, x + 78, y + 78, 96, C[tone]) + icon(ic, x + 78, y + 78, 44, ON[tone]);
     b += text(title, x + 32, y + 172, 34, C.ink, F.xb) + lines(desc, 336, 4, 23, x + 32, y + 212, 31);
   });
-  save('features', 1200, head.height + 14 + 1364, `${head.label} ${FEATURES_LABEL}`, head.b + under(head.height + 14, b));
+  save('features', 1200, head.height + 14 + Math.ceil(FEATURES.length / 3) * 342 - 4, `${head.label} ${FEATURES_LABEL}`, head.b + under(head.height + 14, b));
 }
 {
   const head = header('features', true);
@@ -296,19 +290,6 @@ const cards = (list, narrow, cols) => {
   return { b, height: rows * (tall + 12) - 12 };
 };
 
-// ---- the home screen ticket
-const TICKET = [
-  ['Tear to act', 'Pull the stub left to paste a link, or right to pause or resume everything.', 'content-cut', 'sunny', 'orange'],
-  ['The voyage', 'The ship sails as far as your downloads have got. The lighthouse lights up when all are in.', 'ferry', 'puffy', 'blue'],
-  ['Swipe the tiles', 'Speed, storage, a speed test and today’s total share one spot.', 'gesture-swipe-horizontal', 'c8', 'teal'],
-  ['Pull to refresh', 'Pull down at the top and the ship crosses the water once.', 'refresh', 'flower', 'orange'],
-];
-for (const [name, narrow] of [['ticket', false], ['ticket-m', true]]) {
-  const head = header('ticket', narrow);
-  const grid = cards(TICKET, narrow, 2);
-  save(name, narrow ? 600 : 1200, head.height + 14 + grid.height, `${head.label} ${TICKET.map((t) => `${t[0]}: ${t[1]}`).join(' ')}`, head.b + under(head.height + 14, grid.b));
-}
-
 // ---- your colours: the app's own nine palettes, read from the app so they never drift
 const THEME_SRC = fs.readFileSync(path.join(root, 'constants', 'themeM3.ts'), 'utf8');
 const PALETTES = [...THEME_SRC.matchAll(/^  (\w+): \{ primary: '(#\w{6})', secondary: '(#\w{6})', tertiary: '(#\w{6})' \}/gm)]
@@ -369,52 +350,4 @@ GUIDES.forEach(([name, title, desc, ic, kind, tone]) => {
   save(name, 520, 160, `${title}: ${desc}`, body);
 });
 
-// ---- the ship: front on, carrying your files (the app's ferry, SailStrip.tsx, grown into a cargo ship)
-const SHIP_SAYS = 'In the app, a ship sails as far as your downloads have got. When they all arrive, the lighthouse lights up.';
-const SHIP_LABEL = 'A cargo ship seen from the front, loaded with files. ' + SHIP_SAYS;
-// The far lighthouse the app's ship sails to, from the app's own drawing.
-const STRIP_SRC = fs.readFileSync(path.join(root, 'components', 'expressive', 'SailStrip.tsx'), 'utf8');
-const stripShape = (name) => {
-  const found = STRIP_SRC.match(new RegExp(`const ${name} = '([^']+)'`));
-  if (!found) throw new Error('no ' + name);
-  return found[1];
-};
-const lighthouse = (x, base, s, beam) =>
-  `<g transform="translate(${x} ${base - 32 * s}) scale(${s})"><path d="M12 8.6L${beam} 2V16Z" fill="${C.orange}" opacity=".35"/><path d="${stripShape('ROCK')}" fill="${C.ink}"/><path d="${stripShape('TOWER')}" fill="${C.ink}"/><circle cx="12" cy="8.6" r="2" fill="${C.orange}"/></g>`;
-// Drawn once for the wide banner, around x 862; the tall one moves it.
-const cargo = () => {
-  let ship = rect(790, 62, 144, 68, 24, C.ink) + rect(852, 38, 20, 32, 8, C.ink) + shape('p8', 862, 34, 30, C.teal);
-  for (let i = 0; i < 3; i++) ship += rect(806 + i * 40, 78, 32, 24, 9, C.deep);
-  const tones = { blue: C.blue, teal: C.teal, orange: C.orange, ink: C.ink, high: C.deep };
-  const stack = (row, y) => {
-    const cw = 84, gap = 6;
-    let x = 862 - (row.length * cw + (row.length - 1) * gap) / 2;
-    for (const [label, tone] of row) {
-      ship += rect(x, y, cw, 50, 12, tones[tone]) + text(label, x + cw / 2, y + 33, 22, tone === 'high' ? C.ink : C.deep, F.xb, 'middle');
-      x += cw + gap;
-    }
-  };
-  stack([['ISO', 'high'], ['MP4', 'orange'], ['ZIP', 'blue']], 118);
-  stack([['APK', 'teal'], ['MKV', 'ink'], ['PDF', 'high'], ['MP3', 'orange'], ['TAR', 'blue']], 174);
-  stack([['FLAC', 'blue'], ['EPUB', 'orange'], ['MOV', 'teal'], ['7Z', 'high'], ['SRT', 'ink']], 230);
-  // hull, seen from the bow: a flared deck that narrows to the water
-  ship += `<path d="M590 290H1134Q1152 292 1142 310C1098 390 1000 436 862 440C724 436 626 390 582 310Q572 292 590 290Z" fill="${C.deep}"/>`;
-  ship += rect(578, 280, 568, 24, 12, C.ink) + mark(824, 312, 0.148);
-  rules.add('@keyframes ride{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}');
-  return `<g style="animation:ride 4.5s ease-in-out infinite">${ship}</g>`;
-};
-{
-  let b = shape('sunny', 862, 190, 470, C.high);
-  b += text('Your files,', 64, 112, 74, C.ink, F.title) + text('aboard.', 64, 190, 74, C.orange, F.title);
-  wrap(SHIP_SAYS, 400, 25).forEach((l, i) => { b += text(l, 66, 246 + i * 36, 25, C.ink); });
-  b += lighthouse(518, 376, 2.3, 50) + water(1200, 368, 460, 9, 200, C.teal, 9) + cargo() + water(1200, 414, 470, 11, 240, C.high, 7);
-  save('voyage', 1200, 450, SHIP_LABEL, framed(1200, 450, 56, C.sea, b));
-}
-{
-  let b = shape('sunny', 300, 440, 500, C.high);
-  b += text('Your files,', 40, 96, 72, C.ink, F.title) + text('aboard.', 40, 172, 72, C.orange, F.title);
-  wrap(SHIP_SAYS, 520, 26).forEach((l, i) => { b += text(l, 42, 222 + i * 36, 26, C.ink); });
-  b += lighthouse(532, 556, 2.3, -26) + water(600, 638, 730, 9, 200, C.teal, 9) + `<g transform="translate(-562 270)">${cargo()}</g>` + water(600, 684, 740, 11, 150, C.high, 7);
-  save('voyage-m', 600, 720, SHIP_LABEL, framed(600, 720, 48, C.sea, b));
-}
 console.log('ok', fs.readdirSync(out).filter((f) => f.endsWith('.svg')).join(' '));

@@ -23,7 +23,7 @@ Where to find each feature is given as the tab or Settings page. Tabs by default
 | Add several links | Paste many links at once. | Add button, "Add multiple links" |
 | Copied-link prompt | Offers to add a link you just copied. | Waves tab |
 | Share into Waaver | In any app, Share, choose Waaver. A magnet, `.torrent`, file link or web page is added or opens a card. The default is to download right away when the link is a video and notifications are on. | Android share sheet; Settings, Adding and finishing |
-| Ticket actions | Pull the ticket's left stub until it tears to paste a link, the right one to pause or resume all, or tap them. A ship on the ticket sails as far as your downloads have got. | Waves tab |
+| Ticket actions | Tap or pull the ticket's stubs to paste a link or to pause or resume all. A ship on the ticket sails as far as your downloads have got. | Waves tab |
 | Swipe actions | Swipe a card right to pause or resume, left to remove it from the list (files are kept). What each side does can be changed. | Waves tab; Settings, Appearance |
 | Hold a card | Opens a menu (open, share, details, remove). | Waves tab |
 | Estimated time left | Shown on active cards and on the detail screen, from the bytes left and the download speed, with "Calculating", "Almost complete" and a paused or stalled state. | Cards and detail |
@@ -99,6 +99,8 @@ Where to find each feature is given as the tab or Settings page. Tabs by default
 | Hero tiles | Swipe the Waves header between the speed tile, a storage tile, an overview and a network speed test; reorder or hide them. | Waves tab; Settings, Appearance |
 | Settings pages | Each group of settings has its own colour and soft shape, with explanations in tinted slices between the rows. | Settings |
 | Speed units | Show speeds in bytes, bits, kibibytes and more. | Settings, Appearance |
+| Home screen widgets | Downloads, paste and add on the home screen, in your colours with your ride and landmark. | Home screen |
+| Tablet layout | Resizable side pane, a second dock for Search and Add, and keyboard shortcuts. | Tablets |
 | Tabs, font, app icon | Choose and order tabs, the font style and the app icon. | Settings, Appearance |
 
 ## Assistant (experimental)
