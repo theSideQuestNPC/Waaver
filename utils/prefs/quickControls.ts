@@ -1,10 +1,12 @@
 /** Which quick controls Settings shows, in the order they were added. UI only. */
 import { useSyncExternalStore } from 'react';
-import { DEFAULT_QUICK_CONTROLS, QUICK_CONTROL_IDS, type QuickControlId } from '../../constants/quickControls.ts';
+import { DEFAULT_QUICK_CONTROLS, DEFAULT_TABLET_QUICK_CONTROLS, QUICK_CONTROL_IDS, type QuickControlId } from '../../constants/quickControls.ts';
 import { kvGet, kvSet } from './kv.ts';
 
 export interface QuickControlPrefs {
   ids: QuickControlId[];
+  /** The landscape tablet's own list. */
+  tabletIds: QuickControlId[];
   /** The download limit the Speed limit control last turned off, in bytes per second, so turning it on brings the same one back. */
   lastLimit: number;
 }
@@ -18,11 +20,13 @@ let cache: QuickControlPrefs | null = null;
 
 /** Unknown and repeated ids are dropped. An empty list is kept: it means the person removed every control. */
 export function normaliseQuickControls(raw: unknown): QuickControlPrefs {
-  const o = (raw && typeof raw === 'object' ? raw : {}) as { ids?: unknown; lastLimit?: unknown };
+  const o = (raw && typeof raw === 'object' ? raw : {}) as { ids?: unknown; tabletIds?: unknown; lastLimit?: unknown };
   const known = (id: unknown): id is QuickControlId => (QUICK_CONTROL_IDS as unknown[]).includes(id);
-  const ids = Array.isArray(o.ids) ? Array.from(new Set(o.ids.filter(known))) : [...DEFAULT_QUICK_CONTROLS];
+  const list = (v: unknown, first: readonly QuickControlId[]) => (Array.isArray(v) ? Array.from(new Set(v.filter(known))) : [...first]);
+  const ids = list(o.ids, DEFAULT_QUICK_CONTROLS);
+  const tabletIds = list(o.tabletIds, DEFAULT_TABLET_QUICK_CONTROLS);
   const lastLimit = typeof o.lastLimit === 'number' && Number.isFinite(o.lastLimit) && o.lastLimit > 0 ? o.lastLimit : FIRST_LIMIT;
-  return { ids, lastLimit };
+  return { ids, tabletIds, lastLimit };
 }
 
 function read(): QuickControlPrefs {

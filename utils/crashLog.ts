@@ -172,6 +172,8 @@ export function recordCrash(
     };
     const next = [...getCrashLog(), entry].slice(-MAX_CRASHES);
     kvSet(CRASH_LOG_KEY, JSON.stringify(next));
+    // Also to logcat, so the exported debug log has it beside the engine's errors.
+    console.warn(`crash (${entry.source}) ${entry.name}: ${entry.message}\n${entry.stack}`);
     return entry;
   } catch {
     return null;
@@ -232,6 +234,14 @@ interface ErrorUtilsLike {
  */
 export function installGlobalHandler(utils: ErrorUtilsLike | undefined = (globalThis as { ErrorUtils?: ErrorUtilsLike }).ErrorUtils): boolean {
   if (!utils || typeof utils.setGlobalHandler !== 'function') return false;
+  // React Native only tracks unhandled rejections in development, so a release build turns Hermes's tracker on.
+  if (typeof __DEV__ !== 'undefined' && !__DEV__) {
+    const hermes = (globalThis as { HermesInternal?: { enablePromiseRejectionTracker?: (o: object) => void } }).HermesInternal;
+    hermes?.enablePromiseRejectionTracker?.({
+      allRejections: true,
+      onUnhandled: (_id: number, e: unknown) => console.warn(`unhandled rejection: ${e instanceof Error ? e.stack : String(e)}`),
+    });
+  }
   const previous = utils.getGlobalHandler?.();
   utils.setGlobalHandler((error, isFatal) => {
     recordCrash(error, { isFatal: isFatal === true, source: 'global' });

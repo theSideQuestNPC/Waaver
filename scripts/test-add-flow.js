@@ -119,6 +119,13 @@ async function finder() {
   check('entries: never more than 500', buildQueueEntries(many).length === 500);
   check('a share id may only hold letters, digits, - and _', isSafeShareId('ab_C-9') && !isSafeShareId('../x') && !isSafeShareId('a b') && !isSafeShareId('') && !isSafeShareId('a'.repeat(65)));
 
+  const { groupByChoice } = await import('../utils/linkBatch.ts');
+  const picks = [{ key: 'a', kind: 'video' }, { key: 'b', kind: 'file' }, { key: 'c', kind: 'video' }, { key: 'd', kind: 'file' }];
+  const groups = groupByChoice(picks, new Map([['b', { quality: 'audio' }], ['c', { quality: 'audio' }], ['d', { folder: '/s' }]]), '720p', null);
+  const keys = (g) => g.map((x) => `${x.quality}:${x.folder ?? '-'}:${x.links.map((l) => l.key).join('')}`).join(' ');
+  check('own choices: one batch per quality and folder, and quality does not split a plain file', keys(groups) === '720p:-:ab audio:-:c 720p:/s:d', keys(groups));
+  check('own choices: none means one batch', groupByChoice(picks, new Map(), '720p', '/x').length === 1);
+
   const { batchUndoWindowMs, setRecommendedUndoTimeout, BATCH_UNDO_BASE_MS } = await import('../utils/undoWindow.ts');
   check('the batch Undo window is at least 8 s and follows a longer accessibility timeout', batchUndoWindowMs() >= 8000 && BATCH_UNDO_BASE_MS >= 8000 && (setRecommendedUndoTimeout(20000), batchUndoWindowMs() === 20000) && (setRecommendedUndoTimeout(null), batchUndoWindowMs() === 8000));
 

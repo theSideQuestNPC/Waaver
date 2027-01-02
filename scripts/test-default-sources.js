@@ -22,9 +22,9 @@ const check = (name, cond) => {
       return next(url, ctx);
     },
   });
-  const { PROVIDERS } = await import(path.join(root, 'utils/search/providers/index.ts'));
-  const { normalizeSearchPrefs } = await import(path.join(root, 'utils/prefs/search.ts'));
-  const { LATER_DEFAULTS } = await import(path.join(root, 'utils/prefs/search.ts'));
+  const { PROVIDERS } = await import(require('url').pathToFileURL(path.join(root, 'utils/search/providers/index.ts')).href);
+  const { normalizeSearchPrefs } = await import(require('url').pathToFileURL(path.join(root, 'utils/prefs/search.ts')).href);
+  const { LATER_DEFAULTS } = await import(require('url').pathToFileURL(path.join(root, 'utils/prefs/search.ts')).href);
   const on = PROVIDERS.filter((p) => p.enabledByDefault).map((p) => p.id).sort();
   // Defaults are only safe, trusted sources. Open-upload sites and DHT/aggregator indexes stay off.
   check('defaults are archive, gutenberg, knaben, librivox, nyaa, yts', on.join() === 'animetosho,archive,fitgirl,gutenberg,knaben,librivox,nyaa,yts', on.join());
@@ -40,7 +40,7 @@ const check = (name, cond) => {
   const kept = normalizeSearchPrefs({ enabled: ['knaben'] }, []);
   check('existing install gets gutenberg and librivox once', kept.enabled.includes('knaben') && LATER_DEFAULTS.every((id) => kept.enabled.includes(id)) && kept.enabled.length === 1 + LATER_DEFAULTS.length, kept.enabled.join());
   check('and records them as added', LATER_DEFAULTS.every((id) => kept.defaultsAdded.includes(id)));
-  const off = normalizeSearchPrefs({ enabled: ['knaben'], defaultsAdded: ['gutenberg', 'librivox'] }, []);
+  const off = normalizeSearchPrefs({ enabled: ['knaben'], defaultsAdded: [...LATER_DEFAULTS] }, []);
   check('turned off after being added stays off', off.enabled.join() === 'knaben');
   const partial = normalizeSearchPrefs({ enabled: ['knaben'], defaultsAdded: ['gutenberg'] }, []);
   check('only the not-yet-added one comes in', partial.enabled.includes('librivox') && !partial.enabled.includes('gutenberg'));

@@ -28,6 +28,8 @@ const SWEEP_EASING = Easing.bezier(0.4, 0, 0.2, 1);
 export type ProgressTone = 'download' | 'seed' | 'paused' | 'error';
 
 export interface ProgressBarProps {
+  /** A plain line, never the wave: for loading that is not a download. */
+  straight?: boolean;
   /** 0..1 */
   progress?: number;
   tone?: ProgressTone;
@@ -50,7 +52,7 @@ export interface ProgressBarProps {
   tint?: string;
 }
 
-export function ProgressBar({ progress = 0, tone = 'download', indeterminate = false, accessibilityLabel, decorative = false, testID, resetKey, flow = null, tint }: ProgressBarProps) {
+export function ProgressBar({ progress = 0, tone = 'download', indeterminate = false, accessibilityLabel, decorative = false, testID, resetKey, flow = null, tint, straight }: ProgressBarProps) {
   const { colors, expressive } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const [w, setW] = useState(0);
@@ -106,7 +108,7 @@ export function ProgressBar({ progress = 0, tone = 'download', indeterminate = f
   );
 
   // Sheet bar: a wave that moves only while bytes arrive, flat otherwise.
-  if (expressive && !indeterminate) {
+  if (expressive && !indeterminate && !straight) {
     return (
       <View
         testID={testID}

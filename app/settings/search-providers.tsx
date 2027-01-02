@@ -297,8 +297,8 @@ export default function SearchProvidersSettings() {
             value={prefs.resultNameLines}
             onChange={(resultNameLines) => update({ resultNameLines })}
           />
+          <Caption>How many lines a long result name can use in Search.</Caption>
         </Card>
-        <Caption>How many lines a long result name can use in Search.</Caption>
       </View>
 
       <View style={styles.section}>

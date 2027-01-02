@@ -3,7 +3,7 @@ import { HOLD_NOW, HoldChoice, holdLabel, isHeld, type HoldState } from '../comp
 import { askMobile } from '../utils/mobileAsk';
 import { addUpNext } from '../utils/upNext';
 import { noteMagnetSource } from '../utils/search/addedFrom';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import * as DocumentPicker from 'expo-document-picker';
@@ -26,7 +26,9 @@ import { AddFileRow } from '../components/add/AddFileRow';
 import { FolderRow, folderLine, folderSpoken } from '../components/files/FolderRow';
 import { UpRow } from '../components/files/UpRow';
 import { useFileBrowser } from '../components/files/useFileBrowser';
-import { dirName, tickState, tickTotals, toggleFiles } from '../utils/fileTree';
+import { dirName, showKind, SHOW_KINDS, tickState, tickTotals, toggleFiles, type ShowKind } from '../utils/fileTree';
+import { useResponsive } from '../hooks/useResponsive';
+import { useWideColumn } from '../components/layout/ContentColumn';
 import { SelectionCard } from '../components/add/SelectionCard';
 import { DebridChoice, type DebridStatus } from '../components/add/DebridChoice';
 import { Card } from '../components/settings/SettingsParts';
@@ -93,11 +95,16 @@ function friendlyFolder(path: string): string {
   return parts.length > 2 ? parts.slice(-2).join('/') : parts.join('/') || path;
 }
 
+const KIND_WORDS: Record<ShowKind, string> = { video: 'video', audio: 'music', subtitles: 'subtitles', image: 'pictures', other: 'other files' };
+
 export default function AddTorrentScreen() {
   const { colors, expressive } = useTheme();
   const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
   const router = useRouter();
   const barPadding = useBottomBarPadding();
+  const metrics = useResponsive();
+  // A wide tablet keeps the files on the left and everything about the choice on the right.
+  const wide = metrics.tablet && metrics.width >= 900;
   // Edge-to-edge Android does not resize for the keyboard, so lift the action bar by what the keyboard covers.
   const { ref: kbRef, inset: kbInset } = useKeyboardInset();
   const listRef = useRef<FlatList>(null);
@@ -969,6 +976,9 @@ export default function AddTorrentScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, meta, params.autostart, doesntFit]);
 
+  // Only the file picker uses the whole width; the other steps of this screen stay in the reading column.
+  useWideColumn(wide && !!meta && (phase === 'preview' || phase === 'adding'));
+
   // ---------- Preview ----------
   if ((phase === 'preview' || phase === 'adding') && meta) {
     const adding = phase === 'adding' || sending;
@@ -981,66 +991,64 @@ export default function AddTorrentScreen() {
     const mobileNote = mobileDataLine(onMeteredNetwork, settings.network.wifiOnly, selectedBytes);
     const prioFile = prioIndex === null ? null : meta.files.find((f) => f.index === prioIndex) ?? null;
 
-    const header = (
-      expressive ? (
-        <View style={styles.expressiveHeader}>
-          {choiceNode}
-          <AddHero
-            kicker="Choose files"
-            title={meta.name}
-            chips={[formatBytes(meta.totalBytes), `${meta.files.length} ${meta.files.length === 1 ? 'file' : 'files'}`, 'Torrent']}
-            onBack={close}
-            side={spacing.lg}
-          />
-          {riskyBanner}
-          <SelectionCard
-            selectedCount={selected.size}
-            fileCount={meta.files.length}
-            selectedBytes={selectedBytes}
-            totalBytes={meta.totalBytes}
-            admission={admission}
-            pendingNeed={pendingNeed}
-            stagingFactor={stagingFactor}
-            free={freeSpace}
-            browser={browser}
-            boxState={boxState}
-            onBox={toggleVisible}
-            sizesKnown={!(debridOn && !sizesKnown)}
-            onBiggestFirst={biggestFirst}
-            onCheckAgain={recheckSpace}
-            onReveal={revealBar}
-          />
-          {debridOn && !sizesKnown ? <Text style={styles.meta}>{debridCopy.sizeUnknown(debridName)}</Text> : null}
-        </View>
-      ) : (
-        <View style={styles.previewHeader}>
-          {choiceNode}
-          <Text style={styles.name} numberOfLines={3}>{meta.name}</Text>
-          <Text style={styles.meta}>
-            {formatBytes(meta.totalBytes)} · {meta.files.length} {meta.files.length === 1 ? 'file' : 'files'}
-          </Text>
-          {riskyBanner}
-          <SelectionCard
-            selectedCount={selected.size}
-            fileCount={meta.files.length}
-            selectedBytes={selectedBytes}
-            totalBytes={meta.totalBytes}
-            admission={admission}
-            pendingNeed={pendingNeed}
-            stagingFactor={stagingFactor}
-            free={freeSpace}
-            browser={browser}
-            boxState={boxState}
-            onBox={toggleVisible}
-            sizesKnown={!(debridOn && !sizesKnown)}
-            onBiggestFirst={biggestFirst}
-            onCheckAgain={recheckSpace}
-            onReveal={revealBar}
-          />
-          {debridOn && !sizesKnown ? <Text style={styles.meta}>{debridCopy.sizeUnknown(debridName)}</Text> : null}
-        </View>
-      )
+    const selectionCard = (
+      <SelectionCard
+        selectedCount={selected.size}
+        fileCount={meta.files.length}
+        selectedBytes={selectedBytes}
+        totalBytes={meta.totalBytes}
+        admission={admission}
+        pendingNeed={pendingNeed}
+        stagingFactor={stagingFactor}
+        free={freeSpace}
+        browser={browser}
+        boxState={boxState}
+        onBox={toggleVisible}
+        sizesKnown={!(debridOn && !sizesKnown)}
+        onBiggestFirst={biggestFirst}
+        onCheckAgain={recheckSpace}
+        onReveal={revealBar}
+      />
     );
+    const sizeNote = debridOn && !sizesKnown ? <Text style={styles.meta}>{debridCopy.sizeUnknown(debridName)}</Text> : null;
+    const title = expressive ? (
+      <AddHero
+        kicker="Choose files"
+        title={meta.name}
+        chips={[formatBytes(meta.totalBytes), `${meta.files.length} ${meta.files.length === 1 ? 'file' : 'files'}`, 'Torrent']}
+        onBack={close}
+        side={spacing.lg}
+      />
+    ) : (
+      <>
+        <Text style={styles.name} numberOfLines={3}>{meta.name}</Text>
+        <Text style={styles.meta}>
+          {formatBytes(meta.totalBytes)} · {meta.files.length} {meta.files.length === 1 ? 'file' : 'files'}
+        </Text>
+      </>
+    );
+    const header = (
+      <View style={expressive ? styles.expressiveHeader : styles.previewHeader}>
+        {choiceNode}
+        {title}
+        {riskyBanner}
+        {selectionCard}
+        {sizeNote}
+      </View>
+    );
+
+    // Wide only: one tap ticks just the videos, just the subtitles and so on.
+    const kinds = wide ? SHOW_KINDS.filter((k) => meta.files.some((f) => showKind(f.path) === k)) : [];
+    const only = (kind: ShowKind | null) => {
+      haptic('select');
+      setSelected(new Set(meta.files.filter((f) => kind === null || showKind(f.path) === kind).map((f) => f.index)));
+    };
+    const quickPicks = kinds.length > 1 ? (
+      <View style={styles.quickPicks}>
+        <Button label="Everything" variant="secondary" onPress={() => only(null)} />
+        {kinds.map((k) => <Button key={k} label={`Only ${KIND_WORDS[k]}`} variant="secondary" onPress={() => only(k)} />)}
+      </View>
+    ) : null;
 
     const footer = (
       <View style={styles.footer}>
@@ -1060,9 +1068,7 @@ export default function AddTorrentScreen() {
       </View>
     );
 
-    return (
-      <Screen title={expressive ? undefined : 'Add torrent'} onBack={expressive ? undefined : close} edges={expressive ? EXPRESSIVE_EDGES : EDGES_NO_BOTTOM}>
-        <View ref={kbRef} style={{ flex: 1, paddingBottom: kbInset }}>
+    const list = (
         <FlatList showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} overScrollMode="always" bounces
           ref={listRef}
           data={browser.view.rows}
@@ -1105,8 +1111,8 @@ export default function AddTorrentScreen() {
               />
             );
           }}
-          ListHeaderComponent={header}
-          ListFooterComponent={footer}
+          ListHeaderComponent={wide ? <View style={expressive ? styles.expressiveHeader : styles.previewHeader}>{title}</View> : header}
+          ListFooterComponent={wide ? undefined : footer}
           ListEmptyComponent={
             debridOn ? undefined : browser.filtering ? (
               <EmptyBlock
@@ -1124,6 +1130,9 @@ export default function AddTorrentScreen() {
           initialNumToRender={14}
           windowSize={7}
         />
+    );
+    const bar = (
+      <>
         {expressive ? <M3Divider thickness={1} /> : null}
         {expressive ? (
         <View style={[styles.bar, { paddingBottom: kbInset > 0 ? spacing.md : barPadding }]}>
@@ -1197,6 +1206,33 @@ export default function AddTorrentScreen() {
             }
           />
         </View>
+        )}
+      </>
+    );
+
+    return (
+      <Screen title={expressive ? undefined : 'Add torrent'} onBack={expressive ? undefined : close} edges={expressive ? EXPRESSIVE_EDGES : EDGES_NO_BOTTOM}>
+        <View ref={kbRef} style={{ flex: 1, paddingBottom: kbInset }}>
+        {wide ? (
+          <View style={styles.split}>
+            <View style={styles.splitFiles}>{list}</View>
+            <View style={styles.splitSide}>
+              <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.sideContent}>
+                {choiceNode}
+                {riskyBanner}
+                {selectionCard}
+                {sizeNote}
+                {quickPicks}
+                {footer}
+              </ScrollView>
+              {bar}
+            </View>
+          </View>
+        ) : (
+          <>
+            {list}
+            {bar}
+          </>
         )}
         </View>
         <PrioritySheet
@@ -1532,6 +1568,11 @@ const makeStyles = (c: ThemeColors, expressive: boolean) => {
     metaCenter: expressive
       ? { ...type.body, ...m3Type.bodyMedium, color: c.textMuted, textAlign: 'center' }
       : { ...type.body, fontSize: type.size.md, color: c.textMuted, textAlign: 'center' },
+    split: { flex: 1, flexDirection: 'row', gap: spacing.md },
+    splitFiles: { flex: 3 },
+    splitSide: { flex: 2 },
+    sideContent: { paddingHorizontal: spacing.lg, paddingVertical: spacing.lg, gap: spacing.md },
+    quickPicks: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
     listContent: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
     previewHeader: expressive
       ? { marginBottom: spacing.lg, gap: spacing.md, padding: spacing.lg, borderRadius: M3Radius.extraLarge }

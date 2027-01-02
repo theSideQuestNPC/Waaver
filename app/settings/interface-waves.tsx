@@ -30,60 +30,63 @@ const LAYOUTS: { value: UiLayout; title: string }[] = [
 
 const LAYOUT_NOTE = 'Compact tightens every list, tile, and card: rows, quick action badges, and status lines condense for maximum visibility.';
 
-/** The picture of a layout: Classic stacks three roomy cards, Compact stacks five thin rows. Both fill the same box. */
+/** A small screen of the app in each layout: the speed hero, the download cards and the dock. */
 function LayoutPreview({ value }: { value: UiLayout }) {
   const { colors, roles } = useTheme();
+  const tight = value === 'compact';
   const accent = roles?.a ?? colors.accent;
-  if (value === 'compact') {
-    return (
-      <View style={lp.stack}>
-        {[0, 1, 2, 3, 4].map((i) => (
-          <View key={i} style={[lp.thin, { backgroundColor: colors.surface }]}>
-            <View style={[lp.iconSmall, { backgroundColor: colors.surfaceRaised }]}>
-              <View style={[lp.iconInner, { backgroundColor: accent }]} />
-            </View>
-            <View style={[lp.rule, { backgroundColor: colors.surfaceRaised }]} />
-            <View style={[lp.pill, { backgroundColor: colors.surfaceRaised }]} />
-            <View style={[lp.dot, { backgroundColor: colors.textFaint }]} />
-          </View>
-        ))}
-      </View>
-    );
-  }
+  const soft = alpha(accent, 0.28);
+  const discs = [roles?.c ?? accent, roles?.b ?? accent];
+  const disc = tight ? 12 : 24;
   return (
-    <View style={lp.stack}>
-      {[0, 1, 2].map((i) => (
-        <View key={i} style={[lp.card, { backgroundColor: colors.surface }]}>
-          <View style={[lp.iconBox, { backgroundColor: colors.surfaceRaised }]}>
-            <View style={[lp.iconInner, { backgroundColor: accent }]} />
+    <View style={[lp.screen, { backgroundColor: colors.bg }]}>
+      <View style={[lp.hero, tight && lp.heroTight, { backgroundColor: soft }]}>
+        <View style={[lp.speed, tight && lp.speedTight, { backgroundColor: colors.text }]} />
+        <View style={[lp.track, { backgroundColor: colors.surface }]}>
+          <View style={[lp.done, { backgroundColor: accent }]} />
+        </View>
+      </View>
+      {(tight ? [0, 1, 2, 3] : [0, 1]).map((i) => (
+        <View key={i} style={[lp.row, tight && lp.rowTight, { backgroundColor: colors.surface }]}>
+          <View style={{ width: disc, height: disc, borderRadius: disc / 2, backgroundColor: discs[i % 2] }} />
+          <View style={lp.words}>
+            <View style={[lp.line, { width: i % 2 ? '60%' : '85%', backgroundColor: alpha(colors.text, 0.75) }]} />
+            {tight ? null : <View style={[lp.line, { width: '45%', backgroundColor: alpha(colors.text, 0.25) }]} />}
           </View>
-          <View style={lp.lines}>
-            <View style={[lp.longRule, { backgroundColor: colors.surfaceRaised }]} />
-            <View style={[lp.shortRule, { backgroundColor: colors.surfaceRaised }]} />
-            <View style={[lp.progress, { backgroundColor: colors.surfaceRaised }]} />
-          </View>
-          <View style={[lp.dot, { backgroundColor: colors.textFaint }]} />
+          <View style={[lp.percent, { backgroundColor: soft }]} />
         </View>
       ))}
+      <View style={[lp.dock, { backgroundColor: soft }]}>
+        <View style={[lp.tabOn, { backgroundColor: accent }]} />
+        {[0, 1, 2].map((i) => <View key={i} style={[lp.tab, { backgroundColor: accent }]} />)}
+      </View>
     </View>
   );
 }
 
 const lp = StyleSheet.create({
-  stack: { flex: 1, justifyContent: 'center', gap: 6 },
-  thin: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 26, borderRadius: 8, paddingHorizontal: 6 }, // design-exception: compact preview row
-  card: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 46, borderRadius: 12, paddingHorizontal: 8 }, // design-exception: classic preview card
-  iconSmall: { width: 14, height: 14, borderRadius: 4, alignItems: 'center', justifyContent: 'center' }, // design-exception: compact preview icon
-  iconBox: { width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center' }, // design-exception: classic preview icon
-  iconInner: { width: 12, height: 12, borderRadius: 3 }, // design-exception: preview icon inside
-  rule: { flex: 1, height: 4, borderRadius: 2 }, // design-exception: preview rule
-  pill: { width: 28, height: 6, borderRadius: 3 }, // design-exception: preview status pill
-  dot: { width: 8, height: 8, borderRadius: 4 }, // design-exception: preview dot
-  lines: { flex: 1, gap: 5 },
-  longRule: { height: 5, width: '70%', borderRadius: 3 }, // design-exception: preview rule
-  shortRule: { height: 4, width: '45%', borderRadius: 2 }, // design-exception: preview rule
-  progress: { height: 3, width: '60%', borderRadius: 2 }, // design-exception: preview progress
+  screen: { height: 212, borderRadius: 18, padding: 8, gap: 6, overflow: 'hidden' }, // design-exception: preview screen
+  hero: { height: 74, borderRadius: 14, padding: 10, justifyContent: 'space-between' }, // design-exception: preview hero
+  heroTight: { height: 46, padding: 7 }, // design-exception: compact preview hero
+  speed: { width: 56, height: 24, borderRadius: 6 }, // design-exception: preview speed figure
+  speedTight: { width: 40, height: 13, borderRadius: 4 }, // design-exception: compact preview speed figure
+  track: { height: 7, borderRadius: 4, overflow: 'hidden' }, // design-exception: preview progress
+  done: { width: '62%', height: '100%', borderRadius: 4 }, // design-exception: preview progress
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, borderRadius: 14, paddingHorizontal: 8 }, // design-exception: preview card
+  rowTight: { height: 22, borderRadius: 8, gap: 6 }, // design-exception: compact preview card
+  words: { flex: 1, gap: 5 },
+  line: { height: 5, borderRadius: 3 }, // design-exception: preview words
+  percent: { width: 18, height: 10, borderRadius: 5 }, // design-exception: preview percent
+  dock: { marginTop: 'auto', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, height: 18, borderRadius: 9, paddingHorizontal: 5 }, // design-exception: preview dock
+  tabOn: { width: 24, height: 10, borderRadius: 5 }, // design-exception: preview selected tab
+  tab: { width: 8, height: 8, borderRadius: 4, opacity: 0.55 }, // design-exception: preview tab
 });
+
+/** Stands on the page itself, with no card behind it. */
+function Bare({ children }: { children: React.ReactNode }) {
+  return <>{children}</>;
+}
+Bare.ownTiles = true;
 
 /** One layout as a card with its picture, a radio and its name. Tapping it switches the whole app. */
 function LayoutChoice({ title, value, selected, recommended, onPress }: { title: string; value: UiLayout; selected: boolean; recommended?: boolean; onPress: () => void }) {
@@ -91,10 +94,8 @@ function LayoutChoice({ title, value, selected, recommended, onPress }: { title:
   const accent = roles?.a ?? colors.accent;
   return (
     <PressableScale haptic="select" scaleTo={0.97} onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: selected }} accessibilityLabel={title} style={styles.choice}>
-      <View style={[styles.choiceCard, { backgroundColor: selected ? alpha(accent, 0.12) : colors.surface, borderColor: selected ? accent : colors.surfaceRaised }]}>
-        <View style={[styles.stage, { backgroundColor: colors.bg }]}>
-          <LayoutPreview value={value} />
-        </View>
+      <View style={[styles.choiceCard, { backgroundColor: selected ? alpha(accent, 0.16) : colors.surface }]}>
+        <LayoutPreview value={value} />
         <View style={styles.radioRow}>
           <View style={[styles.radio, { borderColor: selected ? accent : colors.textMuted }]}>
             {selected ? <View style={[styles.radioDot, { backgroundColor: accent }]} /> : null}
@@ -209,11 +210,13 @@ export default function InterfaceWaves() {
       <Stack.Screen options={{ headerShown: false }} />
       <Wrap>
         <Sect title="Layout">
-          <View style={styles.choices}>
-            {LAYOUTS.map((o) => (
-              <LayoutChoice key={o.value} title={o.title} value={o.value} selected={uiLayout === o.value} onPress={() => uiLayout !== o.value && setUiLayout(o.value)} />
-            ))}
-          </View>
+          <Bare>
+            <View style={styles.choices}>
+              {LAYOUTS.map((o) => (
+                <LayoutChoice key={o.value} title={o.title} value={o.value} selected={uiLayout === o.value} onPress={() => uiLayout !== o.value && setUiLayout(o.value)} />
+              ))}
+            </View>
+          </Bare>
           <Caption>{LAYOUT_NOTE}</Caption>
         </Sect>
         <Sect title="Waves">
@@ -396,11 +399,10 @@ export default function InterfaceWaves() {
 }
 
 const styles = StyleSheet.create({
-  choices: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.sm },
+  choices: { flexDirection: 'row', gap: spacing.sm },
   choice: { flex: 1 },
   // Both cards share one height, so the two pictures sit level.
-  choiceCard: { height: 250, borderRadius: 28, borderWidth: 2, padding: spacing.sm, gap: spacing.md }, // design-exception: layout card, the picture's corners
-  stage: { flex: 1, borderRadius: 20, padding: spacing.sm }, // design-exception: layout picture panel
+  choiceCard: { borderTopLeftRadius: 26, borderTopRightRadius: 26, borderBottomLeftRadius: 6, borderBottomRightRadius: 6, padding: spacing.sm, gap: spacing.md }, // design-exception: layout card, flat where it joins the tip
   radioRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, rowGap: 6, paddingHorizontal: spacing.xs },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center' }, // design-exception: radio
   radioDot: { width: 10, height: 10, borderRadius: 5 }, // design-exception: radio dot

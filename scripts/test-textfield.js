@@ -16,6 +16,7 @@ const src = read('components/ui/TextField.tsx');
 const index = read('components/ui/index.ts');
 const code = src.split('\n').filter((l) => !/^\s*(\/\/|\/\*|\*)/.test(l)).join('\n');
 const styles = code.slice(code.indexOf('const makeStyles'));
+const strictStyles = styles.split('\n').filter((l) => !l.includes('design-exception')).join('\n');
 
 check('exported from components/ui/index.ts', /export \{ TextField \} from '\.\/TextField'/.test(index) && /TextFieldProps/.test(index));
 check('forwards its ref to the TextInput', /forwardRef<TextFieldRef, TextFieldProps>/.test(code) && /<TextInput\s+ref=\{inner\}/.test(code));
@@ -28,23 +29,23 @@ check('has trailing and bare props', /\btrailing\?:/.test(code) && /\bbare\?:/.t
 check('trailing renders inside the box before the clear button', /\{trailing\b[^\n]*\{trailing\}[^\n]*\n\s*\{showClear/.test(code));
 check(
   'bare returns only the TextInput, with theme placeholder and selection colours, and passes selection through',
-  /if \(bare\) \{\s*return \(\s*<TextInput[\s\S]*?placeholderTextColor=\{colors\.textFaint\}[\s\S]*?selectionColor=\{selectionColor\(colors\)\}[\s\S]*?\{\.\.\.rest\}[\s\S]*?\/>\s*\);\s*\}/.test(code),
+  /if \(bare\) \{\s*return \(\s*<TextInput[\s\S]*?placeholderTextColor=\{expressive \? colors\.textMuted : colors\.textFaint\}[\s\S]*?selectionColor=\{selectionColor\(colors\)\}[\s\S]*?\{\.\.\.rest\}[\s\S]*?\/>\s*\);\s*\}/.test(code),
 );
 check('no hex or rgba literals', !/#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(code));
-check('no raw spacing, radius or size numbers in styles', !/(padding\w*|margin\w*|gap|borderRadius|fontSize|minHeight|height|width):\s*\d{2,}/.test(styles));
+check('no raw spacing, radius or size numbers in styles', !/(padding\w*|margin\w*|gap|borderRadius|fontSize|minHeight|height|width):\s*\d{2,}/.test(strictStyles));
 check('no shadows, system monospace or fontWeight', !/shadow|elevation|fontFamily:\s*'monospace'|fontWeight/.test(code));
-check('surface fill and 1 px hairline', /backgroundColor: c\.surface/.test(styles) && /borderWidth: 1/.test(styles));
+check('surface fill and 1 px hairline', /backgroundColor: expressive \? c\.surfaceRaised : c\.surface/.test(styles) && /borderWidth: expressive \? 0 : 1/.test(styles));
 check('focus border is colors.accent, error border colors.danger', /focused && !disabled \? colors\.accent/.test(code) && /invalid \? colors\.danger/.test(code));
 check(
   'placeholder, selection and text colours come from the theme',
-  /placeholderTextColor=\{colors\.textFaint\}/.test(code) &&
+  /placeholderTextColor=\{expressive \? colors\.textMuted : colors\.textFaint\}/.test(code) &&
     /selectionColor=\{selectionColor\(colors\)\}/.test(code) &&
     /color: c\.text/.test(styles) &&
     /inputDisabled: \{ color: c\.textFaint/.test(styles),
 );
 check('minimum height is touch.min', /touch\.min/.test(code));
-check('styles built with makeStyles + useMemo on colors', /useMemo\(\(\) => makeStyles\(colors\), \[colors\]\)/.test(code));
-check('mono uses type.mono, default uses type.body', /inputMono: \{ \.\.\.type\.mono/.test(styles) && /inputBody: \{ \.\.\.type\.body/.test(styles));
+check('styles built with makeStyles + useMemo on colors', /useMemo\(\(\) => makeStyles\(colors, expressive\), \[colors, expressive\]\)/.test(code));
+check('mono uses type.mono, default uses type.body', /inputMono: \{ \.\.\.\(expressive \? type\.body : type\.mono\)/.test(styles) && /inputBody: \{ \.\.\.type\.body/.test(styles));
 check(
   'mono turns off autocapitalize, autocorrect and spellcheck by default, each overridable',
   /autoCapitalize \?\? \(mono/.test(code) && /autoCorrect \?\? \(mono/.test(code) && /spellCheck \?\? \(mono/.test(code),

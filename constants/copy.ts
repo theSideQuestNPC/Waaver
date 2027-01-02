@@ -48,7 +48,7 @@ export const glossary = {
 export const ACRONYMS = ['VPN', 'URL', 'RSS', 'SD', 'DHT', 'IP', 'ID', 'USB', 'UI', 'OK', 'API', 'VLC', 'HTTP', 'HTTPS', 'UPnP'] as const;
 
 /** Capitalised words that may appear mid-sentence. */
-export const PROPER_WORDS = ['Waaver', "Waaver's", 'Android', 'Transfers', 'Waves', 'Wi-Fi', 'Atom', 'Settings', 'Search', 'Feeds', 'Undo', 'Retry', 'Install', 'Remove'] as const;
+export const PROPER_WORDS = ['Nunito', 'Waaver', "Waaver's", 'Android', 'Transfers', 'Waves', 'Wi-Fi', 'Atom', 'Settings', 'Search', 'Feeds', 'Undo', 'Retry', 'Install', 'Remove'] as const;
 
 const toName = (s: string | number) => String(s);
 
@@ -842,6 +842,8 @@ export const spotifyCopy = {
   noneFound: "Couldn't find any of these on YouTube. Check your connection and try again.",
   tooBig: 'That file is over 10 MB.',
   cantRead: "Couldn't read that file.",
+  linkHasNoSong: 'Only single song links can be looked up. For an album or playlist, choose your data file or paste the songs.',
+  cantReadLink: "Couldn't read that song's name. Paste it as \"Artist - Title\".",
   refused: (added: number, why: string) => (added ? `${added} songs were added, then: ${why}` : why),
   rights: "Songs come from YouTube, not Spotify, so a match can be a different version. Only save music you have the right to keep.",
 };
@@ -866,6 +868,15 @@ export const linkBatchCopy = {
   add: (n: number) => `Add ${n} ${n === 1 ? 'link' : 'links'}`,
   addNone: 'Tick at least one link',
   capNote: (n: number) => `Only the first ${n} are added`,
+  bench: {
+    show: (name: string) => `Show ${name}`,
+    pick: 'Tap a link to see it here and give it its own quality or folder.',
+    all: 'For all of them',
+    quality: 'Quality for this one',
+    folder: 'Folder for this one',
+    same: 'Same as the rest',
+    noFolders: 'Save a folder in Settings to choose one per link.',
+  },
   lines: {
     torrent: 'Magnet link',
     hash: 'Info hash. Tick it to add it as a torrent.',
@@ -1084,6 +1095,10 @@ export const storageCopy = {
   removeFailed: "Couldn't remove everything. Try again.",
   selectNone: 'Select none',
   selectAll: 'Select all',
+  mapRow: 'See what takes the room and delete it.',
+  mapHint: 'Tap a block to pick it, hold it to open it. Only what Waaver downloaded is shown.',
+  mapMore: (n: number) => `${n} smaller`,
+  kinds: { video: 'Video', audio: 'Music', image: 'Pictures', archive: 'Archives', doc: 'Documents', app: 'Apps', disc: 'Disc images', other: 'Other' },
 } as const;
 
 export const sortByTypeCopy = {
@@ -2589,6 +2604,7 @@ export const feedsTabOffCopy = {
  */
 export const queueCopy = {
   addToQueue: 'Add to queue',
+  continueAnyway: 'Continue anyway',
   added: 'Added to queue',
   view: 'View',
   /** The row's own status line, the same words as the group header above it. */
@@ -2966,7 +2982,7 @@ export const devModeCopy = {
     speed: ['Pretend speed', 'Off holds every pretend transfer still.'],
     storage: ['Pretend storage', '38 GB free of 128 GB.'],
     stats: ["Pretend stats", "Today's and past numbers on Stats."],
-    medals: ['All medals', 'Every medal held, so every world and ride is open.'],
+    medals: ['All medals', 'Every medal held, so every world and transport is open.'],
   },
   previewOnly: 'Downloads, speed and storage can only be pretended in the preview and development builds.',
   on: 'Dev mode on: Stats shows made-up numbers. Type 1221 again to turn it off.',
@@ -2983,7 +2999,7 @@ export const medalCopy = {
   maxed: 'Earned',
   unlocks: 'Unlocks',
   vessel: (name: string) => `${name}, a vessel for your waves`,
-  unlock: { env: (n: string) => `${n} world`, ride: (n: string) => `${n}, a ride`, prop: (n: string) => `${n} landmark` },
+  unlock: { env: (n: string) => `${n} world`, ride: (n: string) => `${n} transport`, prop: (n: string) => `${n} landmark` },
   use: 'Use',
   inUse: 'In use',
   emblem: (name: string) => `The ${name} emblem for your profile`,
@@ -3027,9 +3043,9 @@ export const profileCopy = {
 };
 
 export const gearCopy = {
-  title: 'Your ride',
+  title: 'Your transport',
   world: 'World',
-  ride: 'Ride',
+  ride: 'Transport',
   landmark: 'Landmark',
   auto: 'Auto',
   pal: (name: string, world: string) => `${name} comes with ${world}`,

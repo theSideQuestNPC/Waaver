@@ -132,11 +132,31 @@ export const RESPONSIVE = {
   narrowWidth: 360,
   shortHeight: 700,
   /** Widest the content column grows on a tablet. */
-  contentMax: 760,
+  contentMax: 960,
   dockHeight: 64,
   dockHeightShort: 56,
-  railWidth: 236,
+  /** A tablet's dock, bigger again on a 10 inch screen. */
+  dockHeightTablet: 66,
+  dockHeightTabletLarge: 70,
+  largeTabletShortSide: 720,
 } as const;
+
+/** A snackbar never grows past this, so it does not stretch across a tablet. */
+export const SNACK_MAX_WIDTH = 560;
+
+/** From this width a tablet's Waves page keeps the details panel beside the list. */
+export const SPLIT_MIN_WIDTH = 900;
+
+/** How wide that panel is. The dock and its Add menu centre over what is left. */
+export function tabletPaneWidth(width: number): number {
+  return Math.min(680, Math.max(440, width - 700));
+}
+
+/** How far the panel's handle can be dragged: the list always keeps 420. */
+export function paneLimits(width: number): { min: number; max: number } {
+  const min = 360;
+  return { min, max: Math.max(min, Math.min(760, width - 420)) };
+}
 
 export interface WindowMetrics {
   width: number;
@@ -164,7 +184,7 @@ export function windowMetrics(width: number, height: number): WindowMetrics {
     narrow,
     short,
     tiny: narrow && short,
-    dockHeight: short ? RESPONSIVE.dockHeightShort : RESPONSIVE.dockHeight,
+    dockHeight: tablet ? (Math.min(width, height) >= RESPONSIVE.largeTabletShortSide ? RESPONSIVE.dockHeightTabletLarge : RESPONSIVE.dockHeightTablet) : short ? RESPONSIVE.dockHeightShort : RESPONSIVE.dockHeight,
     contentMax: RESPONSIVE.contentMax,
   };
 }

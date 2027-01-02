@@ -10,7 +10,7 @@ const check = (name, cond) => {
 };
 
 (async () => {
-  const { parseReleaseNotes } = await import(path.join(root, 'utils/releaseNotesParse.ts'));
+  const { parseReleaseNotes } = await import(require('url').pathToFileURL(path.join(root, 'utils/releaseNotesParse.ts')).href);
   const md = '## What\'s new\n- Search your **settings**. See [the site](https://x.y).\n- Second `thing`\n  continued line\n\n## What\'s fixed\n* One fix\n';
   const s = parseReleaseNotes(md);
   check('two sections', s.length === 2);

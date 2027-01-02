@@ -34,6 +34,11 @@ import { getM3Typography, scaleTypography, getFontScale, EXPRESSIVE_FONT_STYLE }
 import { buildExpressiveRoles } from '../constants/expressivePalette';
 import { boldnessFactor, useBoldness } from '../utils/prefs/boldness';
 import { widgetTheme } from '../utils/widgetTheme';
+import { BOATS } from '../components/expressive/boats';
+import { PROP_ART } from '../components/expressive/sceneArt';
+import { envById, envOf, propOf } from '../utils/stats/gear';
+import { useBoat } from '../utils/prefs/extras';
+import { useLoadout } from '../utils/prefs/profile';
 import { minContrastRatio, useContrastLevel } from '../utils/prefs/contrast';
 import { M3Radius, getShapeStyle, M3ShapeUsage } from '../constants/shapesM3';
 import { M3Duration, M3Easing, M3Spring, getMotionPattern, getSpringConfig } from '../constants/motionM3';
@@ -267,7 +272,9 @@ export function ThemeM3Provider({ children }: ThemeM3ProviderProps) {
     return classicToM3(buildColors(classicMode, 'lime', classicMode === 'oled'));
   }, [themeSystem, expressiveTheme, resolvedMode, classicMode, boldness, contrastLevel]);
 
-  // The home-screen widgets wear the same palette. Native keeps the last one, and ignores one it already has.
+  // The home-screen widgets wear the same palette, ride and landmark. Native keeps the last one, and ignores one it already has.
+  const boat = useBoat();
+  const loadout = useLoadout();
   useEffect(() => {
     const { seeds, contrast, oledMode, preset, mode } = expressiveTheme;
     void maglevEngine.setWidgetTheme(widgetTheme(mode, (dark) => ({
@@ -276,8 +283,12 @@ export function ThemeM3Provider({ children }: ThemeM3ProviderProps) {
       scheme: generateColorScheme(seeds, dark ? 'dark' : 'light', contrast, oledMode),
       boldness: boldnessFactor(boldness),
       minContrast: minContrastRatio(contrastLevel),
-    })));
-  }, [expressiveTheme, boldness, contrastLevel]);
+    }), (dark) => {
+      const env = envOf(loadout, dark);
+      const { terrain } = envById(env);
+      return { ride: BOATS[terrain === 'water' ? boat : loadout[terrain]].art, prop: PROP_ART[propOf(loadout, env)] };
+    }));
+  }, [expressiveTheme, boldness, contrastLevel, boat, loadout]);
 
   // Set active font style for legacy components (render side effect, kept from
   // the previous implementation: `type` reads it lazily).

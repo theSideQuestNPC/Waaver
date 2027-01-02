@@ -255,7 +255,8 @@ export function FilesButton({ label, accessibilityLabel, showButton, spot, onMov
 const makeStyles = (c: ThemeColors) =>
   StyleSheet.create({
     // Laid out left to right in every language, so the pixel maths above holds (see RTL).
-    area: { ...StyleSheet.absoluteFill, direction: 'ltr' },
+    // The web has no `direction` style; it takes the same value under `writingDirection`.
+    area: { ...StyleSheet.absoluteFill, ...(Platform.OS === 'web' ? ({ writingDirection: 'ltr' } as object) : { direction: 'ltr' as const }) },
     group: { position: 'absolute', left: 0, top: 0, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     // On the left edge the chip goes to the button's right, toward the middle of the page.
     groupLeft: { flexDirection: 'row-reverse' },

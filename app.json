@@ -134,6 +134,12 @@
       ],
       "expo-asset",
       "expo-status-bar",
+      [
+        "expo-navigation-bar",
+        {
+          "enforceContrast": false
+        }
+      ],
       "expo-web-browser",
       [
         "expo-splash-screen",

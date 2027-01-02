@@ -16,7 +16,7 @@ function check(name, cond, extra) {
 }
 
 (async () => {
-  const f = await import(path.join(root, 'components/settings/settingsFocusMatch.ts')).catch(() => null);
+  const f = await import(require('url').pathToFileURL(path.join(root, 'components/settings/settingsFocusMatch.ts')).href).catch(() => null);
   const m = f && f.pickAnchor;
   check('settingsFocusMatch exports pickAnchor', typeof m === 'function');
   if (m) {

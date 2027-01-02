@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, TextLayoutEvent, View, useWindowDimensions } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { ThemeColors, alpha, radius, spacing, touch, type } from '../../constants/theme';
+import { SNACK_MAX_WIDTH } from '../../constants/layoutM3';
 import { M3Radius } from '../../constants/shapesM3';
 import { PixelIcon, PixelIconName } from '../PixelIcon';
 import { Button } from './Button';
@@ -161,6 +162,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
     body: { ...type.body, fontSize: type.size.md, color: c.textMuted, marginTop: 2, lineHeight: 18 },
     action: { marginTop: spacing.md, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
     compact: {
+      width: '100%', maxWidth: SNACK_MAX_WIDTH, alignSelf: 'center',
       minHeight: touch.min + spacing.sm,
       paddingLeft: spacing.lg,
       paddingRight: spacing.xs,

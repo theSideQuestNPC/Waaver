@@ -7,6 +7,7 @@ import { useKeyboardInset } from '../../components/assistant/useKeyboardInset';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMaglevEngine } from '../../context/EngineContext';
 import { useSettings } from '../../context/SettingsContext';
+import { useResponsive } from '../../hooks/useResponsive';
 import { useTheme } from '../../context/ThemeContext';
 import { ThemeColors, radius, spacing, touch, type } from '../../constants/theme';
 import { M3Radius } from '../../constants/shapesM3';
@@ -80,6 +81,9 @@ export default function SearchScreen() {
   const router = useRouter();
   // The tab already ends above the dock, so the bar only needs a small gap; with the keyboard open it rides on top of it.
   const bottomBar = expressive;
+  // A landscape tablet shows results two across.
+  const metrics = useResponsive();
+  const columns = metrics.tablet && metrics.width >= 900 ? 2 : 1;
   const { ref: kbRef, inset: kbInset } = useKeyboardInset(bottomBar);
   const barBottom = kbInset + spacing.xs;
   const { telemetry, downloads } = useMaglevEngine();
@@ -537,6 +541,7 @@ export default function SearchScreen() {
       'fixHint' in item ? (
         fixBanner
       ) : (
+      <View style={columns > 1 ? styles.cell : undefined}>
       <ResultRow
         tone={index}
         name={item.name}
@@ -553,8 +558,9 @@ export default function SearchScreen() {
         onOpen={() => setPreview(item)}
         onFollow={followTargetOf(item) ? () => setFollowing(followTargetOf(item)) : undefined}
       />
+      </View>
       ),
-    [fixBanner, followTargetOf, busyHashes, requestAdd, setPreview, isAdded, nameOf, providers, prefs.warnUnsafe],
+    [columns, styles, fixBanner, followTargetOf, busyHashes, requestAdd, setPreview, isAdded, nameOf, providers, prefs.warnUnsafe],
   );
 
   const watchThisSearch = useCallback(() => {
@@ -666,7 +672,11 @@ export default function SearchScreen() {
     const list = (
       <View style={styles.listWrap} onLayout={onListLayout}>
         <FlashList showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} overScrollMode="always" bounces
-          key={rankKey}
+          key={`${rankKey}:${columns}`}
+          numColumns={columns}
+          overrideItemLayout={(layout, item: ListItem) => {
+            layout.span = 'fixHint' in item ? columns : 1;
+          }}
           data={listData}
           keyExtractor={(item: ListItem) => ('fixHint' in item ? 'fix-hint' : keyOfResult(item))}
           getItemType={(item: ListItem) => ('fixHint' in item ? 'fix' : 'result')}
@@ -1046,6 +1056,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
     body: { flex: 1, marginTop: spacing.sm },
     bodyFill: { flex: 1 },
     listWrap: { flex: 1 },
+    cell: { paddingHorizontal: spacing.xs },
     list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxxl },
   });
 

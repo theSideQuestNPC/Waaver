@@ -20,7 +20,18 @@ export function widgetColors(input: RoleInput): Record<string, string> {
   };
 }
 
+/** The picked ride and landmark as path data, so the widgets draw the same ones as the app. */
+export interface WidgetScene {
+  /** In a 24 by 24 box: each path and whether it takes the ink or the paper. */
+  ride: readonly (readonly [string, string])[];
+  /** In a 24 by 32 box. */
+  prop: { d: string; cut?: string };
+}
+
 /** Both modes go at once, so the widgets can follow the phone into the night with Waaver closed. */
-export function widgetTheme(mode: 'light' | 'dark' | 'system', input: (dark: boolean) => RoleInput): string {
-  return JSON.stringify({ mode, light: widgetColors(input(false)), dark: widgetColors(input(true)) });
+export function widgetTheme(mode: 'light' | 'dark' | 'system', input: (dark: boolean) => RoleInput, scene?: (dark: boolean) => WidgetScene): string {
+  return JSON.stringify({
+    mode, light: widgetColors(input(false)), dark: widgetColors(input(true)),
+    ...(scene ? { lightScene: scene(false), darkScene: scene(true) } : null),
+  });
 }

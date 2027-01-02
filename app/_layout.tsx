@@ -4,12 +4,16 @@ import { playSoundForVerb } from '../utils/sounds';
 import { View } from 'react-native';
 import { Stack, SplashScreen, usePathname } from 'expo-router';
 import { ensureFonts } from '../utils/runtimeFonts';
-import { AnimatedSplash } from '../components/brand/AnimatedSplash';
+import { preloadSounds } from '../utils/sounds';
+import { AnimatedSplash, nativeSplashGone } from '../components/brand/AnimatedSplash';
+import { ReduceMotion, ReducedMotionConfig } from 'react-native-reanimated';
+import { useReduceMotion } from '../components/motion/useReduceMotion';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SettingsProvider, useSettings } from '../context/SettingsContext';
 import { ThemeProvider, useTheme } from '../context/ThemeContext';
+import { useShareColorSync } from '../hooks/useShareColorSync';
 import { useResponsive } from '../hooks/useResponsive';
 import { ContentColumn } from '../components/layout/ContentColumn';
 import { ThemeM3Provider } from '../context/ThemeM3Provider';
@@ -77,18 +81,23 @@ function VideoSiteRefresher() {
 }
 
 function AppNavigation() {
+  useShareColorSync();
   const { colors, dark, expressive } = useTheme();
-  const { tablet } = useResponsive();
+  const { tablet, width: windowWidth } = useResponsive();
+  // With the settings list beside the page, a slide would carry the list along too, so it fades.
+  const settingsMove = expressive && tablet && windowWidth >= 900 ? ('fade' as const) : ('slide_from_right' as const);
+  // Animations off (app or phone) also means no screen slides.
+  const reduce = useReduceMotion();
   const screenOptions = useMemo(
     () => ({
       headerShown: false,
       contentStyle: { backgroundColor: colors.bg },
       // Android duration is fixed by the animation XML (animationDuration is iOS-only in react-native-screens 4.30).
       // 'ios_from_right' is directional and uses config_shortAnimTime (~200 ms); 'slide_from_right' uses config_mediumAnimTime (~400 ms).
-      animation: 'ios_from_right' as const,
+      animation: reduce ? ('none' as const) : ('ios_from_right' as const),
       gestureEnabled: true,
     }),
-    [colors.bg],
+    [colors.bg, reduce],
   );
   const { settings } = useSettings();
   const { engineStatus, hasCachedList } = useEngineStatus();
@@ -112,8 +121,14 @@ function AppNavigation() {
   }, [starting]);
 
   useEffect(() => {
-    if (resolved) SplashScreen.hideAsync().catch(() => {});
+    if (resolved) SplashScreen.hideAsync().catch(() => {}).finally(nativeSplashGone);
   }, [resolved]);
+
+  // Sound players are made ahead, after the splash, so the first tap is heard at once.
+  useEffect(() => {
+    const t = setTimeout(preloadSounds, 2500); // design-exception: after the splash
+    return () => clearTimeout(t);
+  }, []);
 
   // H4 cold start: open history, then wipe or prune. Never blocks render; the History screen waits on it itself.
   useEffect(() => {
@@ -157,17 +172,17 @@ function AppNavigation() {
       <MobileAskHost />
       {main ? <VideoSiteRefresher /> : null}
       <Stack
-        screenOptions={({ route }) => (route.name.startsWith('settings/') ? { ...screenOptions, animation: 'slide_from_right' as const } : screenOptions)}
-        // A pushed screen keeps a reading width on a tablet. The tab shell draws its own rail and column, so it is left alone.
+        screenOptions={({ route }) => (route.name.startsWith('settings/') ? { ...screenOptions, animation: reduce ? ('none' as const) : settingsMove } : screenOptions)}
+        // A pushed screen keeps a reading width on a tablet. The tab shell and the settings pages lay out the width themselves.
         {...(expressive && tablet
-          ? { screenLayout: ({ route, children }: { route: { name: string }; children: React.ReactNode }) => (route.name === '(tabs)' ? <>{children}</> : <ContentColumn>{children}</ContentColumn>) }
+          ? { screenLayout: ({ route, children }: { route: { name: string }; children: React.ReactNode }) => (route.name === '(tabs)' || route.name.startsWith('settings/') ? <>{children}</> : <ContentColumn>{children}</ContentColumn>) }
           : null)}
       >
         <Stack.Protected guard={unavailable}>
           <Stack.Screen name="engine-error" options={{ gestureEnabled: false, animation: 'none' }} />
         </Stack.Protected>
         <Stack.Protected guard={onboarding}>
-          <Stack.Screen name="onboarding" options={{ gestureEnabled: false, animation: 'fade' }} />
+          <Stack.Screen name="onboarding" options={{ gestureEnabled: false, animation: reduce ? 'none' : 'fade' }} />
         </Stack.Protected>
         <Stack.Protected guard={main}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -175,14 +190,14 @@ function AppNavigation() {
             name="add-torrent"
             options={{
               presentation: 'modal',
-              animation: 'slide_from_bottom',
+              animation: reduce ? 'none' : 'slide_from_bottom',
               headerShown: false,
             }}
           />
           <Stack.Screen
             name="torrent/[id]"
             options={{
-              animation: 'ios_from_right',
+              animation: reduce ? 'none' : 'ios_from_right',
               gestureEnabled: true,
               headerShown: false,
             }}
@@ -191,7 +206,7 @@ function AppNavigation() {
           <Stack.Screen
             name="download/[id]"
             options={{
-              animation: 'ios_from_right',
+              animation: reduce ? 'none' : 'ios_from_right',
               gestureEnabled: true,
               headerShown: false,
             }}
@@ -200,7 +215,7 @@ function AppNavigation() {
           <Stack.Screen
             name="debrid/[id]"
             options={{
-              animation: 'ios_from_right',
+              animation: reduce ? 'none' : 'ios_from_right',
               gestureEnabled: true,
               headerShown: false,
             }}
@@ -214,7 +229,7 @@ function AppNavigation() {
           <Stack.Screen name="add-download" />
           <Stack.Screen name="add-links" />
           <Stack.Screen name="spotify-import" />
-          <Stack.Screen name="scan-qr" options={{ animation: 'fade' }} />
+          <Stack.Screen name="scan-qr" options={{ animation: reduce ? 'none' : 'fade' }} />
           <Stack.Screen name="choose-videos" />
           <Stack.Screen name="download-options" />
           <Stack.Screen name="browser" />
@@ -292,6 +307,11 @@ function AppNavigation() {
   );
 }
 
+/** The app's own Animations switch reaches every reanimated animation, not only the phone's setting. */
+function AppMotion() {
+  return <ReducedMotionConfig mode={useReduceMotion() ? ReduceMotion.Always : ReduceMotion.System} />;
+}
+
 export default function RootLayout() {
   // A build embeds the fonts (expo-font plugin in app.json); Expo Go does not, so register any that are missing first.
   // The native splash stays up meanwhile; AppNavigation hides it once the engine resolves.
@@ -309,6 +329,7 @@ export default function RootLayout() {
             <ThemeProvider>
               <EngineProvider>
                 <AppNavigation />
+                <AppMotion />
                 {splashDone ? null : <AnimatedSplash onDone={() => setSplashDone(true)} />}
               </EngineProvider>
             </ThemeProvider>

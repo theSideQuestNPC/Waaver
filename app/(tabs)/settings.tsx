@@ -3,6 +3,7 @@ import { useUiLayout } from '../../utils/prefs/uiLayout';
 import { useThemeM3 } from '../../context/ThemeM3Provider';
 import { useSoundPrefs } from '../../utils/sounds';
 import { PopIn } from '../../components/motion/PopIn';
+import { useDockClearance } from '../../components/tabs/ExpressiveTabBar';
 import { QuickControls } from '../../components/settings/QuickControls';
 import { useHasUpdate } from '../../components/settings/updates/useHasUpdate';
 import { announcementIds, useSeenAnnouncements } from '../../utils/prefs/announcements';
@@ -340,37 +341,26 @@ export default function SettingsIndex() {
 
   const scrollRef = useRef<ScrollViewInstance>(null);
   const insets = useSafeAreaInsets();
-  const { tablet } = useResponsive();
+  const { tablet, width: windowWidth } = useResponsive();
+  // A landscape tablet: quick controls stay put on the left, the settings scroll on the right.
+  const columns = expressive && tablet && windowWidth >= 900;
+  const dockRoom = useDockClearance();
+  // The dock floats over the page, so only the end of the list keeps clear of it.
+  const bottomRoom = tablet && expressive ? dockRoom : (compact ? spacing.lg : spacing.xxxl) + insets.bottom;
   const onScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
     reportDockScroll(e.nativeEvent.contentOffset.y);
   }, []);
   const scrollToY = useCallback((y: number, animated: boolean) => scrollRef.current?.scrollTo({ y, animated }), []);
 
-  return (
-    <SettingTone.Provider value="settings">
-    <SettingsTheme accent={null}>
-    <Screen title={expressive ? undefined : 'SETTINGS'} edges={EDGES_NO_BOTTOM} contentStyle={styles.body}>
-      <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} overScrollMode="always" bounces
-        ref={scrollRef}
-        style={styles.body}
-        onScroll={onScroll}
-        scrollEventThrottle={32}
-        keyboardShouldPersistTaps="handled"
-      >
-        {expressive ? (
+  const header = expressive ? (
           // The heading scrolls away with the page: once you are down the list the back button and title are not needed.
           <View style={[styles.pageHeader, styles.pageHeaderExpressive]}>
             {tablet ? null : <IconButton icon="back" bare onPress={() => router.navigate('/' as never)} accessibilityLabel="Go back" />}
             <Text style={[type.heading, styles.pageTitle, { color: colors.text }]} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>Settings</Text>
           </View>
-        ) : null}
-        <View ref={contentRef} collapsable={false} style={[styles.content, expressive && styles.contentExpressive, compact && styles.contentCompact, { paddingBottom: (compact ? spacing.lg : spacing.xxxl) + insets.bottom }]}>
-        <SettingsFocusProvider target={focusTarget} contentRef={contentRef} scrollTo={scrollToY} onDone={clearFocus}>
-        {expressive ? (
-          <View style={styles.searchRow}>
-            <View style={styles.searchField}>
-              <SettingsSearchField query={query} onChangeQuery={onQuery} />
-            </View>
+        ) : null;
+  const editButtons = (
+          <>
             <IconButton
               icon={editing ? 'check' : 'pencil'}
               bare
@@ -384,19 +374,61 @@ export default function SettingsIndex() {
               accessibilityLabel={editing ? 'Done editing quick controls' : 'Edit quick controls'}
             />
             <IconButton icon="announcement" bare color={colors.accent} dot={hasNews} onPress={() => router.push('/settings/announcements' as never)} accessibilityLabel={hasNews ? 'Announcements, new' : 'Announcements'} />
+          </>
+        );
+  const searchBar = expressive ? (
+          <View style={styles.searchRow}>
+            <View style={styles.searchField}>
+              <SettingsSearchField query={query} onChangeQuery={onQuery} big={columns} />
+            </View>
+            {columns ? null : editButtons}
           </View>
         ) : (
           <SettingsSearchField query={query} onChangeQuery={onQuery} />
-        )}
+        );
+
+  return (
+    <SettingTone.Provider value="settings">
+    <SettingsTheme accent={null}>
+    <Screen title={expressive ? undefined : 'SETTINGS'} edges={EDGES_NO_BOTTOM} contentStyle={styles.body}>
+      <View style={columns ? styles.columns : styles.body}>
+      {columns ? (
+        <View style={styles.column}>
+          {header}
+          <ScrollView showsVerticalScrollIndicator={false} overScrollMode="never" style={styles.body} contentContainerStyle={[styles.side, { paddingBottom: dockRoom }]} keyboardShouldPersistTaps="handled">
+            <NeedsAttention />
+            <ProfileRow />
+            <QuickControls editing={editing} wide trailing={editButtons} />
+          </ScrollView>
+        </View>
+      ) : null}
+      {/* On a landscape tablet the search field stays above the settings it searches. */}
+      <View style={columns ? styles.column : styles.body}>
+      {columns ? <View style={styles.sideTop}>{searchBar}</View> : null}
+      <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} overScrollMode="always" bounces
+        ref={scrollRef}
+        style={styles.body}
+        onScroll={onScroll}
+        scrollEventThrottle={32}
+        keyboardShouldPersistTaps="handled"
+      >
+        {columns ? null : header}
+        <View ref={contentRef} collapsable={false} style={[styles.content, expressive && styles.contentExpressive, compact && styles.contentCompact, columns && styles.full, { paddingBottom: bottomRoom }]}>
+        <SettingsFocusProvider target={focusTarget} contentRef={contentRef} scrollTo={scrollToY} onDone={clearFocus}>
+        {columns ? null : searchBar}
         {query.trim() === DEV_CODE ? (
           <Text style={[type.bodyStrong, { color: colors.text }]} accessibilityLiveRegion="polite">{devOn ? devModeCopy.on : devModeCopy.off}</Text>
         ) : searching ? (
           <SettingsSearchResults query={query} />
         ) : (
           <>
-            <NeedsAttention />
-            <ProfileRow />
-            <QuickControls editing={editing} />
+            {columns ? null : (
+              <>
+                <NeedsAttention />
+                <ProfileRow />
+                <QuickControls editing={editing} />
+              </>
+            )}
             <PopIn index={1} grow={false}>
             <View style={styles.section}>
               <SectionHeader title="General" />
@@ -467,6 +499,8 @@ export default function SettingsIndex() {
         </SettingsFocusProvider>
         </View>
       </ScrollView>
+      </View>
+      </View>
       <StopWaaverDialog visible={stopOpen} onClose={() => setStopOpen(false)} />
     </Screen>
     </SettingsTheme>
@@ -494,6 +528,11 @@ const styles = StyleSheet.create({
   searchRow: { flexDirection: 'row', alignItems: 'center', marginRight: -spacing.sm },
   searchField: { flex: 1, minWidth: 0, marginRight: spacing.xs },
   stopSection: { marginTop: spacing.xxl },
+  full: { maxWidth: '100%' },
+  columns: { flex: 1, flexDirection: 'row' },
+  column: { flex: 1 },
+  sideTop: { paddingHorizontal: spacing.xl, paddingTop: spacing.xxl },
+  side: { paddingHorizontal: spacing.xl, paddingTop: spacing.sm, gap: spacing.lg },
 });
 
 export { ErrorBoundary } from '../../components/ErrorScreen';

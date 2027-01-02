@@ -464,6 +464,9 @@ impl Downloads {
         }) else {
             return Parts::Single;
         };
+        // A YouTube adaptive link is fetched in bounded ranges over one connection (`chunk_span`); a split would ask
+        // for long ones, which YouTube slows to a crawl.
+        let requested = if self.update(id, |r, _| super::chunk_span(&r.url).is_some()) == Some(true) { 1 } else { requested };
         let want = split_count(&SplitFacts {
             requested,
             size: total,

@@ -63,7 +63,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean, compact: boolean) =>
     },
     settingsRow: { minHeight: 30, paddingHorizontal: spacing.sm, paddingTop: 0, paddingBottom: 0 }, // design-exception: section title row
     settingsTitle: { ...type.heading, fontSize: 24, lineHeight: 30, color: c.text }, // design-exception: section title 24
-    trailing: { marginLeft: spacing.sm, marginRight: 'auto' },
+    trailing: { marginLeft: 'auto' },
     action: { minHeight: 20, justifyContent: 'center' },
     pressed: { opacity: 0.6 },
     actionText: { ...type.bodyStrong, fontSize: type.size.sm, color: c.accentText },

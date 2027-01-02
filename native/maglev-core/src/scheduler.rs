@@ -330,6 +330,8 @@ pub struct TorrentFacts {
     pub health: Option<String>,
     /// "Resume anyway": the exemptable rule tags do not pause this torrent.
     pub exempt: bool,
+    /// "Continue anyway": it runs past the download limit.
+    pub skip_queue: bool,
     /// This torrent's own "Stop when done" choice; `None` follows Settings.
     pub stop_when_done: Option<bool>,
 }
@@ -484,7 +486,7 @@ pub fn plan(facts: &[TorrentFacts], cfg: &SchedulerConfig, blocked: &[String]) -
             (rank(a), Reverse(a.next_at), a.added_at, &a.id).cmp(&(rank(b), Reverse(b.next_at), b.added_at, &b.id))
         });
         for (idx, f) in group.into_iter().enumerate() {
-            let has_slot = max == 0 || idx < max as usize;
+            let has_slot = max == 0 || idx < max as usize || (f.skip_queue && !want_finished);
             if has_slot {
                 if !f.running || f.queued || f.paused_by.is_some() {
                     actions.push(Action::Resume { id: f.id.clone() });
@@ -577,6 +579,7 @@ mod tests {
             limits_waived: false,
             health: None,
             exempt: false,
+            skip_queue: false,
             stop_when_done: None,
         }
     }

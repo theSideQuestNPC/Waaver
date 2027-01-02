@@ -10,6 +10,9 @@ import { haptic } from '../constants/haptics';
 import { storageCopy } from '../constants/copy';
 import { Button, EmptyBlock, IconButton, Screen, SelectionRow } from '../components/ui';
 import { DeleteSheet } from '../components/transfers/DeleteSheet';
+import { StorageMap } from '../components/transfers/StorageMap';
+import { useResponsive } from '../hooks/useResponsive';
+import { useWideColumn } from '../components/layout/ContentColumn';
 import { buildFinishedRows, guardReserveOf, selectedBytes, usableFree, type FinishedRow } from '../components/transfers/freeSpace';
 
 /**
@@ -19,6 +22,9 @@ import { buildFinishedRows, guardReserveOf, selectedBytes, usableFree, type Fini
 export default function FreeSpaceScreen() {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  const metrics = useResponsive();
+  // A wide tablet shows the map beside the list; everything else shows it above.
+  const wide = metrics.tablet && metrics.width >= 900;
   const router = useRouter();
   const { telemetry, downloads, getFreeSpace, deleteTorrent, removeDownload, removeTransfers, showNotice } = useMaglevEngine();
   const [space, setSpace] = useState<FreeSpace | null>(null);
@@ -45,6 +51,8 @@ export default function FreeSpaceScreen() {
   const reserve = space ? guardReserveOf(space) : null;
   const low = free !== null && reserve !== null && free < reserve;
   const bytes = selectedBytes(rows, selected);
+
+  useWideColumn(wide && rows.length > 0);
 
   const toggle = useCallback((id: string) => {
     setSelected((prev) => {
@@ -109,6 +117,12 @@ export default function FreeSpaceScreen() {
     [selected, toggle],
   );
 
+  const open = useCallback(
+    (row: FinishedRow) => router.push({ pathname: row.kind === 'torrent' ? '/torrent/[id]' : '/download/[id]', params: { id: row.id } }),
+    [router],
+  );
+  const map = <StorageMap rows={rows} height={wide ? Math.max(240, metrics.height - 340) : 220} selected={selected} onToggle={toggle} onOpen={open} />;
+
   return (
     <Screen title={storageCopy.screenTitle} onBack={() => router.back()}>
       <Stack.Screen options={{ headerShown: false }} />
@@ -126,7 +140,9 @@ export default function FreeSpaceScreen() {
       {rows.length === 0 ? (
         <EmptyBlock icon="folder" title={storageCopy.emptyTitle} body={storageCopy.emptyBody} />
       ) : (
-        <>
+        <View style={wide ? styles.split : styles.stack}>
+          {wide ? <View style={styles.mapSide}>{map}</View> : null}
+          <View style={styles.stack}>
           <View style={styles.listHead}>
             <Text style={styles.listTitle}>{storageCopy.listTitle}</Text>
             <Button
@@ -135,8 +151,9 @@ export default function FreeSpaceScreen() {
                 onPress={() => setSelected(selected.size === rows.length ? new Set() : new Set(rows.map((r) => r.id)))}
             />
           </View>
-          <FlatList showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} overScrollMode="always" bounces data={rows} keyExtractor={(r) => r.key} renderItem={renderRow} extraData={selected} contentContainerStyle={styles.list} />
-        </>
+          <FlatList showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} overScrollMode="always" bounces data={rows} keyExtractor={(r) => r.key} renderItem={renderRow} extraData={selected} contentContainerStyle={styles.list} ListHeaderComponent={wide ? undefined : map} />
+          </View>
+        </View>
       )}
       {selected.size > 0 ? (
         <View style={styles.bar}>
@@ -175,6 +192,9 @@ const makeStyles = (c: ThemeColors) =>
     low: { ...type.body, fontSize: type.size.md, color: c.danger, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
     listHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg },
     listTitle: { ...type.body, fontSize: type.size.sm, color: c.textMuted, flex: 1 },
+    split: { flex: 1, flexDirection: 'row' },
+    mapSide: { flex: 3, paddingHorizontal: spacing.lg },
+    stack: { flex: 2 },
     list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.sm },
     bar: { padding: spacing.lg, borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.bg },
   });

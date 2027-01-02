@@ -154,6 +154,9 @@ export function heroTileRoles(r: ExpressiveRoles): ExpressiveRoles {
   return { ...r, hero: r.b, heron: ensureContrast(r.bon, r.b, 4.5), heroAcc: r.pill };
 }
 
+/** Below this HSV saturation a colour counts as grey. */
+const GREY = 0.1;
+
 const CONTRAST_MIX: Record<ContrastLevel, number> = { standard: 0, medium: 0.35, high: 0.7 };
 
 /** Role values for a custom preset: the M3 scheme from the three seeds, mapped onto the sheet's roles. */
@@ -202,9 +205,10 @@ export interface BuildRolesInput {
  * as brown or olive mud rather than as that colour. The chromatic roles (primary, secondary, tertiary) are not touched.
  */
 function tonalSurfaces(primary: string, dark: boolean): Pick<ExpressiveBaseRoles, 'bg' | 's1' | 's2' | 'line' | 'dock' | 'pill'> {
-  const { h } = hexToHsv(primary);
+  const { h, s: chroma } = hexToHsv(primary);
   const warm = h >= 8 && h <= 105;
-  const tone = (s: number, v: number) => hsvToHex({ h, s, v });
+  // A grey has no hue of its own (it reads as 0, red), so its surfaces stay grey.
+  const tone = (s: number, v: number) => hsvToHex({ h, s: chroma < GREY ? 0 : s, v });
   if (dark) {
     const s = warm ? 0.07 : 0.16;
     return { bg: tone(s, 0.105), s1: tone(s, 0.155), s2: tone(s, 0.21), line: tone(s, 0.28), dock: tone(s, 0.25), pill: tone(s, 0.18) };
@@ -254,9 +258,9 @@ export function buildExpressiveRoles({ preset, dark, contrast, pureBlack, scheme
   } else if (custom && !pureBlack) {
     // Matte: the primary's hue at low strength for the page, a clearer step for cards and chips so they keep colour.
     // Warm hues take less, or they turn brown.
-    const { h } = hexToHsv(r.a);
+    const { h, s: chroma } = hexToHsv(r.a);
     const warm = h >= 8 && h <= 105;
-    const tone = (s: number, v: number) => hsvToHex({ h, s: warm ? s * 0.6 : s, v });
+    const tone = (s: number, v: number) => hsvToHex({ h, s: chroma < GREY ? 0 : warm ? s * 0.6 : s, v });
     r.bg = tone(0.22, 0.095);
     r.s1 = tone(0.34, 0.17);
     r.s2 = tone(0.42, 0.25);
@@ -337,3 +341,6 @@ export const EXPRESSIVE_SCRIM = 'rgba(0, 0, 0, 0.62)';
 export function liftHex(hex: string): string {
   return mixHex(hex, '#FFFFFF', 0.14);
 }
+
+/** The soft drop shadow under the dock and its Add button. */
+export const DOCK_SHADOW = '0px 4px 14px 0px rgba(0, 0, 0, 0.22)';

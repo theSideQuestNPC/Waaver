@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useResponsive } from '../hooks/useResponsive';
+import { useWideColumn } from '../components/layout/ContentColumn';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { maglevEngine } from 'maglev-engine';
 import { useTheme } from '../context/ThemeContext';
@@ -22,7 +24,7 @@ import { START_ENGINE_LABEL, engineStoppedBody, isEngineStopped } from '../utils
 import { refreshBatchUndoTimeout } from '../utils/batchUndoNative';
 import { PixelIcon, type PixelIconName } from '../components/PixelIcon';
 import { Checkbox } from '../components/detail/Checkbox';
-import { MAX_LINKS, MAX_TEXT_BYTES, buildQueueEntries, extractLinks, isSafeShareId, matchTransfers, type FoundKind, type FoundLink } from '../utils/linkBatch';
+import { MAX_LINKS, MAX_TEXT_BYTES, buildQueueEntries, extractLinks, groupByChoice, isSafeShareId, matchTransfers, type FoundKind, type FoundLink, type OwnChoice } from '../utils/linkBatch';
 import { takeLinkBatch } from '../utils/linkBatchHandoff';
 import { useDebugControls } from '../utils/debug/debugControls';
 import { M3Card, M3Divider, M3Progress, M3Surface } from '../components/m3';
@@ -53,6 +55,9 @@ const WHEN_OPTIONS = [
 const TORRENT_KINDS: ReadonlySet<FoundKind> = new Set(['torrent', 'hash', 'torrent_file']);
 /** Kinds that can never be ticked. */
 const NEVER: ReadonlySet<FoundKind> = new Set(['playlist', 'own_network', 'unsupported']);
+
+/** The chip value for "whatever the others get". */
+const SAME = 'same';
 
 function hostOf(url: string): string {
   return /^[a-z]+:\/\/(?:[^/?#@]*@)?([^/?#:]+)/i.exec(url)?.[1]?.replace(/^www\./i, '') ?? '';
@@ -202,6 +207,16 @@ export default function AddLinksScreen() {
   saveRef.current = save;
   const [quality, setQuality] = useState<PlaylistQuality | null>(null);
   const [paused, setPaused] = useState(false);
+  // A wide tablet is a workbench: the links on the left, the picked link and the choices for all of them on the right.
+  const metrics = useResponsive();
+  const wide = metrics.tablet && metrics.width >= 900;
+  const [focus, setFocus] = useState<string | null>(null);
+  const [own, setOwn] = useState<ReadonlyMap<string, OwnChoice<PlaylistQuality>>>(() => new Map());
+  useWideColumn(wide && !!links?.length);
+  const setMine = (key: string, patch: OwnChoice<PlaylistQuality>) => {
+    haptic('select');
+    setOwn((prev) => new Map(prev).set(key, { ...prev.get(key), ...patch }));
+  };
 
   const toggle = useCallback(
     (key: string, on: boolean) => {
@@ -244,22 +259,30 @@ export default function AddLinksScreen() {
     setAdding(true);
     setAddError(null);
     setAddStopped(false);
-    const entries = buildQueueEntries(pickedRows.map((r) => r.link), nameOf);
+    // Own choices belong to the workbench; a narrow window shows none, so it uses none.
+    const groups = groupByChoice(pickedRows.map((r) => r.link), wide ? own : new Map(), chosen, saveRef.current.queue().folder);
+    const added: string[] = [];
     let res;
-    try {
-      res = await maglevEngine.linkQueueStart({
-        title: C.detailsTitle,
-        entries,
-        quality: chosen,
-        // Snapshotted now, so a change in Settings mid-batch doesn't change later videos.
-        ...(chosen === 'audio' ? { audio: { audioFormat: prefs.audioFormat, audioQuality: prefs.audioQuality, mp3Bitrate: prefs.mp3Bitrate } } : {}),
-        folder: saveRef.current.queue().folder,
-        paused,
-      });
-    } catch {
-      res = null;
+    for (const group of groups) {
+      try {
+        res = await maglevEngine.linkQueueStart({
+          title: C.detailsTitle,
+          entries: buildQueueEntries(group.links, nameOf),
+          quality: group.quality,
+          // Snapshotted now, so a change in Settings mid-batch doesn't change later videos.
+          ...(group.quality === 'audio' ? { audio: { audioFormat: prefs.audioFormat, audioQuality: prefs.audioQuality, mp3Bitrate: prefs.mp3Bitrate } } : {}),
+          folder: group.folder,
+          paused,
+        });
+      } catch {
+        res = null;
+      }
+      if (!res || !res.ok) break;
+      added.push(...group.links.map((l) => l.key));
     }
     if (!res || !res.ok) {
+      // What did go in is unticked, so trying again cannot add it twice.
+      if (added.length) setTicked(new Set([...tickedNow].filter((k) => !added.includes(k))));
       setAdding(false);
       haptic('fail');
       saveRef.current.noteAddFailure(res?.code);
@@ -277,12 +300,28 @@ export default function AddLinksScreen() {
     if (leftRef.current) return;
     // No toast: the batch's row in Transfers says it is adding, with Stop adding and the one Undo.
     router.dismissTo('/');
-  }, [adding, pickedRows, chosen, prefs.audioFormat, prefs.audioQuality, prefs.mp3Bitrate, paused, router, settleMorph]);
+  }, [adding, pickedRows, tickedNow, wide, own, chosen, prefs.audioFormat, prefs.audioQuality, prefs.mp3Bitrate, paused, router, settleMorph]);
 
   const renderItem = useCallback(
     ({ item, index }: { item: Row; index: number }) => {
       const on = tickedNow.has(item.link.key);
       const label = `${nameOf(item.link)}, ${item.line}`;
+      const words = (
+        <>
+          <Text style={styles.name} numberOfLines={1} ellipsizeMode="middle">
+            {nameOf(item.link)}
+            {item.link.times > 1 ? `  ${item.link.times}×` : ''}
+          </Text>
+          <Text style={styles.line}>{item.line}</Text>
+        </>
+      );
+      const text = wide ? (
+        <Pressable style={[styles.text, focus === item.link.key && styles.focused]} onPress={() => setFocus(item.link.key)} accessibilityLabel={C.bench.show(nameOf(item.link))}>
+          {words}
+        </Pressable>
+      ) : (
+        <View style={styles.text}>{words}</View>
+      );
       return (
         <ArrivalSlide index={arriving ? index : undefined}>
         {expressive ? (
@@ -295,13 +334,7 @@ export default function AddLinksScreen() {
                 <View style={styles.icon}>
                   <PixelIcon name={ICONS[item.link.kind]} size={20} color={colors.textMuted} />
                 </View>
-                <View style={styles.text}>
-                  <Text style={styles.name} numberOfLines={1} ellipsizeMode="middle">
-                    {nameOf(item.link)}
-                    {item.link.times > 1 ? `  ${item.link.times}×` : ''}
-                  </Text>
-                  <Text style={styles.line}>{item.line}</Text>
-                </View>
+                {text}
               </View>
             </M3Card>
           </View>
@@ -313,19 +346,13 @@ export default function AddLinksScreen() {
             <View style={styles.icon}>
               <PixelIcon name={ICONS[item.link.kind]} size={20} color={colors.textMuted} />
             </View>
-            <View style={styles.text}>
-              <Text style={styles.name} numberOfLines={1} ellipsizeMode="middle">
-                {nameOf(item.link)}
-                {item.link.times > 1 ? `  ${item.link.times}×` : ''}
-              </Text>
-              <Text style={styles.line}>{item.line}</Text>
-            </View>
+            {text}
           </View>
         )}
         </ArrivalSlide>
       );
     },
-    [tickedNow, toggle, styles, colors.textMuted, arriving, expressive],
+    [tickedNow, toggle, styles, colors.textMuted, arriving, expressive, wide, focus],
   );
 
   // The debug actions (pull request builds only) drive this screen through its own setters and its own Add.
@@ -339,6 +366,68 @@ export default function AddLinksScreen() {
     setPaused: (p: boolean) => setPaused(p),
     add: () => void add(),
   });
+
+  // A chip group pads itself for a settings page; inside a workbench card that would double up.
+  const flush = wide ? styles.flush : undefined;
+  const choices = (
+    <>
+      <SaveToCard save={save} plain textFont="body" disabled={adding} showBlocked={false} />
+      {hasVideo ? (
+        <>
+          <View style={flush}><ChipGroup label={C.options.videoPages} options={QUALITY_OPTIONS} value={chosen} onChange={(q) => { haptic('select'); setQuality(q); }} /></View>
+          <Text style={styles.line}>{chosen === 'audio' ? C.options.audioNote : C.options.videoNote(PLAYLIST_COPY.qualities[chosen])}</Text>
+        </>
+      ) : null}
+      <View style={flush}><ChipGroup label={C.options.whenAdded} options={WHEN_OPTIONS} value={paused ? 'paused' : 'now'} onChange={(v) => { haptic('select'); setPaused(v === 'paused'); }} /></View>
+      <Text style={styles.line}>{C.options.network}</Text>
+    </>
+  );
+
+  const picked = wide ? rows.find((r) => r.link.key === focus) ?? null : null;
+  const mine = picked ? own.get(picked.link.key) : undefined;
+  const bench = (
+    <ScrollView style={styles.side} showsVerticalScrollIndicator={false} contentContainerStyle={styles.sideContent} keyboardShouldPersistTaps="handled">
+      <M3Card variant="tonal" style={styles.sideCard}>
+        {picked ? (
+          <View style={styles.sheetBody}>
+            <Text style={styles.sideTitle} numberOfLines={3}>{nameOf(picked.link)}</Text>
+            <Text style={styles.line}>{picked.line}</Text>
+            <Text style={styles.url} numberOfLines={4} selectable>{picked.link.url}</Text>
+            {picked.link.kind === 'video' || picked.link.kind === 'stream' ? (
+              <View style={flush}>
+              <ChipGroup
+                label={C.bench.quality}
+                options={[{ value: SAME, label: C.bench.same }, ...QUALITY_OPTIONS]}
+                value={mine?.quality ?? SAME}
+                onChange={(q) => setMine(picked.link.key, { quality: q === SAME ? undefined : (q as PlaylistQuality) })}
+              />
+              </View>
+            ) : null}
+            {settings.storage.savedFolders.length ? (
+              <View style={flush}>
+              <ChipGroup
+                label={C.bench.folder}
+                options={[{ value: SAME, label: C.bench.same }, ...settings.storage.savedFolders.map((f) => ({ value: f, label: f.split('/').filter(Boolean).pop() ?? f }))]}
+                value={mine?.folder ?? SAME}
+                onChange={(f) => setMine(picked.link.key, { folder: f === SAME ? undefined : f })}
+              />
+              </View>
+            ) : (
+              <Text style={styles.line}>{C.bench.noFolders}</Text>
+            )}
+          </View>
+        ) : (
+          <Text style={styles.line}>{C.bench.pick}</Text>
+        )}
+      </M3Card>
+      <M3Card variant="tonal" style={styles.sideCard}>
+        <View style={styles.sheetBody}>
+          <Text style={styles.sideTitle}>{C.bench.all}</Text>
+          {choices}
+        </View>
+      </M3Card>
+    </ScrollView>
+  );
 
   if (links === null) {
     return (
@@ -402,7 +491,10 @@ export default function AddLinksScreen() {
         </View>
       )}
       {expressive ? <M3Divider thickness={1} /> : null}
-      <FlatList showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} overScrollMode="always" bounces data={shown} keyExtractor={(r) => r.link.key} renderItem={renderItem} style={styles.list} initialNumToRender={20} windowSize={9} />
+      <View style={styles.middle}>
+        <FlatList showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} overScrollMode="always" bounces data={shown} keyExtractor={(r) => r.link.key} renderItem={renderItem} style={styles.list} initialNumToRender={20} windowSize={9} />
+        {wide ? bench : null}
+      </View>
       {expressive ? <M3Divider thickness={1} /> : null}
       {expressive ? (
       <M3Surface level="high" style={styles.foot}>
@@ -422,12 +514,14 @@ export default function AddLinksScreen() {
           )
         ) : null}
         <SaveBlockedBanner save={save} />
+        {wide ? null : (
         <M3Card variant="outlined" style={styles.optionsCard}>
           <PressableScale pressableRef={optionsRowRef} style={styles.optionsRow} onPress={() => setOptionsOpen(true)} haptic="tap" accessibilityRole="button" accessibilityLabel={optionsLine} disabled={adding}>
             <Text style={styles.optionsText} numberOfLines={1} ellipsizeMode="middle">{optionsLine}</Text>
             <PixelIcon name="chevron-right" size={20} color={colors.textMuted} />
           </PressableScale>
         </M3Card>
+        )}
         <MorphButton label={n ? C.add(n) : C.addNone} morphed={adding} disabled={!n || save.blocked} onPress={() => void add()} />
       </M3Surface>
       ) : (
@@ -447,24 +541,18 @@ export default function AddLinksScreen() {
               <Banner tone="danger" title={addError} />
             )
           ) : null}
+          {wide ? null : (
           <PressableScale pressableRef={optionsRowRef} style={styles.optionsRow} onPress={() => setOptionsOpen(true)} haptic="tap" accessibilityRole="button" accessibilityLabel={optionsLine} disabled={adding}>
             <Text style={styles.optionsText} numberOfLines={1} ellipsizeMode="middle">{optionsLine}</Text>
             <PixelIcon name="chevron-right" size={20} color={colors.textMuted} />
           </PressableScale>
+          )}
           <MorphButton label={n ? C.add(n) : C.addNone} morphed={adding} disabled={!n || save.blocked} onPress={() => void add()} />
         </View>
       )}
       <Sheet visible={optionsOpen} onClose={() => setOptionsOpen(false)} title={C.options.title} returnFocusRef={optionsRowRef}>
         <View style={styles.sheetBody}>
-          <SaveToCard save={save} plain textFont="body" disabled={adding} showBlocked={false} />
-          {hasVideo ? (
-            <>
-              <ChipGroup label={C.options.videoPages} options={QUALITY_OPTIONS} value={chosen} onChange={(q) => { haptic('select'); setQuality(q); }} />
-              <Text style={styles.line}>{chosen === 'audio' ? C.options.audioNote : C.options.videoNote(PLAYLIST_COPY.qualities[chosen])}</Text>
-            </>
-          ) : null}
-          <ChipGroup label={C.options.whenAdded} options={WHEN_OPTIONS} value={paused ? 'paused' : 'now'} onChange={(v) => { haptic('select'); setPaused(v === 'paused'); }} />
-          <Text style={styles.line}>{C.options.network}</Text>
+          {choices}
           <Button label={C.options.done} size="lg" fullWidth onPress={() => setOptionsOpen(false)} />
         </View>
       </Sheet>
@@ -482,7 +570,15 @@ const makeStyles = (c: ThemeColors, expressive: boolean) => {
       ? { ...type.body, ...m3Type.bodyMedium, color: c.textMuted }
       : { ...type.body, fontSize: type.size.md, color: c.textMuted },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-    list: expressive ? { flex: 1, paddingHorizontal: spacing.sm, paddingTop: spacing.sm } : { flex: 1 },
+    list: expressive ? { flex: 3, paddingHorizontal: spacing.sm, paddingTop: spacing.sm } : { flex: 3 },
+    middle: { flex: 1, flexDirection: 'row' },
+    side: { flex: 2 },
+    sideContent: { padding: spacing.md, gap: spacing.md },
+    sideCard: { padding: spacing.lg, borderRadius: M3Radius.extraLarge, backgroundColor: c.surface },
+    flush: { margin: -spacing.lg },
+    sideTitle: { ...type.bodyStrong, fontSize: type.size.lg, color: c.text },
+    url: { ...type.mono, fontSize: type.size.sm, color: c.textMuted },
+    focused: { backgroundColor: c.surfaceRaised, borderRadius: M3Radius.medium, paddingHorizontal: spacing.sm },
     row: { flexDirection: 'row', alignItems: 'center', minHeight: 64, paddingRight: spacing.lg, borderBottomWidth: 1, borderBottomColor: c.border },
     rowAccessible: { flexDirection: 'row', alignItems: 'center', minHeight: 48 },
     expressiveRow: expressive

@@ -2010,6 +2010,11 @@ export class MaglevMockEngine implements MaglevEngineApi {
     };
   }
 
+  /** Mock: a plain 1080p file. Dev and web only. */
+  public async probeDownload(_id: string): Promise<EngineResult<{ codecs: string; height: number | null }>> {
+    return { ok: true, codecs: 'avc1,mp4a', height: 1080 };
+  }
+
   public async getStorageStatus(): Promise<StorageStatus> {
     const folders = (this.nativeConfig ?? toNativeConfig(this.settings)).sort_by_type.folders;
     return {

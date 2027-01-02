@@ -80,8 +80,8 @@ export default function SubtitlesSettings() {
               value={sub.hearingImpaired}
               onChange={(hearingImpaired) => patch({ hearingImpaired })}
             />
+            <Caption>{copy.hearing.caption}</Caption>
           </Card>
-          <Caption>{copy.hearing.caption}</Caption>
         </View>
 
         <View style={[styles.group, styles.gap]}>

@@ -2527,6 +2527,13 @@ const ALL_SETTINGS: SettingEntry[] = [
   ],
   ),
   e(
+    "storage-free-space",
+    "Free up space",
+    "storage",
+    "Storage",
+    ["free space", "what takes the room", "storage map", "delete files", "clean up", "big files", "full"],
+  ),
+  e(
     "storage-saved-folders",
     "Saved folders",
     "storage",
@@ -2798,7 +2805,7 @@ const ALL_SETTINGS: SettingEntry[] = [
   ),
   e(
     "appearance-boat",
-    "Your ride",
+    "Your transport",
     "interface-waves",
     "Interface",
     ["boat", "ship", "sailboat", "speedboat", "helicopter", "beach ball", "tankwa", "ferry", "ticket", "sea", "vehicle", "world", "environment", "night", "sunset", "storm", "sunny", "snow", "desert", "landmark", "lighthouse", "palm", "pal"],
@@ -3618,15 +3625,15 @@ const ALL_SETTINGS: SettingEntry[] = [
     ],
     undefined,
   ),
-  e("clipboard-history", "Clipboard history", "downloads", "Adding and finishing", ["clipboard", "history", "copy", "paste"]),
-  e("download-presets", "Download presets", "downloads", "Adding and finishing", ["preset", "download", "config"]),
-  e("site-download-rules", "Site download rules", "downloads", "Adding and finishing", ["site", "rules", "website", "domain"]),
-  e("filename-templates", "Filename templates", "downloads", "Adding and finishing", ["filename", "template", "name"]),
-  e("up-next", "Up next", "downloads", "Adding and finishing", ["queue", "schedule", "scheduled", "later", "start at", "time"]),
-  e("queue-profiles", "Queue profiles", "downloads", "Adding and finishing", ["queue", "profile", "concurrency"]),
-  e("link-inspector", "Link inspector", "downloads", "Adding and finishing", ["link", "inspect", "url"]),
-  e("download-export", "Export downloads", "downloads", "Adding and finishing", ["export", "json", "csv", "download"]),
-  e("quick-actions", "Quick actions", "downloads", "Adding and finishing", ["quick", "actions", "shortcuts"]),
+  e("clipboard-history", "Clipboard history", "downloads", "Adding and finishing", ["clipboard", "history", "copy", "paste"], "Adding downloads"),
+  e("download-presets", "Download presets", "downloads", "Adding and finishing", ["preset", "download", "config"], "Adding downloads"),
+  e("site-download-rules", "Site download rules", "downloads", "Adding and finishing", ["site", "rules", "website", "domain"], "Adding downloads"),
+  e("filename-templates", "Filename templates", "downloads", "Adding and finishing", ["filename", "template", "name"], "Adding downloads"),
+  e("up-next", "Up next", "downloads", "Adding and finishing", ["queue", "schedule", "scheduled", "later", "start at", "time"], "Adding downloads"),
+  e("queue-profiles", "Queue profiles", "downloads", "Adding and finishing", ["queue", "profile", "concurrency"], "Adding downloads"),
+  e("link-inspector", "Link inspector", "downloads", "Adding and finishing", ["link", "inspect", "url"], "Adding downloads"),
+  e("download-export", "Export downloads", "downloads", "Adding and finishing", ["export", "json", "csv", "download"], "Adding downloads"),
+  e("quick-actions", "Quick actions", "downloads", "Adding and finishing", ["quick", "actions", "shortcuts"], "Adding downloads"),
 ];
 
 /** What the search box can reach. */

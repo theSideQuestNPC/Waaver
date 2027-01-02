@@ -1552,14 +1552,38 @@ pub(super) fn build_client(proxy: Option<&str>, scope: LanScope) -> Result<Clien
 /// `loopback_direct` is false only for Boost's relay, which is itself the way out for every host it is given.
 ///
 /// Requests start over HTTP/1.1; a host that refuses one is asked again over HTTP/2, and back (see `http_dl::client`).
+#[cfg(test)]
 pub(super) fn build_client_with(proxy: Option<&str>, scope: LanScope, loopback_direct: bool) -> Result<Client, String> {
+    build_client_bound(proxy, scope, loopback_direct, None)
+}
+
+/// `local` binds every connection to one IP family (see [`link_family`]).
+pub(super) fn build_client_bound(proxy: Option<&str>, scope: LanScope, loopback_direct: bool, local: Option<IpAddr>) -> Result<Client, String> {
     let proxy = proxy.map(str::to_string);
-    Client::build(move |proto| build_one(proxy.as_deref(), scope.clone(), loopback_direct, proto))
+    Client::build(move |proto| build_one(proxy.as_deref(), scope.clone(), loopback_direct, proto, local))
+}
+
+/// A YouTube media link names the address it was read from (`ip=`) and answers 403 to any other, so a phone with both
+/// IPv4 and IPv6 must fetch it over the same family. Returns that family's wildcard address, or `None` for other links.
+fn link_family(url: &str) -> Option<IpAddr> {
+    let url = reqwest::Url::parse(url).ok()?;
+    if !url.host_str()?.ends_with(".googlevideo.com") {
+        return None;
+    }
+    let ip = url
+        .query_pairs()
+        .find(|(k, _)| k == "ip")
+        .map(|(_, v)| v.into_owned())
+        .or_else(|| url.path_segments()?.skip_while(|s| *s != "ip").nth(1).map(str::to_string))?;
+    Some(match ip.parse::<IpAddr>().ok()? {
+        IpAddr::V4(_) => IpAddr::V4(std::net::Ipv4Addr::UNSPECIFIED),
+        IpAddr::V6(_) => IpAddr::V6(std::net::Ipv6Addr::UNSPECIFIED),
+    })
 }
 
 /// One protocol's client: `Proto::H1` speaks only HTTP/1.1; `Proto::H2` offers `h2` and `http/1.1` (ALPN) and lets
 /// the server pick.
-fn build_one(proxy: Option<&str>, scope: LanScope, loopback_direct: bool, proto: Proto) -> Result<reqwest::Client, String> {
+fn build_one(proxy: Option<&str>, scope: LanScope, loopback_direct: bool, proto: Proto, local: Option<IpAddr>) -> Result<reqwest::Client, String> {
     // Redirects are followed by `redirect::send_following` (a cookie per hop's own host, at most
     // 10 hops, https to http refused). This policy never follows: it refuses a hop onto the local network (unless the
     // link the user typed was already there; the scope was chosen from the typed host and also knows an allowed
@@ -1578,6 +1602,9 @@ fn build_one(proxy: Option<&str>, scope: LanScope, loopback_direct: bool, proto:
         // Every connection, redirects included, goes through the address check. A proxy resolves names itself.
         .dns_resolver(Arc::new(GuardedResolver { scope }))
         .user_agent(USER_AGENT_DEFAULT);
+    if local.is_some() && proxy.is_none() {
+        b = b.local_address(local);
+    }
     if let Some(p) = proxy {
         // A file a web page built is offered to this engine at 127.0.0.1 on the phone. Through a proxy on another
         // machine that address is the proxy's own loopback, so the file could never be fetched. 127.0.0.1 always
@@ -1667,7 +1694,7 @@ pub struct Downloads {
     blocked: Mutex<Vec<String>>,
     proxy: Mutex<Option<String>>,
     /// One client per proxy and local-network scope (a handful at most).
-    clients: Mutex<HashMap<(Option<String>, LanScope), Client>>,
+    clients: Mutex<HashMap<(Option<String>, LanScope, Option<IpAddr>), Client>>,
     counter: AtomicU64,
     /// `NativeConfig.max_active_downloads`; 0 = no limit.
     max_active: AtomicU32,
@@ -1996,3 +2023,14 @@ mod sort_tests;
 
 #[cfg(test)]
 mod share_tests;
+
+#[cfg(test)]
+mod family_tests {
+    #[test]
+    fn youtube_links_keep_their_ip_family() {
+        let f = |u| super::link_family(u).map(|a| a.is_ipv4());
+        assert_eq!(f("https://r1.googlevideo.com/videoplayback?ip=1.2.3.4&x=1"), Some(true));
+        assert_eq!(f("https://r1.googlevideo.com/videoplayback?ip=2001%3Adb8%3A%3A1"), Some(false));
+        assert_eq!(f("https://example.com/a?ip=1.2.3.4"), None);
+    }
+}

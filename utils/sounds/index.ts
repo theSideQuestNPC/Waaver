@@ -91,8 +91,8 @@ export function packFor(event: SoundEvent, prefs: SoundPrefs = getSoundPrefs()):
 function fileFor(event: SoundEvent, prefs: SoundPrefs): number | null {
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { PACK_FILES, SHARED_FILES } = require('./packFiles') as typeof import('./packFiles');
-    return PACK_FILES[packFor(event, prefs)]?.[event] ?? SHARED_FILES[event] ?? null;
+    const { PACK_FILES } = require('./packFiles') as typeof import('./packFiles');
+    return PACK_FILES[packFor(event, prefs)]?.[event] ?? null;
   } catch {
     return null;
   }
@@ -113,6 +113,34 @@ let asked = 0;
 /** How many sounds were asked for: a press compares it so it never adds a second one. */
 export const soundCount = (): number => asked;
 
+/** The player for a sound file, made once. */
+function playerFor(file: number): Player {
+  let player = players.get(file);
+  if (!player) {
+    // Loaded on first use so tests, web and a build without the audio module stay quiet instead of failing.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const audio = require('expo-audio') as { createAudioPlayer: (source: number) => Player };
+    player = audio.createAudioPlayer(file);
+    players.set(file, player);
+  }
+  return player;
+}
+
+/** Loads the chosen sounds before they are asked for: a player made on the tap itself is heard late. */
+export function preloadSounds(): void {
+  const prefs = getSoundPrefs();
+  if (!prefs.enabled) return;
+  for (const event of SOUND_EVENTS) {
+    const file = prefs.events[event] ? fileFor(event, prefs) : null;
+    if (file === null) continue;
+    try {
+      playerFor(file);
+    } catch {
+      return; // No audio here.
+    }
+  }
+}
+
 /** Plays an event's sound if sounds are on, the event is on and its pack has a file. Never throws. */
 export function playSound(event: SoundEvent): void {
   asked += 1;
@@ -121,14 +149,7 @@ export function playSound(event: SoundEvent): void {
   const file = fileFor(event, prefs);
   if (file === null) return;
   try {
-    let player = players.get(file);
-    if (!player) {
-      // Loaded on first use so tests, web and a build without the audio module stay quiet instead of failing.
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const audio = require('expo-audio') as { createAudioPlayer: (source: number) => Player };
-      player = audio.createAudioPlayer(file);
-      players.set(file, player);
-    }
+    const player = playerFor(file);
     player.volume = prefs.volume;
     void player.seekTo(0);
     player.play();

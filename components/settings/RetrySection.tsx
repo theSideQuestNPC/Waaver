@@ -78,8 +78,8 @@ export function RetrySection() {
             }
           />
         )}
+        <Caption>{retryCopy.caption}</Caption>
       </Card>
-      <Caption>{retryCopy.caption}</Caption>
     </>
   );
 }

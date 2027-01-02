@@ -24,7 +24,7 @@ export function Postcard({ env, width, flat }: { env: EnvId; width: number; /** 
   const lit = useSharedValue(0);
   // Caught with the storm's lightning lit, and the pal halfway through its jump.
   const phase = useSharedValue(1.35);
-  const leap = useSharedValue(0.09);
+  const leap = useSharedValue(0.045);
   const paper = skyOf(env, colors.surfaceRaised);
   const scene = useMemo(() => sceneOf(loadout, boat, env), [loadout, boat, env]);
   return (

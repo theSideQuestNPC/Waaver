@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useUiLayout } from '../../utils/prefs/uiLayout';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { ScrollView, StyleSheet, Text, View, StyleProp, ViewStyle, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, StyleProp, ViewStyle, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, usePathname, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SETTINGS_INDEX } from '../../utils/settingsIndex';
@@ -25,9 +25,12 @@ export function SettingsPage({
   children,
   scrollToRef,
   onScrollBeginDrag,
+  maxWidth = 960,
 }: {
   title: string;
   children: React.ReactNode;
+  /** The column's width on a wide screen. A page with its own columns asks for more. */
+  maxWidth?: number;
   /** Filled with the page's scroll function, so a control on the page can bring another part into view. */
   scrollToRef?: React.MutableRefObject<((y: number, animated: boolean) => void) | null>;
   /** The page's own scroll started a drag. */
@@ -49,9 +52,11 @@ export function SettingsPage({
   // The page's own route names its colour, such as `browser-privacy`.
   const pathname = usePathname();
   const [tone] = useState(() => pathname.split('/').filter(Boolean).pop() ?? null);
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const compact = useUiLayout() === 'compact';
-  const pageStyle = useMemo(() => makePageStyle(expressive, width >= 840, compact), [expressive, width, compact]);
+  // A wide screen keeps the page in a centred column; the corner glow then belongs to the screen, or the column would cut it off.
+  const wide = width >= 840;
+  const pageStyle = useMemo(() => makePageStyle(expressive, wide, compact, maxWidth), [expressive, wide, compact, maxWidth]);
   const scrollTo = useCallback((y: number, animated: boolean) => scrollRef.current?.scrollTo({ y, animated }), []);
   useEffect(() => {
     if (!scrollToRef) return;
@@ -81,9 +86,11 @@ export function SettingsPage({
     <SettingTone.Provider value={tone}>
     <SettingsTheme accent={null}>
     <Screen title={expressive ? undefined : title} onBack={expressive ? undefined : () => router.back()} edges={expressive ? ['left', 'right', 'bottom'] : ['top', 'left', 'right', 'bottom']}>
+      <View style={pageFill}>
+      {expressive && wide ? <CornerGlow /> : null}
       <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} overScrollMode="always" bounces ref={scrollRef} style={pageFill} keyboardShouldPersistTaps="handled" onScrollBeginDrag={onScrollBeginDrag} scrollEventThrottle={32} onScroll={expressive ? (e) => setFloating(e.nativeEvent.contentOffset.y > 12) : undefined}>
         <View ref={contentRef} collapsable={false} style={[pageStyle, expressive && { paddingTop: insets.top + BACK_ROOM }]}>
-          {expressive ? <CornerGlow /> : null}
+          {expressive && !wide ? <CornerGlow /> : null}
           {expressive ? <SettingsHero title={title} /> : null}
           <SettingsFocusProvider target={target} contentRef={contentRef} scrollTo={scrollTo} onDone={onDone}>
             {expressive ? joinHeadings(children, compact).slice(0, whole || target ? undefined : FIRST_GROUPS).map((child, i) => (
@@ -93,6 +100,7 @@ export function SettingsPage({
         </View>
       </ScrollView>
       {expressive ? <FloatingBack top={insets.top} floating={floating} onPress={() => router.back()} /> : null}
+      </View>
     </Screen>
     </SettingsTheme>
     </SettingTone.Provider>
@@ -185,9 +193,10 @@ function SettingsHero({ title }: { title: string }) {
 }
 
 const pageFill: StyleProp<ViewStyle> = { flex: 1 };
-const makePageStyle = (expressive: boolean, wide: boolean, compact: boolean): StyleProp<ViewStyle> => ({
+
+const makePageStyle = (expressive: boolean, wide: boolean, compact: boolean, maxWidth: number): StyleProp<ViewStyle> => ({
   width: '100%',
-  maxWidth: wide ? 840 : undefined,
+  maxWidth: wide ? maxWidth : undefined,
   alignSelf: wide ? 'center' : 'stretch',
   paddingHorizontal: expressive ? (compact ? spacing.md : spacing.xxl) : spacing.lg,
   paddingTop: expressive ? (compact ? spacing.sm : spacing.xl) : spacing.lg,

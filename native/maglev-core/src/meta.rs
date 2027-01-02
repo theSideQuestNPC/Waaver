@@ -81,6 +81,9 @@ pub struct TorrentMeta {
     pub allowed_anyway: bool,
     /// The exemption was granted while the torrent was already complete (seeding), so finishing does not clear it.
     pub allowed_anyway_seeding: bool,
+    /// "Continue anyway" on a queued torrent: it runs without waiting for a download slot.
+    #[serde(default)]
+    pub skip_queue: bool,
     pub sequential: bool,
     pub last_error: Option<ErrorInfo>,
     pub pending: Option<PendingAdd>,

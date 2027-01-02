@@ -142,8 +142,8 @@ export default function BackupSettings() {
               <Text style={[type.body, { color: colors.textMuted }]}>{copy.secrets}</Text>
               <Text style={[type.body, { color: colors.textMuted }]}>{copy.notIncluded}</Text>
             </View>
+            <Caption>{lastAt ? copy.last(relativeTime(lastAt)) : copy.never}</Caption>
           </Card>
-          <Caption>{lastAt ? copy.last(relativeTime(lastAt)) : copy.never}</Caption>
         </>
       ) : null}
 
@@ -183,8 +183,8 @@ export default function BackupSettings() {
                 }
                icon="grid"/>
             ) : null}
+            {step.parts.includes('torrents') || step.parts.includes('downloads') ? <Caption>{copy.torrentsNote}</Caption> : null}
           </Card>
-          {step.parts.includes('torrents') || step.parts.includes('downloads') ? <Caption>{copy.torrentsNote}</Caption> : null}
           {step.confirming ? (
             <Banner tone="warning" title={copy.settingsConfirm.title} body={copy.settingsConfirm.body} />
           ) : null}

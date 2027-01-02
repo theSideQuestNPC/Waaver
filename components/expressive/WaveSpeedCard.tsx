@@ -9,6 +9,7 @@ import { heroTileRoles } from '../../constants/expressivePalette';
 import { boldenHex } from '../../utils/color';
 import { alpha, sceneColors, type } from '../../constants/theme';
 import { SPEED_FONT } from '../../constants/fontStyles';
+import { Figures } from '../ui/Figures';
 import { formatSpeed } from '../../constants/format';
 import { speedBars, type SpeedPoint } from '../../utils/speedBars';
 import { useReduceMotion } from '../motion/useReduceMotion';
@@ -94,7 +95,7 @@ export function WaveSpeedCard({ bps, history, status, progress, progressText, ac
   const { roles } = useTheme();
   const r = useMemo(() => heroTileRoles(roles as ExpressiveRoles), [roles]);
   const reduce = useReduceMotion();
-  const { short } = useResponsive();
+  const { short, tablet } = useResponsive();
   const compact = useUiLayout() === 'compact';
   const styles = useMemo(() => makeStyles(r, short, compact), [r, short, compact]);
   const [now, setNow] = useState(() => Date.now());
@@ -136,7 +137,7 @@ export function WaveSpeedCard({ bps, history, status, progress, progressText, ac
       <PopIn key={`mid-${mode}`} index={2} grow={false} enabled={!flush}>
       <View style={dots ? styles.midDots : styles.mid}>
         <View style={dots ? styles.numbersDots : styles.numbers}>
-          <Text style={styles.num} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{value}</Text>
+          <Figures value={value} style={styles.num} />
           <Text style={styles.unit} numberOfLines={1}>{unit}</Text>
         </View>
         <View style={styles.chart}>
@@ -157,7 +158,7 @@ export function WaveSpeedCard({ bps, history, status, progress, progressText, ac
               })}
             </View>
           ) : (
-            <SpeedGraph points={history} now={running ? now : history[history.length - 1]?.at ?? now} height={short ? 56 : 72} line={r.heron} up={ensureContrast(sceneColors.slate, r.hero, 3)} tipInk={r.hero} />
+            <SpeedGraph points={history} now={running ? now : history[history.length - 1]?.at ?? now} height={tablet ? 120 : short ? 56 : 72} line={r.heron} up={ensureContrast(sceneColors.slate, r.hero, 3)} tipInk={r.hero} />
           )}
           <View style={styles.axis}>
             <Text style={styles.axisText}>60s ago</Text>

@@ -5,6 +5,7 @@ import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useMaglevEngine } from '../../context/EngineContext';
 import { useSettings } from '../../context/SettingsContext';
+import { useResponsive } from '../../hooks/useResponsive';
 import { useTheme } from '../../context/ThemeContext';
 import { ThemeColors, spacing, type } from '../../constants/theme';
 import { Banner, Button, ButtonPair, Chip, EDGES_NO_BOTTOM, EmptyBlock, Screen, Sheet } from '../../components/ui';
@@ -47,6 +48,9 @@ const REFRESH_MIN_MS = 2 * 60 * 1000;
 
 export default function FeedsScreen() {
   const { colors, expressive } = useTheme();
+  // A landscape tablet shows items two across.
+  const metrics = useResponsive();
+  const columns = metrics.tablet && metrics.width >= 900 ? 2 : 1;
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const router = useRouter();
   const { startTorrent, restartEngine, telemetry, onMeteredNetwork } = useMaglevEngine();
@@ -281,6 +285,7 @@ export default function FeedsScreen() {
 
   const renderItem = useCallback(
     ({ item, index }: { item: FeedItem; index: number }) => (
+      <View style={columns > 1 ? styles.cell : undefined}>
       <PopIn index={index + 2} grow={false} enabled={expressive}>
       <FeedItemRow
         title={item.title}
@@ -294,8 +299,9 @@ export default function FeedsScreen() {
         isNew={isNew(item)}
       />
       </PopIn>
+      </View>
     ),
-    [busyId, feedById, handleAdd, isAdded, isNew, expressive],
+    [columns, styles, busyId, feedById, handleAdd, isAdded, isNew, expressive],
   );
 
   const sheet = (
@@ -396,6 +402,9 @@ export default function FeedsScreen() {
       </PopIn>
       <RefreshTrain onRefresh={onRefresh}>
       <FlatList showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} overScrollMode="always" bounces
+        key={columns}
+        numColumns={columns}
+        columnWrapperStyle={columns > 1 ? styles.columnRow : undefined}
         data={items}
         onScroll={(e) => reportDockScroll(e.nativeEvent.contentOffset.y)}
         scrollEventThrottle={32}
@@ -434,6 +443,8 @@ const makeStyles = (c: ThemeColors) =>
     feedHost: { ...type.mono, flex: 1, fontSize: type.size.sm, color: c.textMuted, marginRight: spacing.md },
     stack: { gap: spacing.sm },
     fillPop: { flex: 1 },
+    columnRow: { gap: spacing.sm },
+    cell: { flex: 1 },
     errorWrap: { marginBottom: spacing.sm },
     list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxxl, flexGrow: 1 },
   });

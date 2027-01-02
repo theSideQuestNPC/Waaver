@@ -12,7 +12,7 @@ type Live = { readonly value: number };
  * so only whole multiples of it are used, or the boat would jump once a lap.
  */
 /** Rides that stay off the ground: under the sea, over the clouds, over the city and in space. */
-export const ALOFT: readonly BoatId[] = ['minisub', 'bathy', 'manta', 'plane', 'blimp', 'jet', 'starship', 'shuttle', 'saucer', 'windrunner', 'cloudrail', 'skywhale', 'breezeboard', 'shardrunner', 'prismrail', 'glowglider', 'crystalcart'];
+export const ALOFT: readonly BoatId[] = ['minisub', 'bathy', 'manta', 'plane', 'blimp', 'jet', 'starship', 'shuttle', 'saucer', 'windrunner', 'cloudrail', 'skywhale', 'breezeboard', 'glowglider'];
 
 export function boatPose(id: BoatId, phase: number, running: boolean): { dy: number; rot: number } {
   'worklet';
@@ -106,7 +106,7 @@ function Spray({ size, ink, phase }: { size: number; ink: string; phase: Live })
 }
 
 /** A short engine flare that flickers while the craft moves. */
-const THRUST: readonly BoatId[] = ['jet', 'starship', 'shuttle', 'saucer', 'lightbike', 'speed', 'jetski', 'cloudrail', 'prismrail', 'glowglider', 'crystalcart', 'ashrail', 'magmarover'];
+const THRUST: readonly BoatId[] = ['jet', 'starship', 'shuttle', 'saucer', 'lightbike', 'speed', 'jetski', 'cloudrail', 'prismrail', 'ashrail', 'magmarover'];
 function Flame({ size, color, phase, running }: { size: number; color: string; phase: Live; running: boolean }) {
   const style = useAnimatedStyle(() => ({
     opacity: running ? 0.45 + 0.55 * Math.abs(Math.sin(phase.value * 7)) : 0,

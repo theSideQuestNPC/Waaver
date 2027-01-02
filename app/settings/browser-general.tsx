@@ -174,8 +174,8 @@ export default function BrowserGeneralSettings() {
             subtitle={copy.openLinksSubtitle}
             accessory={<Toggle value={prefs.openLinksFromApps} onValueChange={toggleLinks} accessibilityLabel={copy.openLinks} />}
            icon="external"/>
+          {isDefault ? <Caption>{copy.openLinksDefaultNote}</Caption> : null}
         </Card>
-        {isDefault ? <Caption>{copy.openLinksDefaultNote}</Caption> : null}
       </Section>
 
       <Section title={browserTabs.groups.settingsSection}>

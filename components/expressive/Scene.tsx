@@ -449,11 +449,11 @@ export const Dressing = memo(function Dressing({ env, width, bleed, height, fron
     );
   }
   if (terrain === 'grass') {
-    const bloom = env === 'grass' ? [S.snow, S.warm] : env === 'autumn' ? [S.orange, S.warm] : [S.woods];
+    const bloom = env === 'grass' ? [S.snow, S.warm] : env === 'autumn' ? [S.orange, S.warm] : [];
     return (
       <Svg width={width} height={height} style={styles.layer}>
         <Path d={at(13, 5).map((x, i) => `M${x} ${surface(x) + 2}l-3.4-${5 + (i % 3)}l3 3.4l.8-${6 + (i % 2) * 2}l1.4 6.4l3.2-4.4l-2 ${6 + (i % 3)}Z`).join('')} fill={color} />
-        {at(19, 17).map((x, i) => (
+        {(bloom.length ? at(19, 17) : []).map((x, i) => (
           <Circle key={x} cx={x} cy={surface(x) + 6 + ((i * 7) % 9)} r={env === 'forest' ? 1 : 1.7} fill={bloom[i % bloom.length]} />
         ))}
       </Svg>
@@ -470,6 +470,23 @@ export const Dressing = memo(function Dressing({ env, width, bleed, height, fron
             ))}
           </Svg>
         ) : null}
+        <Svg width={width} height={height} style={styles.layer}>
+          {env === 'galaxy' ? (
+            at(47, 12).map((x, i) => {
+              const foot = front.y + 20 + ((i * 5) % 8);
+              const h = 9 + ((i * 7) % 9);
+              return (
+                <G key={x}>
+                  <Path d={`M${x} ${foot}l-3-${h * 0.55}l3-${h * 0.45}l3 ${h * 0.45}ZM${x + 6} ${foot}l-1.5-${h * 0.4}l4-${h * 0.25}l1 ${h * 0.65}Z`} fill={i % 3 ? S.crystal : S.pink} />
+                  <Path d={`M${x} ${foot}v-${h}l3 ${h * 0.45}Z`} fill={S.violet} fillOpacity={0.75} />
+                  <Path d={`M${x - 1.6} ${foot - h * 0.55}l1.6-${h * 0.35}v${h * 0.6}Z`} fill={S.snow} fillOpacity={0.7} />
+                </G>
+              );
+            })
+          ) : (
+            <Path d={[10, 18].map((down, row) => at(52, row * 26).map((x) => `M${x} ${front.y + down}q6-3 13 0t13 0q4 3 10 1`).join('')).join('')} stroke={S.glow} strokeOpacity={0.35} strokeWidth={1.6} fill="none" strokeLinecap="round" />
+          )}
+        </Svg>
         {[early, late].map((blink, group) => (
           <Animated.View key={group} style={[styles.layer, blink]}>
             <Svg width={width} height={height}>

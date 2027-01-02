@@ -310,7 +310,7 @@ Use `FlatList` for anything that can grow. Rows keep a constant height: reserve 
 
 ### Text fields
 
-Use `TextField`, never a bare `TextInput`. It is 44 dp tall (`size="lg"`, 48 dp, for a search box), has a 1 px `borderStrong` hairline, and turns the border accent on focus and danger on error.
+Use `TextField`, never a bare `TextInput`. It is 44 dp tall (`size="lg"`, 48 dp, for a search box; `size="xl"`, 60 dp, for the search above a tablet's settings), has a 1 px `borderStrong` hairline, and turns the border accent on focus and danger on error.
 
 - **`mono`** for filenames, URLs, paths, tokens and numbers (`type.mono`). It also turns off autocapitalize, autocorrect and spellcheck. Leave it off for words people write, such as a rule name or a chat message (`type.body`).
 - **`onSurface`** when the field sits inside a sheet or card (`surface` colour). The fill becomes `bg`, so the field reads as a sunken box instead of disappearing into the sheet. Fields on a screen (`bg`) leave it off and get the `surface` fill.
@@ -340,8 +340,14 @@ Waaver's default look (Material 3 Expressive). Classic keeps everything above as
 - **Headings** are large, in the text colour, close to the card they name.
 - **The ship** (`components/expressive/SailStrip.tsx`, `components/transfers/WaveRefresh.tsx`): the ship always faces you, on the ticket and on pull to refresh; never draw it from the side. On the ticket it sails as far as the downloads have got; on refresh it crosses once, with no bounce. When it arrives it drops the anchor from under its hull, on a chain. The water stays calm.
 - **The speed tile** (`components/expressive/WaveSpeedCard.tsx`): pausing, resuming or a stall never changes its height. Every row stays; paused, the same slots say what is left, which wave is closest to done and how many are waiting. The rows below it (chips, group header) hold still too.
-- **The ticket stub** (`components/expressive/TicketStub.tsx`, geometry in `tearShape.ts`): one flat sheet in one colour that bends as it tears (no roll, shadow or highlight), then leaves the way it was pulled while the next stub slides out. It never fades, and it plays the `tear` sound, short and as quiet as a touch.
+- **The ticket stub** (`components/expressive/TicketStub.tsx`): one flat stub past a perforation, with Paste link on one half and Pause all or Resume all on the other. It does not tear and has no sound of its own.
 - **Motion** stops with reduce motion on, as everywhere else.
+
+### Tablet, dock and worlds
+- The dock casts `DOCK_SHADOW`. On tablets Search and Add sit in their own dock beside the main one.
+- The side pane is resized with `layout/PaneHandle.tsx`, between the `paneLimits`; the width is kept.
+- Snackbars are centred and never wider than `SNACK_MAX_WIDTH`.
+- Pals cross slowly, pause and breathe; water pals stay in the water.
 
 ## Copy
 

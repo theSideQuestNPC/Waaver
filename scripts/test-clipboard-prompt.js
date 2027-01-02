@@ -12,8 +12,8 @@ function check(name, cond) {
 }
 
 (async () => {
-  const copy = await import(path.join(root, 'constants/clipboardCopy.ts'));
-  const prefs = await import(path.join(root, 'utils/prefs/clipboard.ts'));
+  const copy = await import(require('url').pathToFileURL(path.join(root, 'constants/clipboardCopy.ts')).href);
+  const prefs = await import(require('url').pathToFileURL(path.join(root, 'utils/prefs/clipboard.ts')).href);
 
   check('title', copy.clipboardCopy.title === 'Download the copied link?');
   check('buttons', copy.clipboardCopy.download === 'Download' && copy.clipboardCopy.notNow === 'Not now');
@@ -40,14 +40,14 @@ function check(name, cond) {
   prefs.dismissClip(http);
   check('dismissed text remembered', prefs.isDismissedClip(http) === true && prefs.isDismissedClip(' ' + http + ' ') === true);
   check('another text is not dismissed', prefs.isDismissedClip('https://e.com/other.zip') === false);
-  const { kvGet } = await import(path.join(root, 'utils/prefs/kv.ts'));
+  const { kvGet } = await import(require('url').pathToFileURL(path.join(root, 'utils/prefs/kv.ts')).href);
   check('stored in kv (survives restart)', typeof kvGet(prefs.DISMISSED_CLIP_KEY) === 'string');
 
   const ctx = read('context/EngineContext.tsx');
   check('checkClipboard returns before reading when off', /checkClipboard = useCallback\(async \(\) => \{\s*\/\/ Off.*\n\s*if \(!getCatchCopiedLinks\(\)\) \{\s*setClipboardMagnet\(null\);\s*return;\s*\}\s*try \{\s*const content = await Clipboard/.test(ctx));
 
   const idx = read('app/(tabs)/index.tsx');
-  check('index routes through clipboardRoute', /openCopied\(clipboardMagnet\)/.test(idx) && /router\.push\(clipboardRoute\(link\)\)/.test(idx));
+  check('index routes through clipboardRoute', /router\.push\(clipboardRoute\((link|clipboardMagnet)\)\)/.test(idx));
   check('Not now saves the text', /dismissClip\(clipboardMagnet\)/.test(idx));
   check('dismissed clip is not new', /isDismissedClip\(clipboardMagnet\)/.test(idx));
 

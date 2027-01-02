@@ -1,6 +1,9 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg from 'react-native-svg';
+import Animated, { FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useTheme } from '../../context/ThemeContext';
 import { haptic } from '../../constants/haptics';
 import { alpha, medalColors, spacing, type } from '../../constants/theme';
@@ -12,7 +15,8 @@ import { envById, ENVS, PAL_NAMES, PROP_NAMES, RIDES, unlockOf, type EnvId, type
 import { MedalSheet } from '../medals/MedalSheet';
 import { useMedals } from '../medals/useMedals';
 import { SoftShape } from '../expressive/SoftShape';
-import { HeroPager } from '../expressive/HeroTiles';
+import { Dot } from '../expressive/HeroTiles';
+import { useReduceMotion } from '../motion/useReduceMotion';
 import { POSTCARD_HEIGHT, Postcard } from '../medals/UnlockArt';
 import { BOATS } from '../expressive/boats';
 import { BoatArt } from '../expressive/Craft';
@@ -97,71 +101,133 @@ function Tile({ art, ...choice }: Choice & { art: (ink: string, fill: string) =>
   );
 }
 
+/** How far a flick's speed carries the skies on, in seconds, and how little of a page still turns it. */
+const CARRY = 0.2; // design-exception: flick projection
+const NUDGE = 0.08; // design-exception: a short pull is enough
+/** The width a sky is drawn for, and the least and most it is scaled up. */
+const SKY_WIDTH = 420; // design-exception: a large phone's card
+const MIN_SKY_SCALE = 1.15; // design-exception: a phone's preview a size up, everything in it together
+const MAX_SKY_SCALE = 1.7; // design-exception: beyond this the drawing looks coarse
+/** How long a sky's name stays up after a swipe lands on it. */
+const NAMED_MS = 2200; // design-exception: long enough to read a name
+
 /**
- * The skies, one to a page, swiped like the Waves tiles. Landing on an unlocked sky chooses it; a locked one opens the medal that unlocks it.
+ * The skies, one to a page. A swipe only looks; a tap chooses, and a locked sky opens the medal that unlocks it.
  * The page is the sky as the ticket draws it, so a preview is the real thing.
  */
 function SkyPager({ current, worlds, env, earned, onPick, onLocked }: { current: EnvId | null; worlds: readonly EnvId[]; env: EnvId; earned: (medal?: string) => boolean; onPick: (id: EnvId | null) => void; onLocked: (medal: string) => void }) {
   const { colors } = useTheme();
   const { states } = useMedals();
-  const [width, setWidth] = useState(0);
+  const reduce = useReduceMotion();
   const choices: (EnvId | null)[] = [null, ...worlds];
-  const startAt = Math.max(0, choices.indexOf(current));
+  const last = choices.length - 1;
+  const [width, setWidth] = useState(0);
+  const [index, setIndex] = useState(() => Math.max(0, choices.indexOf(current)));
+  const [named, setNamed] = useState(true);
+  const at = useSharedValue(index);
+  const from = useSharedValue(index);
+  const span = useSharedValue(1);
+  useEffect(() => {
+    setNamed(true);
+    const t = setTimeout(() => setNamed(false), NAMED_MS);
+    return () => clearTimeout(t);
+  }, [index]);
+  const land = useCallback((to: number) => {
+    setIndex(to);
+    haptic('select');
+  }, []);
+  const pan = usePanGesture({
+    activeOffsetX: [-6, 6],
+    failOffsetY: [-14, 14],
+    onActivate: () => {
+      'worklet';
+      from.value = at.value;
+    },
+    onUpdate: (e) => {
+      'worklet';
+      // A drag shows no further than the next sky either way.
+      const start = Math.round(from.value);
+      at.value = Math.min(last, start + 1, Math.max(0, start - 1, from.value - e.translationX / span.value));
+    },
+    onDeactivate: (e) => {
+      'worklet';
+      const moved = -(e.translationX + e.velocityX * CARRY) / span.value;
+      // One sky per swipe, however hard the flick.
+      const steps = Math.abs(moved) < NUDGE ? 0 : Math.sign(moved);
+      const to = Math.min(last, Math.max(0, Math.round(from.value) + steps));
+      at.value = reduce ? to : withSpring(to, { damping: 22, stiffness: 220, mass: 0.7, overshootClamping: true });
+      scheduleOnRN(land, to);
+    },
+  });
+  const row = useAnimatedStyle(() => ({ transform: [{ translateX: -at.value * span.value }] }));
+  const shown = choices[index];
+  // A wide page scales the whole scene up, so it grows taller with it instead of stretching into a thin strip.
+  const scale = Math.max(MIN_SKY_SCALE, Math.min(MAX_SKY_SCALE, width / SKY_WIDTH));
   const page = (id: EnvId | null) => {
     const medal = id ? unlockOf('env', id)?.medal : undefined;
     const on = current === id;
     const gate = medal ? states.find((s) => s.id === medal) : undefined;
     const locked = !on && !earned(medal);
     const label = id ? envById(id).name : G.auto;
-    const sub = on ? null : locked && gate ? G.locked(label, gate.name) : id ? G.skyUse : G.skyAuto;
+    const sub = on ? '' : locked && gate ? G.locked(label, gate.name) : id ? G.skyUse : G.skyAuto;
     return (
-      <PressableScale
-        key={id ?? 'auto'}
-        haptic="select"
-        scaleTo={0.98}
-        onPress={() => (locked && gate ? onLocked(gate.id) : onPick(id))}
-        accessibilityRole="radio"
-        accessibilityState={{ checked: on }}
-        accessibilityLabel={`${label}. ${sub}`}
-      >
-        <View style={[styles.skyPage, { height: POSTCARD_HEIGHT }]}>
-          <Postcard env={id ?? env} width={width} flat />
-          {/* The chosen sky gets only its tick and a locked sky only its lock, both a badge in the corner. Any other sky names itself. */}
-          {on || locked ? (
-            <View style={styles.skyTick}>
-              <Mark on={on} gate={locked ? gate : undefined} />
+      <View key={id ?? 'auto'} style={{ width }}>
+        <PressableScale
+          haptic="select"
+          scaleTo={0.98}
+          onPress={() => (locked && gate ? onLocked(gate.id) : onPick(id))}
+          accessibilityRole="radio"
+          accessibilityState={{ checked: on }}
+          accessibilityLabel={`${label}. ${sub}`}
+        >
+          <View style={[styles.skyPage, { height: POSTCARD_HEIGHT * scale }]}>
+            <View style={{ width: width / scale, transformOrigin: 'top left', transform: [{ scale }] }}>
+              <Postcard env={id ?? env} width={width / scale} flat />
             </View>
-          ) : (
-            <View style={[styles.skyLabel, { backgroundColor: alpha(colors.surfaceRaised, 0.92) }]}>
-              <Text style={[type.bodyStrong, styles.skyName, { color: colors.text }]} numberOfLines={1}>{label}</Text>
-              <Text style={[type.body, { color: colors.textMuted }]} numberOfLines={2}>{sub}</Text>
-            </View>
-          )}
-        </View>
-      </PressableScale>
+            {/* The chosen sky gets only its tick and a locked sky only its lock, both a badge in the corner. */}
+            {on || locked ? (
+              <View style={styles.skyTick}>
+                <Mark on={on} gate={locked ? gate : undefined} />
+              </View>
+            ) : null}
+          </View>
+        </PressableScale>
+      </View>
     );
   };
   return (
-    <View style={styles.skyBox} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
+    <View
+      style={styles.skyBox}
+      accessibilityLabel={`${G.world}, ${index + 1} of ${choices.length}`}
+      onLayout={(e) => {
+        const w = Math.round(e.nativeEvent.layout.width);
+        span.value = w || 1;
+        setWidth(w);
+      }}
+    >
       {width > 0 ? (
-        <HeroPager
-          variant="bare"
-          label={G.world}
-          initialIndex={startAt}
-          pages={choices.map(page)}
-          onIndexChange={(i) => {
-            const id = choices[i];
-            const medal = id ? unlockOf('env', id)?.medal : undefined;
-            if (id !== current && earned(medal)) onPick(id);
-          }}
-        />
+        <GestureDetector gesture={pan}>
+          <View style={styles.skyWindow}>
+            <Animated.View style={[styles.skyRow, { width: width * choices.length }, row]}>{choices.map(page)}</Animated.View>
+            {named ? (
+              <Animated.View key={index} entering={reduce ? undefined : FadeIn} exiting={reduce ? undefined : FadeOut} style={styles.skyName} pointerEvents="none">
+                <Text style={[type.bodyStrong, styles.skyChip, { color: colors.text, backgroundColor: alpha(colors.surfaceRaised, 0.92) }]} numberOfLines={1}>{shown ? envById(shown).name : G.auto}</Text>
+              </Animated.View>
+            ) : null}
+          </View>
+        </GestureDetector>
       ) : null}
+      <View style={styles.skyDots} pointerEvents="none">
+        {choices.map((id, i) => (
+          <Dot key={id ?? 'auto'} on={i === index} animate={!reduce} color={colors.text} />
+        ))}
+      </View>
     </View>
   );
 }
 
 /** The water rides shown in the picker. */
-const WATER_PICKS: readonly BoatId[] = ['ferry', 'sail', 'ball', 'clipper', 'jetski', 'surf'];
+const WATER_PICKS: readonly BoatId[] = ['ferry', 'sail', 'ball', 'clipper', 'jetski'];
 
 /** The world on the Waves ticket, the ride that crosses it and the landmark it heads for. */
 export function BoatPicker() {
@@ -179,7 +245,7 @@ export function BoatPicker() {
   const worlds = ENVS.filter((e) => e.id !== 'day' && e.id !== 'night');
   const rides: readonly BoatId[] = terrain === 'water' ? WATER_PICKS : RIDES[terrain];
   return (
-    <FocusAnchor anchorKey={rowKey('Your ride')}>
+    <FocusAnchor anchorKey={rowKey('Your transport')}>
       <View style={styles.root}>
         <View style={styles.skies}>
           <Text style={[type.bodyStrong, { color: colors.text }]} accessibilityRole="header">{G.world}</Text>
@@ -247,8 +313,12 @@ const styles = StyleSheet.create({
   skies: { gap: spacing.sm },
   skyBox: { alignSelf: 'stretch' },
   skyPage: { borderRadius: 24, overflow: 'hidden' }, // design-exception: sky page card
-  skyLabel: { position: 'absolute', top: spacing.md, left: spacing.md, right: spacing.md, borderRadius: 24, padding: spacing.md, gap: 2 }, // design-exception: sky name card
-  skyName: { flexShrink: 1 },
+  skyWindow: { overflow: 'hidden', borderRadius: 24 }, // design-exception: sky page card
+  skyRow: { flexDirection: 'row' },
+  // Near the top of the sky, so it never covers the ride.
+  skyName: { position: 'absolute', top: spacing.sm, left: 0, right: 0, alignItems: 'center' },
+  skyChip: { borderRadius: 16, overflow: 'hidden', paddingHorizontal: spacing.md, paddingVertical: spacing.xs }, // design-exception: sky name pill
+  skyDots: { flexDirection: 'row', justifyContent: 'center', gap: 6, paddingTop: spacing.sm }, // design-exception: page dots
   skyTick: { position: 'absolute', top: spacing.md, right: spacing.md }, // design-exception: corner tick on the chosen sky
   bleed: { marginHorizontal: -spacing.lg },
   shelfRow: { gap: spacing.sm, paddingHorizontal: spacing.lg },

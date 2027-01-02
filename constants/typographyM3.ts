@@ -75,8 +75,9 @@ export interface M3Typography {
 export function getM3Typography(style: FontStyleName = 'expressive'): M3Typography {
   const families = expressiveFontFamilies[style] || expressiveFontFamilies.clean;
   
-  const base = {
+  const base: TextStyle = {
     fontFamily: families.heading,
+    fontVariant: ['tabular-nums'],
   };
   
   const monoBase: TextStyle = {
@@ -105,14 +106,14 @@ export function getM3Typography(style: FontStyleName = 'expressive'): M3Typograp
     titleSmall: { ...base, ...M3TypeScale.titleSmall },
     
     // Body
-    bodyLarge: { fontFamily: families.body, ...M3TypeScale.bodyLarge },
-    bodyMedium: { fontFamily: families.body, ...M3TypeScale.bodyMedium },
-    bodySmall: { fontFamily: families.body, ...M3TypeScale.bodySmall },
+    bodyLarge: { fontFamily: families.body, fontVariant: base.fontVariant, ...M3TypeScale.bodyLarge },
+    bodyMedium: { fontFamily: families.body, fontVariant: base.fontVariant, ...M3TypeScale.bodyMedium },
+    bodySmall: { fontFamily: families.body, fontVariant: base.fontVariant, ...M3TypeScale.bodySmall },
     
     // Label
-    labelLarge: { fontFamily: families.body, ...M3TypeScale.labelLarge },
-    labelMedium: { fontFamily: families.body, ...M3TypeScale.labelMedium },
-    labelSmall: { fontFamily: families.body, ...M3TypeScale.labelSmall },
+    labelLarge: { fontFamily: families.body, fontVariant: base.fontVariant, ...M3TypeScale.labelLarge },
+    labelMedium: { fontFamily: families.body, fontVariant: base.fontVariant, ...M3TypeScale.labelMedium },
+    labelSmall: { fontFamily: families.body, fontVariant: base.fontVariant, ...M3TypeScale.labelSmall },
     
     // Special slots
     brand: { fontFamily: families.brand },

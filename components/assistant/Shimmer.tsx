@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, StyleProp, TextStyle } from 'react-native';
+import { useLoop, wave } from '../motion/useLoop';
 import { motion } from '../../constants/theme';
 import { useReduceMotion } from '../motion';
 
@@ -13,20 +14,8 @@ export interface ShimmerProps {
 /** Text that slowly brightens and dims while something is happening. A text effect, not a spinner or a dot. */
 export function Shimmer({ text, style, active = true }: ShimmerProps) {
   const reduce = useReduceMotion();
-  const v = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    if (!active || reduce) {
-      v.setValue(1);
-      return;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(v, { toValue: 0.35, duration: motion.loop.shimmer, useNativeDriver: true }),
-        Animated.timing(v, { toValue: 1, duration: motion.loop.shimmer, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [active, reduce, v]);
+  const on = active && !reduce;
+  const clock = useLoop(motion.loop.shimmer * 2, on);
+  const v = on ? wave(clock, 1, 0.35) : 1;
   return <Animated.Text style={[style, { opacity: v }]}>{text}</Animated.Text>;
 }

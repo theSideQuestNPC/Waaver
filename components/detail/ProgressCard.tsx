@@ -1,7 +1,8 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useContext } from 'react';
 import { useUiLayout } from '../../utils/prefs/uiLayout';
 import type { DetailPeer } from 'maglev-engine';
 import { HeroPager } from '../expressive/HeroTiles';
+import { DetailPaneContext } from '../layout/detailPane';
 import { CrewTile, PaceTile, WeekTile } from './DetailTiles';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
@@ -69,6 +70,7 @@ export interface ProgressCardProps {
 
 /** The progress card both transfer pages (and the previews in the Download page look sheet) draw: badge and percent, the bar, then what is under it. */
 export function ProgressCard({ badge, percent, percentLabel, progress, indeterminate, tone, flow = null, barLabel, accessibilityLabel, speedBps, moving, sizeText, remainingBytes, doneBytes = 0, activeSecs, sessionBytes, peers, seedBps, bleed, children }: ProgressCardProps) {
+  const pane = useContext(DetailPaneContext);
   const { colors, expressive, roles } = useTheme();
   const seeding = seedBps != null;
   const speed = seeding ? seedBps : speedBps ?? 0;
@@ -99,6 +101,7 @@ export function ProgressCard({ badge, percent, percentLabel, progress, indetermi
         {bleed ? (
           <HeroPager
             topInset={bleed.topInset}
+            minHeight={pane?.heroHeight}
             header={bleed.header}
             label="Transfer tiles"
             steady

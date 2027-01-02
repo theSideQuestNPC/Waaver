@@ -1,5 +1,5 @@
-import React, { useCallback, useRef } from 'react';
-import { Pressable, PressableProps, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import React, { useCallback, useLayoutEffect, useRef } from 'react';
+import { GestureResponderEvent, Pressable, PressableProps, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import Animated, { cancelAnimation, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { haptic as buzz, HapticVerb } from '../../constants/haptics';
 import { playSound, soundCount } from '../../utils/sounds';
@@ -9,6 +9,8 @@ import { useMotion } from './useMotion';
 import { useFocusRing } from './useFocusRing';
 import { useDebugButton } from '../../utils/debug/debugControls';
 import { notePressed } from '../../utils/lastPressed';
+import { noteRightClick } from '../../utils/rightClick';
+import { RightClick } from './RightClick';
 
 export interface PressableScaleProps extends Omit<PressableProps, 'style' | 'children'> {
   /** Style for the animated wrapper. Receives `pressed` to swap backgrounds. */
@@ -95,12 +97,19 @@ export function PressableScale({
     },
     [pressableRef],
   );
+  // Set by a mouse right-click, which does what a hold does. Android also reports it as a press, which must not run.
+  const byMouse = useRef(false);
   // Pull request builds let a debug action press this control by its accessibility label (icon buttons have no other
   // name). Button and ListRow report the same handler under their own label, and the registry joins the two.
   useDebugButton(rest['aria-label'] ?? rest.accessibilityLabel ?? '', disabled ? undefined : (onPress as (() => void) | null | undefined) ?? undefined);
   // 0 at rest, 1 fully pressed. At rest every transform is exactly identity.
   const press = useSharedValue(0);
   const sink = feedback === 'sink';
+  // A press that opens a screen can freeze mid-animation when this one is hidden, leaving the row shrunk and its
+  // icon out of line with the others. Layout effects run again when the screen is shown, so it comes back at rest.
+  useLayoutEffect(() => {
+    press.value = 0;
+  }, [press]);
   const animated = useAnimatedStyle(
     () =>
       sink
@@ -141,7 +150,7 @@ export function PressableScale({
     offset: focusRingOffset,
   });
 
-  return (
+  const pressable = (
     <Pressable
       {...rest}
       ref={setRef}
@@ -151,6 +160,10 @@ export function PressableScale({
       onFocus={handleFocus}
       onBlur={handleBlur}
       onPressIn={(e) => {
+        if (rest.onLongPress) {
+          byMouse.current = false;
+          noteRightClick(null);
+        }
         if (tracksPressed) setPressed(true);
         to(1);
         onPressIn?.(e);
@@ -164,6 +177,10 @@ export function PressableScale({
         // A press that navigates away can lose its onPressOut; never leave the pressed look behind.
         if (tracksPressed) setPressed(false);
         to(0);
+        if (byMouse.current) {
+          byMouse.current = false;
+          return;
+        }
         notePressed(ownRef);
         // Navigation first; the haptic must never sit in front of it.
         const heard = soundCount();
@@ -176,6 +193,7 @@ export function PressableScale({
       onLongPress={
         rest.onLongPress
           ? (e) => {
+              if (byMouse.current) return;
               notePressed(ownRef);
               rest.onLongPress?.(e);
             }
@@ -184,6 +202,21 @@ export function PressableScale({
     >
       <Animated.View style={[inner, fillStyle({ ...outer, ...StyleSheet.flatten(containerStyle) }), animated]}>{children}</Animated.View>
     </Pressable>
+  );
+  const hold = rest.onLongPress;
+  if (!hold || disabled) return pressable;
+  return (
+    <RightClick
+      onRightClick={(x, y) => {
+        byMouse.current = true;
+        noteRightClick({ x, y });
+        notePressed(ownRef);
+        // Hold handlers do not read the event.
+        hold({} as GestureResponderEvent);
+      }}
+    >
+      {pressable}
+    </RightClick>
   );
 }
 

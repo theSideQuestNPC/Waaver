@@ -244,7 +244,14 @@ impl Downloads {
     /// "Resume anyway": exempt the download from the rule tags, then resume it.
     /// `held` when the resume admission held it as Storage full for room.
     pub fn resume_anyway(self: &Arc<Self>, id: &str) -> Result<Admitted, EngineError> {
-        self.state_of(id).ok_or_else(EngineError::not_found)?;
+        // Only waiting for a slot: "Continue anyway" starts it past the limit, and exempts it from no rule.
+        if self.state_of(id).ok_or_else(EngineError::not_found)? == State::Queued && self.gov_allows_for(id) {
+            let _start = self.start_lock.lock();
+            if self.state_of(id) == Some(State::Queued) {
+                self.dispatch(id, Event::SlotFree { gov_allows: true });
+            }
+            return Ok(Admitted::GO);
+        }
         self.update(id, |r, _| r.allowed_anyway = true);
         let held = self.resume(id)?;
         // A download that is already queued or running only needs a governance pass.

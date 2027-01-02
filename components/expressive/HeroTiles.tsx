@@ -226,6 +226,7 @@ export function SpeedTestTile({ topInset, header }: { topInset: number; header: 
           haptic="commit"
           accessibilityRole="button"
           accessibilityLabel={busy ? 'Stop the speed test' : 'Run the speed test'}
+          hitSlop={3}
           style={styles.runBtn}
         >
           <Text style={styles.runText}>{busy ? 'Stop' : test.result ? 'Run again' : 'Run test'}</Text>
@@ -256,6 +257,7 @@ export function HeroPager({
   label = 'Wave tiles',
   steady = false,
   initialIndex = 0,
+  minHeight,
 }: {
   pages: React.ReactNode[];
   topInset?: number;
@@ -269,6 +271,8 @@ export function HeroPager({
   steady?: boolean;
   /** The page shown first. */
   initialIndex?: number;
+  /** Never shorter than this; the dots stay at the bottom. */
+  minHeight?: number;
 }) {
   const { roles } = useTheme();
   const r = useMemo(() => heroTileRoles(roles as ExpressiveRoles), [roles]);
@@ -331,7 +335,7 @@ export function HeroPager({
 
   if (count === 1) return <>{pages[0]}</>;
   return (
-    <View style={[variant === 'bare' ? null : variant === 'tile' ? styles.tilePager : styles.pager, { paddingTop: variant === 'tile' ? 18 : variant === 'bare' ? 0 : topInset }]} {...pan.panHandlers} accessibilityLabel={`${label}, ${index + 1} of ${count}`}>
+    <View style={[variant === 'bare' ? null : variant === 'tile' ? styles.tilePager : styles.pager, { paddingTop: variant === 'tile' ? 18 : variant === 'bare' ? 0 : topInset }, minHeight ? { minHeight } : null]} {...pan.panHandlers} accessibilityLabel={`${label}, ${index + 1} of ${count}`}>
       {header ? <View style={styles.pagerHead}>{header}</View> : null}
       <View style={area > 0 ? { height: variant === 'bare' ? area : area + DOT_ROOM } : undefined}>
         {pages.map((p, i) => {
@@ -391,7 +395,7 @@ const makeStyles = (r: ExpressiveRoles, short: boolean) =>
     top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     title: { ...type.bodyStrong, fontSize: 16, color: r.heron }, // design-exception: tile title 16
     mid: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, minHeight: short ? 48 : 56 }, // design-exception: numeral row, shorter on a short phone
-    num: { fontFamily: DISPLAY_FONT, fontSize: 40, lineHeight: 48, letterSpacing: -1, color: r.heron, flexShrink: 1 }, // design-exception: card numeral 52 in the display face
+    num: { fontFamily: DISPLAY_FONT, fontVariant: ['tabular-nums'], fontSize: 40, lineHeight: 48, letterSpacing: -1, color: r.heron, flexShrink: 1 }, // design-exception: card numeral 52 in the display face
     unitText: { ...type.bodyStrong, fontSize: 16, lineHeight: 20, color: r.heron, paddingBottom: 8, flexShrink: 1 }, // design-exception: unit 18
     progress: { gap: 8 },
     content: { gap: 12 },

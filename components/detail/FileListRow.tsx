@@ -5,6 +5,7 @@ import type { DetailFile } from 'maglev-engine';
 import { useTheme } from '../../context/ThemeContext';
 import { M3Radius } from '../../constants/shapesM3';
 import { SPEED_FONT } from '../../constants/fontStyles';
+import { Figures } from '../ui/Figures';
 
 import { ThemeColors, radius, spacing, touch, type } from '../../constants/theme';
 import { formatBytes } from '../../constants/format';
@@ -12,7 +13,7 @@ import { fileGlyph } from '../../utils/fileKind';
 import { fileNameTextProps, useFileNameLines } from '../../utils/prefs/transfers';
 import { PixelIcon } from '../PixelIcon';
 import { WavyProgress } from '../expressive/WavyProgress';
-import { Button, PressableScale, ProgressBar } from '../ui';
+import { PressableScale, ProgressBar } from '../ui';
 import { Checkbox } from './Checkbox';
 
 interface Props {
@@ -110,7 +111,7 @@ function FileListRowBase({ file, label = file.path, selecting, selected, hasActi
       );
     }
     return (
-      <View style={[styles.card, styles.feature, { backgroundColor: roles.aC }, shape, selected && styles.cardSelected]}>
+      <View style={[styles.card, styles.feature, { backgroundColor: roles.b }, shape, selected && styles.cardSelected]}>
         <PressableScale
           onPress={() => onPress(file)}
           onLongPress={() => onLongPress(file)}
@@ -123,20 +124,17 @@ function FileListRowBase({ file, label = file.path, selecting, selected, hasActi
         >
           <View style={styles.top}>
             {selecting ? <Checkbox checked={selected} onChange={() => onPress(file)} accessibilityLabel={`Select ${label}`} /> : null}
-            <Text style={[styles.title, styles.main]} {...fileNameTextProps(nameLines)}>
+            <Text style={[styles.title, styles.main, { color: roles.bon }]} {...fileNameTextProps(nameLines)}>
               {label}
             </Text>
           </View>
           <View style={styles.figures}>
-            <Text style={[styles.big, { color: colors.text }]}>
-              {missing ? '—' : pct}
-              {missing ? null : <Text style={styles.sign}>%</Text>}
-            </Text>
+            <Figures value={missing ? '—' : String(pct)} suffix={missing ? null : '%'} style={[styles.big, { color: roles.bon }]} suffixStyle={styles.sign} />
             <View style={styles.side}>
-              <Text style={[styles.state, { color: tone }]}>{file.priority === 'first' && !done ? `${state} · First` : state}</Text>
+              <Text style={[styles.state, { color: roles.bon }]}>{file.priority === 'first' && !done ? `${state} · First` : state}</Text>
             </View>
           </View>
-          <WavyProgress progress={frac} color={tone} active={!paused && !done && !skipped && !missing} stroke={6} />
+          <WavyProgress progress={frac} color={roles.bon} active={!paused && !done && !skipped && !missing} stroke={6} />
           <View style={styles.facts}>
             {facts.map(([name, value], i) => (
               <View key={name} style={[styles.fact, { backgroundColor: colors.surface }, i === 0 && styles.factFirst, i === facts.length - 1 && styles.factLast]}>
@@ -147,9 +145,10 @@ function FileListRowBase({ file, label = file.path, selecting, selected, hasActi
           </View>
         </PressableScale>
         {hasActions && !selecting && !skipped ? (
-          <View style={styles.controls}>
-            <Button label={done ? 'Open or share' : 'Play options'} fullWidth onPress={() => onOpenActions(file)} />
-          </View>
+          // The preset's own third colour, not the washed tone a standard button takes.
+          <PressableScale onPress={() => onOpenActions(file)} accessibilityRole="button" style={[styles.controls, styles.act, { backgroundColor: roles.c }]}>
+            <Text style={[styles.actText, { color: roles.con }]}>{done ? 'Open or share' : 'Play options'}</Text>
+          </PressableScale>
         ) : null}
       </View>
     );
@@ -281,6 +280,8 @@ const makeStyles = (c: ThemeColors, expressive: boolean, compact: boolean) =>
     factLast: { borderTopRightRadius: 20, borderBottomRightRadius: 20 }, // design-exception: outer corner of a connected group
     factValue: { ...type.heading, fontSize: type.size.md, color: c.text },
     controls: { marginTop: spacing.md },
+    act: { minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' }, // design-exception: primary pill is 52 high
+    actText: { ...type.bodyStrong, fontSize: type.size.md },
     row: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
     lead: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     leadPct: { ...type.bodyStrong, fontSize: type.size.base },

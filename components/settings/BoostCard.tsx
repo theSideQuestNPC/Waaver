@@ -117,8 +117,8 @@ export function BoostCard() {
             ) : null}
           </>
         ) : null}
+        {blocked ? <Caption>{blocked}</Caption> : b.enabled ? <Caption>{c.caption}</Caption> : null}
       </Card>
-      {blocked ? <Caption>{blocked}</Caption> : b.enabled ? <Caption>{c.caption}</Caption> : null}
 
       <InputSheet
         visible={dayInput}

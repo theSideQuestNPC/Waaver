@@ -20,6 +20,7 @@ import { FlipCard } from '../../components/medals/FlipCard';
 import { WavyProgress } from '../../components/expressive/WavyProgress';
 import { EMBLEMS, FREE_EMBLEMS, medalFor, RARITIES, type MedalState } from '../../utils/stats/medals';
 import { SHOWCASE_MAX, setProfile, useProfile } from '../../utils/prefs/profile';
+import { useResponsive } from '../../hooks/useResponsive';
 
 /** Night, morning, afternoon, evening. */
 const partOfDay = () => {
@@ -39,6 +40,9 @@ export default function ProfileSettings() {
   const [flipped, setFlipped] = useState(false);
   const [frontOpen, setFrontOpen] = useState(false);
   const [when] = useState(partOfDay);
+  const { tablet, width } = useResponsive();
+  // A large screen puts the card beside the medals; a tablet held upright keeps one column with a roomier card.
+  const two = tablet && width >= 900;
   const byId = (id: string) => states.find((s) => s.id === id) ?? null;
 
   // The card keeps the header's wash: a hint of the clock's tint over the card colour, the same on both faces.
@@ -63,8 +67,8 @@ export default function ProfileSettings() {
   };
 
   const front = (
-    <Pressable onPress={flip} accessibilityRole="button" accessibilityLabel={C.flipHint} style={[styles.card, styles.frontFace, { backgroundColor: hero }]}>
-      <Avatar emblem={profile.emblem} size={104} />
+    <Pressable onPress={flip} accessibilityRole="button" accessibilityLabel={C.flipHint} style={[styles.card, styles.frontFace, tablet && styles.frontBig, { backgroundColor: hero }]}>
+      <Avatar emblem={profile.emblem} size={tablet ? 160 : 104} />
       <View style={styles.panel}>
         <Text style={[type.body, { color: onHero }]}>{C.greeting[when]}</Text>
         <Text style={[type.heading, styles.name, { color: onHero }]} numberOfLines={1}>
@@ -77,7 +81,7 @@ export default function ProfileSettings() {
         {/* The medals themselves, as they are drawn in the grid below. */}
         <View style={styles.medals}>
           {shown.map((m) => (
-            <MedalBadge key={m.id} medal={m} size={64} />
+            <MedalBadge key={m.id} medal={m} size={tablet ? 92 : 64} />
           ))}
         </View>
       </View>
@@ -100,7 +104,7 @@ export default function ProfileSettings() {
             const locked = !!gate && !byId(gate.id)?.earned;
             const on = profile.emblem === e;
             return (
-              <View key={e} style={styles.emblemCell}>
+              <View key={e} style={[styles.emblemCell, tablet && !two && styles.emblemCellWide]}>
                 <PressableScale
                   haptic="select"
                   onPress={() => (locked && gate ? setOpen(gate.id) : setProfile({ emblem: e }))}
@@ -130,13 +134,24 @@ export default function ProfileSettings() {
   );
 
   return (
-    <SettingsPage title={C.title}>
+    <SettingsPage title={C.title} maxWidth={two ? 1200 : undefined}>
       <Stack.Screen options={{ headerShown: false }} />
 
-      <FlipCard front={front} back={back} flipped={flipped} />
-
-      <SectionHeader title={medalCopy.title} />
-      <MedalGrid states={states} onPick={(m) => setOpen(m.id)} />
+      {two ? (
+        <View style={styles.columns}>
+          <View style={styles.side}>
+            <FlipCard front={front} back={back} flipped={flipped} />
+          </View>
+          <View style={styles.main}>
+            <SectionHeader title={medalCopy.title} />
+            <MedalGrid states={states} onPick={(m) => setOpen(m.id)} />
+          </View>
+        </View>
+      ) : (
+        <FlipCard front={front} back={back} flipped={flipped} />
+      )}
+      {two ? null : <SectionHeader title={medalCopy.title} />}
+      {two ? null : <MedalGrid states={states} onPick={(m) => setOpen(m.id)} />}
 
       <Text style={[type.body, styles.local, { color: colors.textMuted }]}>{C.local}</Text>
       <MedalSheet medal={open ? byId(open) : null} onClose={() => setOpen(null)} />
@@ -184,6 +199,10 @@ const styles = StyleSheet.create({
   // The front is tall enough for the words, the medals and the hint to breathe.
   frontFace: { minHeight: 460, justifyContent: 'center' }, // design-exception: captain card height
   backFace: { flex: 1, alignItems: 'stretch' },
+  frontBig: { minHeight: 600, gap: spacing.lg }, // design-exception: captain card height on a tablet
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xl },
+  side: { width: 420 }, // design-exception: the card's column beside the medals
+  main: { flex: 1, gap: spacing.md },
   backHead: { alignSelf: 'stretch', paddingVertical: spacing.xs },
   backFoot: { alignSelf: 'stretch', alignItems: 'center', paddingVertical: spacing.sm },
   panel: { alignSelf: 'stretch', alignItems: 'center', gap: spacing.sm, borderRadius: 24, padding: spacing.md }, // design-exception: words panel
@@ -196,6 +215,7 @@ const styles = StyleSheet.create({
   emblems: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.sm },
   // Four to a row: the emblems get room to be tapped, and the grid runs to a third row.
   emblemCell: { width: '25%', alignItems: 'center' },
+  emblemCellWide: { width: '12.5%' }, // design-exception: eight to a row across a wide card
   emblem: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' }, // design-exception: emblem button
   emblemOn: { borderRadius: 18 }, // design-exception: chosen emblem squares off
   lock: { position: 'absolute', right: 4, bottom: 4 },

@@ -4,6 +4,7 @@ import Animated, { Easing, useAnimatedStyle, useFrameCallback, useSharedValue, w
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { useIsFocused } from 'expo-router';
 import { useReduceMotion } from '../motion/useReduceMotion';
+import { useResponsive } from '../../hooks/useResponsive';
 import { mixHex, SUN } from '../../constants/expressivePalette';
 import { sceneColors } from '../../constants/theme';
 import { useTheme } from '../../context/ThemeContext';
@@ -27,6 +28,8 @@ const FRONT = { y: 50, swell: 4.5, length: 132, tint: 0.45, way: -1, foam: 2.4 }
 /** How long the burst lasts when the ship gets in. */
 const BURST_MS = 1100; // design-exception: docking burst
 const BITS = 11;
+/** How much bigger the ticket's sea is drawn on a tablet. */
+const TABLET_SCALE = 1.5; // design-exception: tablet sea scale
 /** How deep the hull sits under the middle row. */
 const DRAFT = 4; // design-exception: hull in the water
 /** How far down the submarine goes. */
@@ -35,7 +38,7 @@ const SHIP = 46; // design-exception: ship size
 const EDGE = 22; // design-exception: same inset as the ticket's content
 const STEP = 4; // design-exception: px between points on the line
 /** Open water past the ship's last berth, where the lighthouse stands. */
-const BEYOND = 30; // design-exception: sea past the ship
+const BEYOND = 36; // design-exception: sea past the ship
 /** Clear water the ship holds back until everything has arrived. */
 const GAP = 38; // design-exception: ship to lighthouse
 // Where the ship touches the water, in its 24-unit box.
@@ -56,7 +59,7 @@ const LAND = {
 /** How far below the far ridge a landmark's foot is planted. */
 const FOOT = { snow: 3, sand: 6, grass: 5, deep: 5, cloud: 5, city: 3, space: 5 }; // design-exception: landmark foot
 
-const HOUSE = 42; // design-exception: landmark width
+const HOUSE = 50; // design-exception: landmark width
 const WATER_FOOT = 34; // design-exception: where a landmark stands in the water
 /** One lap of the water while downloads run. */
 const LAP_MS = 18000; // design-exception: cruise pace
@@ -73,8 +76,8 @@ const HEAD = 20; // design-exception: clip headroom
 /** The ride has not set out yet: it sits where the progress puts it. */
 const UNSET = -9999;
 const BEAM = 62; // design-exception: beam length
-const LEAP_EVERY = 5200; // design-exception: ms between jumps
-const LEAP_SHARE = 0.18; // design-exception: share of that spent in the air
+const LEAP_EVERY = 16000; // design-exception: ms for a pal to cross, and between jumps
+const LEAP_SHARE = 0.09; // design-exception: share of that spent in the air, about a second and a half
 
 type Live = { readonly value: number };
 
@@ -194,7 +197,7 @@ export const Voyage = memo(function Voyage({ width, ink, paper, sail, lit, phase
   const start = SHIP / 2;
   const goal = Math.max(start, width - SHIP / 2 - BEYOND);
   // The landmark is drawn strong, not faded like the far scenery, so it reads at once.
-  const far = mixHex(paper, ground, 0.88);
+  const far = mixHex(paper, ground, 1);
   const house = Math.max(0, width - HOUSE);
   const tall = (HOUSE * 32) / 24;
   // On land the landmark's foot is planted on the far ridge; on water the far waves hide it.
@@ -214,35 +217,53 @@ export const Voyage = memo(function Voyage({ width, ink, paper, sail, lit, phase
   const craft = <Craft id={ride} size={SHIP} ink={ink} paper={paper} phase={phase} running={running && !reduce} />;
   const beam = useAnimatedStyle(() => ({ opacity: 0.15 + 0.35 * Math.max(0, Math.sin(phase.value)) + 0.45 * Math.max(0, lit.value - FALL) * 2 }));
   // What the pal does: fly, swim at the surface, breach the water, or walk the far ridge. Only fish leave the water.
-  const mode: 'air' | 'breach' | 'float' | 'walk' =
-    env === 'skyisle' || PAL_AIR.includes(pal) ? 'air' : PAL_BREACH.includes(pal) ? 'breach' : PAL_FLOAT.includes(pal) ? 'float' : 'walk';
+  // The shark never leaves the water: only its back and fin show above the near row.
+  const mode: 'air' | 'breach' | 'float' | 'fin' | 'walk' =
+    env === 'skyisle' || PAL_AIR.includes(pal) ? 'air' : pal === 'shark' ? 'fin' : PAL_BREACH.includes(pal) ? 'breach' : PAL_FLOAT.includes(pal) ? 'float' : 'walk';
   const ridge = terrain === 'water' ? rows.back.y + 2 : rows.back.y + FOOT[terrain];
   const friend = useAnimatedStyle(() => {
     const t = leap ? leap.value : 0;
+    // Life in them comes from three things at once: where they go, how they tilt and how their body squashes.
+    const beat = t * Math.PI * 2;
     if (mode === 'air') {
       const x = width * (-0.08 + 1.16 * t);
-      const y = (env === 'skyisle' ? 10 : 8) + 4 * Math.sin(t * Math.PI * 6);
-      const rot = pal === 'butterfly' ? Math.sin(t * Math.PI * 18) * 9 : Math.sin(t * Math.PI * 3) * 4;
-      return { opacity: 1, transform: [{ translateX: x }, { translateY: y }, { rotateZ: `${rot}deg` }] };
+      const y = (env === 'skyisle' ? 10 : 8) + 4 * Math.sin(beat * 3) + 1.5 * Math.sin(beat * 11);
+      // Wings: a few quick beats, then a glide.
+      const gliding = Math.sin(beat * 5) > 0.4;
+      const wings = gliding ? 1 : 1 - 0.22 * Math.abs(Math.sin(beat * 40));
+      const rot = Math.cos(beat * 3) * (pal === 'butterfly' ? 10 : 6);
+      return { opacity: 1, transform: [{ translateX: x }, { translateY: y }, { rotateZ: `${rot}deg` }, { scaleX: 1 }, { scaleY: wings }] };
     }
     if (mode === 'float') {
       const x = width * (0.08 + 0.84 * t);
-      const y = (pal === 'jelly' ? FRONT.y - 24 : FRONT.y - 16) + 3 * Math.sin(t * Math.PI * 4);
-      return { opacity: 1, transform: [{ translateX: x }, { translateY: y }, { rotateZ: '0deg' }] };
+      const y = (pal === 'jelly' ? FRONT.y - 24 : FRONT.y - 16) + 4 * Math.sin(beat * 4);
+      const pulse = 0.08 * Math.sin(beat * 14);
+      return { opacity: 1, transform: [{ translateX: x }, { translateY: y }, { rotateZ: `${5 * Math.sin(beat * 7)}deg` }, { scaleX: 1 - pulse }, { scaleY: 1 + pulse }] };
+    }
+    if (mode === 'fin') {
+      const x = width * (0.08 + 0.84 * t);
+      const y = FRONT.y - PAL_H * 0.5 + 1.5 * Math.sin(beat * 9);
+      return { opacity: 1, transform: [{ translateX: x }, { translateY: y }, { rotateZ: `${3 * Math.sin(beat * 12)}deg` }, { scaleX: 1 }, { scaleY: 1 }] };
     }
     if (mode === 'breach') {
       // Up out of the water and back in: nose up on the way out, down on the way in.
       const u = t / LEAP_SHARE;
       const x = width * (sail.value > 0.5 ? 0.22 : 0.62) + 46 * u;
       const y = FRONT.y - PAL_H + 8 - 30 * 4 * u * (1 - u);
-      return { opacity: u > 0 && u < 1 ? 1 : 0, transform: [{ translateX: x }, { translateY: y }, { rotateZ: `${(0.5 - u) * 90}deg` }] };
+      return { opacity: u > 0 && u < 1 ? 1 : 0, transform: [{ translateX: x }, { translateY: y }, { rotateZ: `${(0.5 - u) * 90}deg` }, { scaleX: 1 }, { scaleY: 1 }] };
     }
-    // On the ground: it walks the far ridge on its own feet, with a small stride, never leaping out of the earth.
-    const x = width * (0.06 + 0.86 * t);
+    // On the ground: out along the far ridge and back in four legs, stopping after each to look about and breathe.
+    const leg = (t * 4) % 4;
+    const n = Math.floor(leg);
+    const u = Math.min(1, (leg - n) / 0.7);
+    const gone = (n % 2) + (n % 2 ? -1 : 1) * u * u * (3 - 2 * u);
+    const walking = leg - n < 0.7;
+    const x = width * (0.08 + 0.8 * gone);
     const hop = pal === 'frog' || pal === 'rabbit' ? 3.2 : 1.2;
-    const stride = pal === 'frog' ? 10 : 16;
-    const y = ridge - PAL_H - Math.abs(Math.sin(t * Math.PI * stride)) * hop;
-    return { opacity: 1, transform: [{ translateX: x }, { translateY: y }, { rotateZ: '0deg' }] };
+    const step = walking ? Math.abs(Math.sin(u * Math.PI * (pal === 'frog' ? 4 : 9))) : 0;
+    const breath = walking ? 0 : 0.06 * Math.sin(beat * 28);
+    const y = ridge - PAL_H - step * hop;
+    return { opacity: 1, transform: [{ translateX: x }, { translateY: y }, { rotateZ: '0deg' }, { scaleX: n % 2 ? -1 : 1 }, { scaleY: 1 + breath }] };
   }, [pal, mode, width, ridge, env]);
   const breeze = useAnimatedStyle(() => ({ transform: [{ translateX: 6 * Math.sin(phase.value) }] }));
   // The back rows stop just under the front one, which covers the rest.
@@ -278,16 +299,25 @@ export const Voyage = memo(function Voyage({ width, ink, paper, sail, lit, phase
       ) : null}
       <View style={[styles.layer, { left: house, top: foot - tall }]}>
         <Svg width={HOUSE} height={tall} viewBox="0 0 24 32">
-          {/* A soft halo and four sparkles: a landmark reads as a prize, not as background. */}
-          <Circle cx={12} cy={16} r={15} fill={glow ?? SUN} fillOpacity={0.12} />
+          {/* A halo in two steps: a landmark reads as the goal, not as background. */}
+          <Circle cx={12} cy={18} r={16} fill={glow ?? SUN} fillOpacity={0.16} />
+          <Circle cx={12} cy={18} r={11} fill={glow ?? SUN} fillOpacity={0.2} />
           <PropArt id={prop} far={far} paper={paper} glow={glow} />
-          <Path d="M2.6 3.4L3.1 5L4.7 5.5L3.1 6L2.6 7.6L2.1 6L0.5 5.5L2.1 5ZM21 8L21.4 9.2L22.6 9.6L21.4 10L21 11.2L20.6 10L19.4 9.6L20.6 9.2ZM4.4 18.6L4.8 19.8L6 20.2L4.8 20.6L4.4 21.8L4 20.6L2.8 20.2L4 19.8ZM20 20.6L20.4 21.8L21.6 22.2L20.4 22.6L20 23.8L19.6 22.6L18.4 22.2L19.6 21.8Z" fill={glow ?? SUN} fillOpacity={0.9} />
         </Svg>
       </View>
       {/* Clipped at the water's ends, so a lap ends out of sight. */}
       <View style={[styles.water, { left: -bleed, top: -HEAD, width: across, height: SEA_HEIGHT + HEAD }]} pointerEvents="none">
         <View style={[styles.layer, { left: bleed, top: HEAD }]}>
-          <Animated.View style={[styles.layer, styles.ship, ship]}>{craft}</Animated.View>
+          <Animated.View style={[styles.layer, styles.ship, ship]}>
+            {/* Crystal and reef skies are nearly the ride's own colour: a pale glow keeps it clear. */}
+            {terrain === 'space' || terrain === 'deep' ? (
+              <Svg width={SHIP} height={SHIP} style={styles.layer}>
+                <Circle cx={SHIP / 2} cy={SHIP / 2} r={SHIP / 2} fill={sceneColors.snow} fillOpacity={0.3} />
+                <Circle cx={SHIP / 2} cy={SHIP / 2} r={SHIP * 0.38} fill={sceneColors.snow} fillOpacity={0.6} />
+              </Svg>
+            ) : null}
+            {craft}
+          </Animated.View>
         </View>
       </View>
       <Row row={rows.mid} width={width} bleed={bleed} ink={ground} paper={paper} phase={phase} deep={under} still={still} frost={ice} puffs={puffs} />
@@ -340,7 +370,10 @@ export function SailStrip({ progress, ink, paper, running, arrived }: { progress
   const { roles, colors } = useTheme();
   const focused = useIsFocused();
   const [width, setWidth] = useState(0);
-  const inner = Math.max(0, width - EDGE * 2);
+  // A tablet draws the same sea bigger, so waves, ride and landmark keep their shape instead of stretching thin.
+  const k = useResponsive().tablet ? TABLET_SCALE : 1;
+  const across = width / k;
+  const inner = Math.max(0, across - EDGE * 2);
   const amount = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
   const phase = useSharedValue(0);
   const sail = useSharedValue(0);
@@ -384,13 +417,15 @@ export function SailStrip({ progress, ink, paper, running, arrived }: { progress
   const at = useCruise({ width: inner, bleed: EDGE, sail, running, arrived, active: focused && !reduce });
 
   return (
-    <View style={styles.strip} pointerEvents="none" onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+    <View style={[styles.room, { height: SEA_HEIGHT * k, marginBottom: 4 * k }]} pointerEvents="none" onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+    <View style={[styles.strip, k === 1 ? null : { width: across, transform: [{ scale: k }], transformOrigin: 'top left' }]}>
       {inner > 0 ? <Voyage at={at} width={inner} running={running} bleed={EDGE} ink={ink} paper={paper} sail={sail} lit={lit} phase={phase} leap={running && !reduce ? leap : undefined} /> : null}
       {inner > 0 && !reduce
         ? Array.from({ length: BITS }, (_, i) => (
             <Bit key={i} i={i} burst={burst} left={EDGE + inner - HOUSE / 2} fill={[roles?.a, roles?.b, roles?.c][i % 3] ?? colors.accent} />
           ))
         : null}
+    </View>
     </View>
   );
 }
@@ -415,7 +450,8 @@ function Bit({ i, burst, left, fill }: { i: number; burst: Live; left: number; f
 }
 
 const styles = StyleSheet.create({
-  strip: { height: SEA_HEIGHT, paddingHorizontal: EDGE, marginBottom: 4 }, // design-exception: clear of the perforation
+  room: { alignSelf: 'stretch' }, // its margin keeps the sea clear of the perforation
+  strip: { height: SEA_HEIGHT, paddingHorizontal: EDGE },
   layer: { position: 'absolute', left: 0, top: 0 },
   ship: { transformOrigin: 'bottom' },
   mirror: { opacity: 0.16 },

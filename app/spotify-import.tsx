@@ -31,8 +31,15 @@ export default function SpotifyImportScreen() {
   // Opened from a song link: put its name in the box. The person still starts the lookup.
   const { link } = useLocalSearchParams<{ link?: string }>();
   useEffect(() => {
-    const song = spotifyTrackLink(link ?? '');
-    if (song) void spotifyTrackTitle(song).then((title) => alive.current && setText((now) => now || title));
+    if (!link) return;
+    const song = spotifyTrackLink(link);
+    // An album, a playlist or a short link names no song, so say what does work.
+    if (!song) return setNote(C.linkHasNoSong);
+    void spotifyTrackTitle(song).then((title) => {
+      if (!alive.current) return;
+      if (title) setText((now) => now || title);
+      else setNote(C.cantReadLink);
+    });
   }, [link]);
 
   const choose = async () => {

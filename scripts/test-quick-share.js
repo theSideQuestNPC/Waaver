@@ -295,8 +295,9 @@ async function main() {
     /CardAction\.COPY_DETAILS, QuickShareText\.COPY_DETAILS/.test(act) && /describeHandOff\(/.test(act) && /COPY_DETAILS = "Copy details"/.test(text));
   // Download right away: one video starts at once with a bar; anything needing a choice still gets the card.
   {
-    const gate = /if \(!fromBrowser && !VideoHosts\.isPlaylist\(applicationContext, link\) && QuickSharePrefs\.shareDownloads\(applicationContext\)\) \{\s*shareDirect\(link\)/;
-    check('a share starts at once only with the setting on, never from a web page or for a playlist, album or set', gate.test(act));
+    // A video shared from another app opens the app's details screen first; a web page or a playlist keeps the card.
+    const gate = /if \(!fromBrowser && !VideoHosts\.isPlaylist\(applicationContext, link\)\) \{\s*launchApp\("maglev:\/\/download-options\?url="/;
+    check('a video share opens the details screen first, never from a web page or for a playlist, album or set', gate.test(act));
     const direct = act.slice(act.indexOf('private fun shareDirect('), act.indexOf('private fun showBar('));
     const askAt = direct.indexOf('quality == "ask"');
     const notifAt = direct.indexOf('VideoNotices.canPost(app)');
@@ -311,8 +312,8 @@ async function main() {
       /setLayout\(ViewGroup\.LayoutParams\.MATCH_PARENT, ViewGroup\.LayoutParams\.WRAP_CONTENT\)/.test(show) && /FLAG_NOT_TOUCH_MODAL or WindowManager\.LayoutParams\.FLAG_WATCH_OUTSIDE_TOUCH/.test(show) &&
         /MotionEvent\.ACTION_OUTSIDE\) \{\s*finish\(\)/.test(act) && /VideoJobs\.cancel\(app, id\)/.test(show) && /BAR_CANCELLED/.test(show) && /launchApp\("maglev:\/\/from\/notification"\)/.test(show));
     const barKt = read(ENGINE_KT + 'share/QuickShareBar.kt');
-    check('the bar: a Pixelarticons tile, 44 dp buttons, no progress, announced, stays at most as long as Undo can take back an add',
-      /IconView\(context, Icon\.VIDEO/.test(barKt) && /minHeight = dp\(44\)/.test(barKt) && /minWidth = dp\(44\)/.test(barKt) && !/ProgressBar|animate\(\)/.test(barKt) &&
+    check('the bar: the Waaver app icon, borderless, capped on tablets, 44 dp buttons, no progress, announced, stays at most as long as Undo can take back an add',
+      /loadIcon\(context\.packageManager\)/.test(barKt) && !/setStroke/.test(barKt) && /MAX_WIDTH_DP/.test(barKt) && /minHeight = dp\(44\)/.test(barKt) && /minWidth = dp\(44\)/.test(barKt) && !/ProgressBar|animate\(\)/.test(barKt) &&
         /getRecommendedTimeoutMillis\(/.test(barKt) && /RECENT_ADD_MS - /.test(barKt) && /ACCESSIBILITY_LIVE_REGION_POLITE/.test(barKt));
     const notices = read(ENGINE_KT + 'videosites/VideoNotices.kt');
     check('the notifications check covers the app switch and a blocked Problems channel', /fun canPost\(/.test(notices) && /areNotificationsEnabled\(\)/.test(notices) && /IMPORTANCE_NONE/.test(notices));

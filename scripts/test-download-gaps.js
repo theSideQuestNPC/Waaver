@@ -48,7 +48,7 @@ async function main() {
   check('open folder helper for downloads', /openDownloadFolder/.test(read('components/transfers/useDownloadActions.ts')));
 
   const tabs = read('app/(tabs)/index.tsx');
-  check('a tap on a link card opens the download page (no sheet state, no param)', /pathname: '\/download\/\[id\]'/.test(tabs) && !/setSheetDownloadId/.test(tabs) && !/download\?: string/.test(tabs));
+  check('a tap on a link card opens the download page (no sheet state, no param)', /else openDetail\('d', id\);/.test(tabs) && /'\/download\/\[id\]'/.test(tabs) && !/setSheetDownloadId/.test(tabs) && !/download\?: string/.test(tabs));
   check('transfers has Clear finished', /Clear finished/.test(tabs) || /ClearFinishedSheet/.test(tabs));
   check('clear finished keeps files in copy', /files stay/i.test(fs.readFileSync(path.join(__dirname, '../components/transfers/model.ts'), 'utf8')));
   check('clear finished sheet exists', fs.existsSync(path.join(__dirname, '../components/transfers/ClearFinishedSheet.tsx')));

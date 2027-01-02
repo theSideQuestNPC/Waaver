@@ -1,3 +1,4 @@
+import * as Clipboard from 'expo-clipboard';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Sheet, PressableScale } from '../ui';
@@ -15,7 +16,7 @@ export interface AddMenuSheetProps {
   onClose: () => void;
   /** Text on the clipboard, if any. A web link or magnet enables Paste link. */
   clipboard?: string;
-  onPaste: () => void;
+  onPaste: (text?: string) => void;
   onType: () => void;
   onAddMultiple: () => void;
   onOpenFile: () => void;
@@ -53,7 +54,14 @@ function clipboardHint(clip?: string): string | null {
 
 /** What the + button opens: six ways to add something, one tap each. */
 export function AddMenuSheet({ visible, onClose, clipboard, onPaste, onType, onAddMultiple, onOpenFile, onSearch, onBrowse, onScan, onSurprise, returnFocusRef }: AddMenuSheetProps) {
-  const hint = clipboardHint(clipboard);
+  // Read when the menu opens: the passed value only ever holds a magnet, which left Paste grey with a web link copied.
+  const [read, setRead] = React.useState('');
+  React.useEffect(() => {
+    if (!visible) return;
+    Clipboard.getStringAsync().then((s) => setRead(s.trim()), () => setRead(''));
+  }, [visible]);
+  const link = clipboardHint(read) ? read : clipboard;
+  const hint = clipboardHint(link);
   const { colors, expressive } = useTheme();
   const styles = React.useMemo(() => makeStyles(colors), [colors]);
   // Close first so the sheet slides away while the next screen opens.
@@ -74,7 +82,7 @@ export function AddMenuSheet({ visible, onClose, clipboard, onPaste, onType, onA
           { key: 'browse', icon: 'browser', label: 'Browser', onPress: onBrowse },
           { key: 'multi', icon: 'queue', label: 'Many links', onPress: onAddMultiple },
           { key: 'file', icon: 'file', label: '.torrent file', onPress: onOpenFile },
-          { key: 'paste', icon: 'clipboard', label: 'Paste link', hint: hint ?? addMenu.copyFirst, disabled: !hint, onPress: onPaste },
+          { key: 'paste', icon: 'clipboard', label: 'Paste link', hint: hint ?? addMenu.copyFirst, disabled: !hint, onPress: () => onPaste(link) },
           { key: 'type', icon: 'link', label: 'Type a link', onPress: onType },
         ]}
       />
@@ -83,7 +91,7 @@ export function AddMenuSheet({ visible, onClose, clipboard, onPaste, onType, onA
   return (
     <Sheet visible={visible} onClose={onClose} title={addMenu.title} testID="add-menu-sheet" returnFocusRef={returnFocusRef}>
       <View style={styles.stack}>
-        <AddAction icon="clipboard" title="Paste link" subtitle={hint ?? addMenu.copyFirst} disabled={!hint} onPress={pick(onPaste)} />
+        <AddAction icon="clipboard" title="Paste link" subtitle={hint ?? addMenu.copyFirst} disabled={!hint} onPress={pick(() => onPaste(link))} />
         <AddAction icon="link" title="Type a link" subtitle={addMenu.typeHint} onPress={pick(onType)} />
         <AddAction icon="queue" title={addMenu.multipleTitle} subtitle={addMenu.multipleHint} onPress={pick(onAddMultiple)} />
         <AddAction icon="file" title="Open a .torrent file" subtitle={addMenu.fileHint} onPress={pick(onOpenFile)} />

@@ -515,6 +515,7 @@ impl MaglevEngine {
                     limits_waived: m.limits_waived,
                     health: m.health.clone(),
                     exempt: m.allowed_anyway,
+                    skip_queue: m.skip_queue,
                     stop_when_done: m.stop_when_done,
                 });
                 snap_gen.insert(id.clone(), m.user_gen);

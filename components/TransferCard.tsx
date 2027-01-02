@@ -389,6 +389,7 @@ function TransferCardImpl({
                 disabled={buttonBusy}
                 accessibilityRole="button"
                 accessibilityLabel={`${action.label} ${t.name}`}
+                hitSlop={4}
                 style={[styles.actionChip, { backgroundColor: tilePalette?.iconBackground ?? colors.surfaceRaised }]}
                 onPress={runAction}
               >

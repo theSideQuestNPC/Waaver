@@ -38,9 +38,13 @@ import { WaveBand, WaveRefresh } from '../../components/transfers/WaveRefresh';
 import { AddMenuSheet } from '../../components/add/AddMenuSheet';
 import { reportDockScroll, setDockHidden } from '../../components/tabs/dockScroll';
 import { TopFade } from '../../components/expressive/TopFade';
-import Animated, { ZoomIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useReduceMotion } from '../../components/motion/useReduceMotion';
 import { useDockClearance } from '../../components/tabs/ExpressiveTabBar';
+import { SPLIT_MIN_WIDTH } from '../../constants/layoutM3';
+import { usePaneWidth } from '../../utils/prefs/paneWidth';
+import { TabletPane, type PaneItem } from '../../components/layout/TabletPane';
+import { useResponsive } from '../../hooks/useResponsive';
 import { type StackPosition } from '../../components/transfers/ExpressiveCardFace';
 import { setAddMenuOpen, useAddMenuOpen } from '../../components/add/addMenuStore';
 import { ClearFinishedSheet } from '../../components/transfers/ClearFinishedSheet';
@@ -109,6 +113,23 @@ function ListShell({ expressive, fade, fadeColor, onRefresh, children }: { expre
   ) : (
     <RefreshTrain onRefresh={onRefresh}>{children}</RefreshTrain>
   );
+}
+/** The hero's pages two tiles at a time, side by side. A last odd one takes the whole row. */
+function pairUp(tiles: React.ReactElement[], pair: boolean): React.ReactNode[] {
+  if (!pair) return tiles;
+  const pages: React.ReactNode[] = [];
+  for (let i = 0; i < tiles.length; i += 2) {
+    pages.push(
+      <View key={i} style={{ flexDirection: 'row' }}>
+        {tiles.slice(i, i + 2).map((tile) => (
+          <View key={tile.key} style={{ flex: 1 }}>
+            {tile}
+          </View>
+        ))}
+      </View>,
+    );
+  }
+  return pages;
 }
 /** Page-wide paper behind the card's rounded top corners, so it joins the header. */
 const TOP_FILL = 40; // design-exception: covers the card's top radius
@@ -599,27 +620,54 @@ export default function TransfersScreen() {
     );
   }, [visible, shownDownloads, shownDebrid, selectableCount]);
 
+  // A tablet opens a transfer in the panel on the right; a phone opens its page.
+  const { tablet, width: windowWidth } = useResponsive();
+  const split = expressive && tablet;
+  const wide = split && windowWidth >= SPLIT_MIN_WIDTH;
+  const draggedPane = usePaneWidth(windowWidth);
+  const paneWidth = wide ? draggedPane : Math.min(520, Math.round(windowWidth * 0.75));
+  const [detail, setDetail] = useState<PaneItem | null>(null);
+  const [heroHeight, setHeroHeight] = useState(0);
+  const closeDetail = useCallback(() => setDetail(null), []);
+  const openDetail = useCallback(
+    (kind: PaneItem['kind'], id: string) => {
+      if (split) setDetail({ kind, id });
+      else router.push({ pathname: kind === 't' ? '/torrent/[id]' : kind === 'd' ? '/download/[id]' : '/debrid/[id]', params: { id } });
+    },
+    [split, router],
+  );
+  useFocusEffect(
+    useCallback(() => {
+      if (!detail) return;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        setDetail(null);
+        return true;
+      });
+      return () => sub.remove();
+    }, [detail]),
+  );
+
   const onCardPress = useCallback(
     (id: string) => {
       if (selectionMode) toggleSelected(selectionKey('t', id));
-      else router.push({ pathname: '/torrent/[id]', params: { id } });
+      else openDetail('t', id);
     },
-    [selectionMode, toggleSelected, router],
+    [selectionMode, toggleSelected, openDetail],
   );
   const onDownloadPress = useCallback(
     (id: string) => {
       if (selectionMode) toggleSelected(selectionKey('d', id));
       // A tap on a link-download card opens its page.
-      else router.push({ pathname: '/download/[id]', params: { id } });
+      else openDetail('d', id);
     },
-    [selectionMode, toggleSelected, router],
+    [selectionMode, toggleSelected, openDetail],
   );
   const onDebridPress = useCallback(
     (id: string) => {
       if (selectionMode) toggleSelected(selectionKey('b', id));
-      else debrid.openJob(id);
+      else openDetail('b', id);
     },
-    [selectionMode, toggleSelected, debrid],
+    [selectionMode, toggleSelected, openDetail],
   );
   const onDebridAction = useCallback(
     (row: DebridRow, kind: DebridRowActionKind) => {
@@ -775,13 +823,15 @@ export default function TransfersScreen() {
   const addFabRef = useRef<any>(null);
   const [surpriseOpen, setSurpriseOpen] = useState(false);
   const goAdd = useCallback(() => router.push('/add-torrent'), [router]);
-  const addClipboard = useCallback(() => {
-    if (!clipboardMagnet) return;
-    dismissClip(clipboardMagnet);
+  const addClipboard = useCallback((text?: string) => {
+    // The Add menu passes what it read; the chip passes nothing (or a press event) and uses the detected link.
+    const link = typeof text === 'string' && text ? text : clipboardMagnet;
+    if (!link) return;
+    dismissClip(link);
     clearClipboardMagnet();
     // A plain file link opens the same quick share card as a share from another app: one tap to Download.
-    if (clipboardUsesCard(clipboardMagnet) && openQuickShare(clipboardMagnet)) return;
-    router.push(clipboardRoute(clipboardMagnet));
+    if (clipboardUsesCard(link) && openQuickShare(link)) return;
+    router.push(clipboardRoute(link));
   }, [clipboardMagnet, clearClipboardMagnet, router]);
   const dismissClipboard = useCallback(() => {
     if (clipboardMagnet) dismissClip(clipboardMagnet);
@@ -851,16 +901,16 @@ export default function TransfersScreen() {
       <View style={{ paddingTop: insets.top, backgroundColor: heroPaper.hero }}>
         <WavesTopBar title={wavesHomeCopy.title} status={wavesStatus} color={heroInk}>
           <PlainIconButtons.Provider value>
-            <IconButton icon="more" accessibilityLabel="More options" color={heroInk} pressableRef={moreRef} onPress={() => setMoreOpen(true)} />
             <IconButton icon="sort" accessibilityLabel="Sort transfers" color={heroInk} onPress={() => setSortOpen(true)} />
             <IconButton icon="search" accessibilityLabel={searchOpen ? 'Close filter' : 'Filter transfers by name'} color={heroInk} selected={searchOpen} onPress={() => toggleSearch()} />
+            <IconButton icon="more" accessibilityLabel="More options" color={heroInk} pressableRef={moreRef} onPress={() => setMoreOpen(true)} />
           </PlainIconButtons.Provider>
         </WavesTopBar>
       </View>
     ) : null;
   const filterBox =
     searchOpen && !selectionMode ? (
-      <Animated.View style={styles.searchWrap} entering={expressive && !reduceMotion ? ZoomIn.springify().damping(12).stiffness(220) : undefined}>
+      <Animated.View style={styles.searchWrap} entering={expressive && !reduceMotion ? FadeIn.duration(140) : undefined}>
         <TextField
           leadingIcon="search"
           clearable
@@ -929,7 +979,9 @@ export default function TransfersScreen() {
   );
   const tilePrefs = useHeroTiles();
   const showShelf = useFinishedShelf();
-  const tileIds = visibleHeroTiles(tilePrefs);
+  const allTiles = visibleHeroTiles(tilePrefs);
+  // Beside the list, the other tiles live in the right panel, so the card at the top holds the speed only.
+  const tileIds = wide ? allTiles.filter((id) => id === 'speed') : allTiles;
   const heroNode =
     bleed && heroRoles && tileIds.length > 0 ? (
       <HeroTicket
@@ -942,16 +994,20 @@ export default function TransfersScreen() {
       >
       <HeroPager
         variant="tile"
-        pages={tileIds.map((id) =>
-          id === 'speed' ? (
-            <React.Fragment key={id}>{speedHeroIn}</React.Fragment>
-          ) : id === 'storage' ? (
-            <StorageTile key={id} topInset={0} header={null} />
-          ) : id === 'speedtest' ? (
-            <SpeedTestTile key={id} topInset={0} header={null} />
-          ) : (
-            <TodayTile key={id} topInset={0} header={null} />
+        pages={pairUp(
+          tileIds.map((id) =>
+            id === 'speed' ? (
+              <React.Fragment key={id}>{speedHeroIn}</React.Fragment>
+            ) : id === 'storage' ? (
+              <StorageTile key={id} topInset={0} header={null} />
+            ) : id === 'speedtest' ? (
+              <SpeedTestTile key={id} topInset={0} header={null} />
+            ) : (
+              <TodayTile key={id} topInset={0} header={null} />
+            ),
           ),
+          // A tablet held upright has room for two tiles side by side, so none is stretched across the screen.
+          split && !wide,
         )}
       />
       </HeroTicket>
@@ -962,7 +1018,7 @@ export default function TransfersScreen() {
   // screen shows them itself, above the first tip card. They never sit above the top bar (More, Sort, Search).
   // They step aside while anything is unfinished: the + button by the dock is the way to add then. Paused counts too, or
   // the row would push the page down on Pause all and pull it back on Resume all.
-  const quickChips = counts.downloading > 0 || counts.paused > 0 ? null : <QuickChips noPaste={bleed && headInList && tileIds.length > 0} onScan={() => router.push('/scan-qr' as never)} onOpenFile={() => void openFile()} />;
+  const quickChips = wide || counts.downloading > 0 || counts.paused > 0 ? null : <QuickChips noPaste={bleed && headInList && tileIds.length > 0} onScan={() => router.push('/scan-qr' as never)} onOpenFile={() => void openFile()} />;
   // A normal rounded card under the title, with the page showing round it, not a slab that runs to the top.
   const heroBlock = bleed && heroTop && heroPaper ? <View>{heroTop}<View style={styles.over}>{tileIds.length ? (<View style={[styles.topFill, { backgroundColor: heroPaper.hero }]} pointerEvents="none" />) : null}{heroNode}</View>{headInList ? quickChips : null}</View> : headInList ? <View>{quickChips}{heroNode}</View> : heroNode;
   // Everything added with Add to queue waits here for one tap.
@@ -1037,7 +1093,8 @@ export default function TransfersScreen() {
   );
   const listHeader = headInList ? (
     <View style={bleed ? undefined : styles.headTop}>
-      <View style={bleed ? styles.over : undefined}>
+      {/* Header and ticket together: the details panel's top card is as tall as this. */}
+      <View style={bleed ? styles.over : undefined} onLayout={(e) => setHeroHeight(Math.round(e.nativeEvent.layout.height))}>
         <PopIn from="above" grow={false} enabled={expressive}>{heroBlock}</PopIn>
       </View>
       {bleed ? filterBox : null}
@@ -1079,6 +1136,7 @@ export default function TransfersScreen() {
     });
   }, []);
 
+  // The transfer open in the side panel is outlined in the list, like a selected row.
   const renderTorrent = useCallback(
     (item: TransferItem<TransferTelemetry> & { kind: 'torrent' }, stack: StackPosition) => (
       <TransferCard
@@ -1194,7 +1252,7 @@ export default function TransfersScreen() {
       title = t.name;
       facts = [t.totalSizeBytes > 0 ? `${formatBytes(t.downloadedBytes)} of ${formatBytes(t.totalSizeBytes)}` : null, t.downloadSpeedBytes > 0 ? formatSpeed(t.downloadSpeedBytes) : null].filter(Boolean).join(' · ');
       actions = [
-        { key: 'open', label: 'Details', icon: 'about', onPress: () => router.push({ pathname: '/torrent/[id]', params: { id: t.id } }) },
+        { key: 'open', label: 'Details', icon: 'about', onPress: () => openDetail('t', t.id) },
         ...(t.state === 'QUEUED' ? [nextAction(t.id)] : []),
         ...rushAction(`t:${t.id}`),
         pinAction(`t:${t.id}`),
@@ -1208,7 +1266,7 @@ export default function TransfersScreen() {
       title = d.name;
       facts = [d.size != null && d.size > 0 ? `${formatBytes(d.downloaded)} of ${formatBytes(d.size)}` : null, d.downBps > 0 ? formatSpeed(d.downBps) : null].filter(Boolean).join(' · ');
       actions = [
-        { key: 'open', label: 'Details', icon: 'about', onPress: () => router.push({ pathname: '/download/[id]', params: { id: d.id } }) },
+        { key: 'open', label: 'Details', icon: 'about', onPress: () => openDetail('d', d.id) },
         ...(d.state === 'queued' ? [nextAction(d.id)] : []),
         ...rushAction(`d:${d.id}`),
         pinAction(`d:${d.id}`),
@@ -1221,7 +1279,7 @@ export default function TransfersScreen() {
       const row = debridRows.find((r) => r.job.id === quick.id);
       if (!row) return null;
       title = row.job.name;
-      actions = [{ key: 'open', label: 'Details', icon: 'about', onPress: () => debrid.openJob(row.job.id) }, ...common(startDebridSelection)];
+      actions = [{ key: 'open', label: 'Details', icon: 'about', onPress: () => openDetail('b', row.job.id) }, ...common(startDebridSelection)];
     }
     return <HoldSheet visible={quickOpen} onClose={close} title={title} facts={facts} actions={actions} />;
   })();
@@ -1414,7 +1472,22 @@ export default function TransfersScreen() {
   useEffect(() => {
     wasFocused.current = focused;
   }, [focused]);
-  return useHeldWhileBlurred(view, focused || wasFocused.current);
+  const held = useHeldWhileBlurred(view, focused || wasFocused.current);
+  if (!split) return held;
+  return (
+    <View style={{ flex: 1, flexDirection: 'row' }}>
+      <View style={{ flex: 1 }}>{held}</View>
+      <TabletPane
+        item={detail}
+        onClose={closeDetail}
+        wide={wide}
+        width={paneWidth}
+        heroHeight={wide ? heroHeight : 0}
+        tiles={allTiles.filter((id) => id !== 'speed')}
+        actions={<QuickChips onScan={() => router.push('/scan-qr' as never)} onOpenFile={() => void openFile()} />}
+      />
+    </View>
+  );
 }
 
 const makeStyles = (c: ThemeColors, expressive: boolean, dockClearance: number) =>
@@ -1449,7 +1522,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean, dockClearance: number) 
     searchWrap: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
     noMatch: { flex: 1, justifyContent: 'center' },
     heroHead: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg },
-    // Above the chips and the first cards, so a torn stub passes in front of them.
+    // Above the chips and the first cards.
     over: { zIndex: 2 },
     topFill: { position: 'absolute', top: 0, left: 0, right: 0, height: TOP_FILL },
     heroActions: { flexDirection: 'row', alignItems: 'center' },

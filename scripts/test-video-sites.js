@@ -40,7 +40,7 @@ const fixture = (n) => JSON.parse(read(`scripts/fixtures/video-sites/${n}.json`)
   for (const u of [
     'https://www.youtube.com/watch?v=abc', 'https://youtu.be/abc', 'https://m.youtube.com/watch?v=abc', 'https://x.com/a/status/1',
     'https://twitter.com/a/status/1', 'https://www.instagram.com/reel/abc/', 'https://old.reddit.com/r/a/comments/1', 'https://vimeo.com/1',
-    'https://www.tiktok.com/@a/video/1', 'HTTPS://YouTube.com/watch?v=1',
+    'https://www.tiktok.com/@a/video/1', 'https://vm.tiktok.com/ZMabc123/', 'https://vt.tiktok.com/ZSabc123/', 'https://www.tiktok.com/t/ZTabc123/', 'HTTPS://YouTube.com/watch?v=1',
   ]) check(`video site: ${u}`, V.isVideoSiteUrl(u));
   for (const u of [
     'https://www.instagram.com/reel/abc/', 'https://www.instagram.com/stories/nasa/',
@@ -809,7 +809,9 @@ const fixture = (n) => JSON.parse(read(`scripts/fixtures/video-sites/${n}.json`)
   check('kotlin updates yt-dlp from the stable release files, checked against SHA2-256SUMS, never through the library',
     rel.includes('https://github.com/yt-dlp/yt-dlp/releases/latest/download/SHA2-256SUMS') && /got != latest\.sha256/.test(kt) && !kt.includes('updateYoutubeDL'));
   const resolveBody = kt.slice(kt.indexOf('fun resolve'), kt.indexOf('fun classify'));
-  check('kotlin: resolve never updates or waits on an update', !/update|autoUpdate/i.test(resolveBody.replace(/\/\/.*$/gm, '')) && !kt.includes('shouldAutoUpdate'));
+  check('kotlin: a read waits on an update only after failing on the built-in copy, and only when the settings allow it',
+    resolveBody.replace(/\/\/.*$/gm, '').split('update(').length === 2 && !kt.includes('shouldAutoUpdate')
+    && /!YtDlpInstall\.runsCheckedDownload\(context\) &&\s+VideoSitesUpdater\.mayUpdateNow\(context\) && update\(context, manual = false\)/.test(resolveBody));
   check('kotlin: one update at a time', /synchronized\(updateLock\)/.test(kt) && kt.includes('"checkedAt"'));
   const upd = read('modules/maglev-engine/android/src/main/java/com/maglev/engine/videosites/VideoSitesUpdater.kt');
   check('kotlin: daily unique periodic work, unmetered unless mobile data is allowed, cancelled when off',
@@ -1025,7 +1027,7 @@ const fixture = (n) => JSON.parse(read(`scripts/fixtures/video-sites/${n}.json`)
       /C\.summary\.done\(added, queue\.total, notAddedCount\(queue\.entries\), already\)/.test(chooseSrc) &&
       /C\.summary\.done\(added, q\.total, notAddedCount\(q\.entries\), already\)/.test(read('components/transfers/WorkRows.tsx')) &&
       /addedCount\(q\.entries\) \+ alreadyCount\(q\.entries\) === q\.total/.test(read('components/transfers/useVideoWork.ts')) &&
-      /val alreadyLine = if \(!batch && n\.already > 0\) " \$\{n\.already\} already in Maglev\."/.test(read(`${ktDir}videosites/VideoNotices.kt`)));
+      /val alreadyLine = if \(!batch && n\.already > 0\) " \$\{n\.already\} already in Waaver\."/.test(read(`${ktDir}videosites/VideoNotices.kt`)));
   }
   const mp3Src = read(`${ktDir}storage/Mp3Route.kt`);
   check('mp3: the final name is claimed with an exclusive create just before the rename, so another file is never overwritten', mp3Src.includes('output.createNewFile()') && mp3Src.indexOf('output.createNewFile()') < mp3Src.indexOf('tmp.renameTo(output)'));

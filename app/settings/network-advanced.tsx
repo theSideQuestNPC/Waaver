@@ -77,14 +77,14 @@ export default function NetworkAdvancedSettings() {
             <ListRow title="Password" value={n.proxy.password ? '••••••' : 'None'} onPress={() => setField('proxyPass')}  icon="lock"/>
           </>
         ) : null}
+        <Caption>Peer and web traffic only</Caption>
       </Card>
-      <Caption>Peer and web traffic only</Caption>
 
       <SectionHeader title="Encryption" />
       <Card>
         <ListRow title={copy.encryptionTitle} subtitle={encryption.title} pressableRef={encryptionRowRef} onPress={() => setEncryptionOpen(true)}  icon="lock"/>
+        <Caption>{copy.encryptionCaption}</Caption>
       </Card>
-      <Caption>{copy.encryptionCaption}</Caption>
 
       <SectionHeader title="IP blocklist" />
       <Card>

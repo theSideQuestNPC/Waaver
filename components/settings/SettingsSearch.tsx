@@ -8,13 +8,13 @@ import { Card } from './SettingsParts';
 import { SettingEntry, searchSettings } from '../../utils/settingsIndex';
 
 /** Search field for the Settings tab. */
-export function SettingsSearchField({ query, onChangeQuery }: { query: string; onChangeQuery: (q: string) => void }) {
+export function SettingsSearchField({ query, onChangeQuery, big = false }: { query: string; onChangeQuery: (q: string) => void; big?: boolean }) {
   return (
     <TextField
       leadingIcon="search"
       clearable
       clearLabel="Clear search"
-      size="lg"
+      size={big ? 'xl' : 'lg'}
       value={query}
       onChangeText={onChangeQuery}
       placeholder="Search settings"

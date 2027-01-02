@@ -81,7 +81,7 @@ const makeStyles = (c: ThemeColors, r: ExpressiveRoles | null) =>
     parts: { padding: 16, borderRadius: 32, borderBottomRightRadius: 12, backgroundColor: c.surface, gap: 12 }, // design-exception: card 32 with one 12 corner
     partsHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
     partsLabel: { ...type.bodyStrong, fontSize: 17, color: c.text }, // design-exception: card title 17
-    partsValue: { fontFamily: DISPLAY_FONT, fontSize: 28, lineHeight: 32, color: r?.a }, // design-exception: number in the display face
+    partsValue: { fontFamily: DISPLAY_FONT, fontVariant: ['tabular-nums'], fontSize: 28, lineHeight: 32, color: r?.a }, // design-exception: number in the display face
     partsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     partWrap: { width: 48, height: 48 },
     part: { width: 48, height: 48, borderRadius: 16, backgroundColor: c.surfaceRaised, alignItems: 'center', justifyContent: 'center' }, // design-exception: part button 48 / 16

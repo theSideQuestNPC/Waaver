@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useLoop, wave } from '../motion/useLoop';
 import { useTheme } from '../../context/ThemeContext';
 import { ThemeColors, alpha, motion, radius, spacing, type, touch } from '../../constants/theme';
 import { M3Radius } from '../../constants/shapesM3';
@@ -40,25 +41,8 @@ const dotsRow = { flexDirection: 'row', gap: 3 } as const; // design-exception: 
 /** Three square dots blinking in sequence; subtle, no pulsing of the whole control. With reduce motion on, they hold still. */
 export function LoadingDots({ color }: { color: string }) {
   const reduce = useReduceMotion();
-  const vals = useRef([0, 1, 2].map(() => new Animated.Value(0.3))).current;
-  useEffect(() => {
-    if (reduce) {
-      vals.forEach((v) => v.setValue(1));
-      return;
-    }
-    const loops = vals.map((v, i) =>
-      Animated.loop(
-        Animated.sequence([
-          Animated.delay(i * motion.loop.dotStep),
-          Animated.timing(v, { toValue: 1, duration: motion.duration.base, useNativeDriver: true }),
-          Animated.timing(v, { toValue: 0.3, duration: motion.duration.base, useNativeDriver: true }),
-          Animated.delay((2 - i) * motion.loop.dotStep),
-        ]),
-      ),
-    );
-    loops.forEach((l) => l.start());
-    return () => loops.forEach((l) => l.stop());
-  }, [vals, reduce]);
+  const clock = useLoop((motion.loop.dotStep + motion.duration.base) * 3, !reduce);
+  const vals = useMemo(() => [0, 1, 2].map((i) => (reduce ? 1 : wave(clock, 0.3, 1, -i / 3))), [clock, reduce]);
   return (
     <View style={dotsRow}>
       {vals.map((v, i) => (

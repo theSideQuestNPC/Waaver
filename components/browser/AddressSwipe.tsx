@@ -26,6 +26,8 @@ export interface AddressSwipeProps {
   children: React.ReactNode;
   /** The tab-count and ⋮ buttons. They sit inside the bar, so a swipe that starts on them still switches tabs. */
   trailing: React.ReactNode;
+  /** A tablet: the address keeps a readable width in the middle and the buttons go to the far corner. */
+  wide?: boolean;
   /**
    * The swipe offset in page pixels, owned by the screen and shared with the pages.
    * This component never puts it back to 0 after a switch: the screen does that when the active tab changes.
@@ -59,6 +61,7 @@ export function AddressSwipe({
   trailing,
   offset,
   pageWidth,
+  wide,
 }: AddressSwipeProps) {
   // The tab slide and settle use the base ease-out motion token and skip motion when reduced.
   const { disabled, base, easing } = useMotion();
@@ -220,8 +223,8 @@ export function AddressSwipe({
 
   return (
     <GestureDetector gesture={gesture}>
-      <View style={styles.bar}>
-        <View style={styles.slot} onLayout={(e: LayoutChangeEvent) => (width.value = e.nativeEvent.layout.width)}>
+      <View style={[styles.bar, wide && styles.barWide]}>
+        <View style={[styles.slot, wide && styles.slotWide]} onLayout={(e: LayoutChangeEvent) => (width.value = e.nativeEvent.layout.width)}>
           <Animated.View style={[styles.fill, barStyle]}>
             <GestureDetector gesture={focusTap}>
               <View style={styles.fill}>{children}</View>
@@ -248,6 +251,9 @@ const makeStyles = (c: ThemeColors) =>
   StyleSheet.create({
     bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.xs, minHeight: 56 },
     slot: { flex: 1, minWidth: touch.min, height: touch.min + spacing.xs, overflow: 'hidden', borderRadius: radius.md },
+    barWide: { gap: spacing.md, paddingHorizontal: spacing.md },
+    // Auto margins take the spare room, so the buttons end in the corner.
+    slotWide: { maxWidth: 560, marginLeft: 'auto', marginRight: 'auto' }, // design-exception: tablet address field width
     fill: { flex: 1, flexDirection: 'row', alignItems: 'center' },
     hint: {
       ...StyleSheet.absoluteFill,

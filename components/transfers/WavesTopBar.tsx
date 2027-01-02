@@ -33,5 +33,5 @@ const makeStyles = () =>
     titles: { flex: 1, minWidth: 0, paddingBottom: 4 }, // design-exception: lines the status up with the button row
     title: { paddingTop: spacing.xs, paddingBottom: spacing.sm },
     status: { ...type.bodyStrong, fontSize: 14, opacity: 0.9 }, // design-exception: status line 14
-    actions: { flexDirection: 'row', alignItems: 'center' },
+    actions: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start' }, // the menu sits in the top-right corner
   });

@@ -298,3 +298,32 @@ export function buildQueueEntries<L extends Pick<FoundLink, 'url' | 'key' | 'kin
 export function isSafeShareId(id: string): boolean {
   return /^[A-Za-z0-9_-]{1,64}$/.test(id);
 }
+
+/** What one link asks for that differs from the rest of its batch. */
+export interface OwnChoice<Q extends string = string> {
+  quality?: Q;
+  folder?: string;
+}
+
+/**
+ * Splits the ticked links into one batch per (quality, folder), in the order given: a batch has a single quality and
+ * folder, so a link with its own choice goes in another batch. Quality only splits links a video tool reads.
+ */
+export function groupByChoice<L extends Pick<FoundLink, 'key' | 'kind'>, Q extends string>(
+  links: readonly L[],
+  own: ReadonlyMap<string, OwnChoice<Q>>,
+  quality: Q,
+  folder: string | null,
+): { quality: Q; folder: string | null; links: L[] }[] {
+  const groups = new Map<string, { quality: Q; folder: string | null; links: L[] }>();
+  for (const l of links) {
+    const mine = own.get(l.key);
+    const q = (l.kind === 'video' || l.kind === 'stream' ? mine?.quality : undefined) ?? quality;
+    const f = mine?.folder ?? folder;
+    const id = `${q}\n${f ?? ''}`;
+    const group = groups.get(id);
+    if (group) group.links.push(l);
+    else groups.set(id, { quality: q, folder: f, links: [l] });
+  }
+  return [...groups.values()];
+}

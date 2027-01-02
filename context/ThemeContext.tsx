@@ -167,6 +167,18 @@ export function PageTint({ children }: { children: React.ReactNode }) {
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
+/** The tablet's side panel: by day its cards take a soft tint of the page, not plain white. */
+export function PaneTint({ children }: { children: React.ReactNode }) {
+  const theme = useTheme();
+  const value = useMemo<Theme>(() => {
+    const r = theme.roles;
+    if (!theme.expressive || !r || theme.dark) return theme;
+    const s1 = mixHex(r.s1, r.s2, 0.7);
+    return { ...theme, colors: { ...theme.colors, surface: s1 }, roles: { ...r, s1 } };
+  }, [theme]);
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}
+
 /** The app's own theme, for a preview that must show the palette as it is while inside a settings group's colours. */
 const BaseThemeContext = createContext<Theme | null>(null);
 

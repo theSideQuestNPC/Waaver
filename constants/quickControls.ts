@@ -62,3 +62,5 @@ export const QUICK_CONTROL_IDS = Object.keys(QUICK_CONTROLS) as QuickControlId[]
 
 /** What a new install starts with. */
 export const DEFAULT_QUICK_CONTROLS: readonly QuickControlId[] = ['pause', 'limit', 'paste', 'speedtest', 'wifi', 'dark', 'shuffle', 'sound'];
+/** A landscape tablet has room for more, kept as its own list so the phone's stays short. */
+export const DEFAULT_TABLET_QUICK_CONTROLS: readonly QuickControlId[] = [...DEFAULT_QUICK_CONTROLS, 'space', 'scan', 'ads', 'stats', 'upnext', 'quality', 'private', 'music', 'vpn', 'charging', 'instant', 'gallery', 'catch', 'darkPages', 'desktop', 'schedule'];

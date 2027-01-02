@@ -12,6 +12,8 @@ import { ThemeColors, motion, spacing, touch, type } from '../constants/theme';
 import { empty, statsCopy as C } from '../constants/copy';
 import { Chip, EmptyBlock, IconButton, Screen, SegmentedControl } from '../components/ui';
 import { useMotion } from '../components/ui/useMotion';
+import { useWideColumn } from '../components/layout/ContentColumn';
+import { useResponsive } from '../hooks/useResponsive';
 import { CountUpProvider, useStartCountUp } from '../components/stats/CountUp';
 import { SECTION_KEYS, type SectionKey, type StatsKind } from '../components/stats/cards';
 import { OverviewSection } from '../components/stats/OverviewSection';
@@ -101,6 +103,9 @@ function useStatsSlice(sr: SliceRange): { slice: Slice | null; failed: boolean; 
   return { slice, failed, live, now };
 }
 
+/** A large screen shows every section at once, in these two columns, so there is no section bar. */
+const COLUMNS: readonly (readonly SectionKey[])[] = [['overview', 'speed', 'records'], ['cargo', 'saved', 'blocker']];
+
 const isSection = (v: unknown): v is SectionKey => typeof v === 'string' && (SECTION_KEYS as readonly string[]).includes(v);
 
 function StatsBody() {
@@ -113,6 +118,9 @@ function StatsBody() {
   const m = useMotion();
   const prefs = useStatsPrefs();
   const off = !prefs.keepStats;
+  const { tablet, width } = useResponsive();
+  const all = tablet && width >= 720 && !off; // design-exception: narrowest window that holds two stat columns
+  useWideColumn(all);
   const today0 = useMemo(() => dayNumber(dayKey(Date.now())), []);
 
   // The screen opens on Week and Overview; neither is remembered after it closes. A route may ask for a section or a sheet.
@@ -201,6 +209,14 @@ function StatsBody() {
   const scroll = useRef<ScrollViewInstance>(null);
   const scrollY = useRef(0);
   const barY = useRef(0);
+  // In columns: where each section and the columns start, and the section a link asked for that is still to be shown.
+  const bodyY = useRef(0);
+  const sectionY = useRef<Partial<Record<SectionKey, number>>>({});
+  const wanted = useRef(isSection(params.section) ? params.section : null);
+  const showSection = useCallback(
+    (k: SectionKey, animated: boolean) => scroll.current?.scrollTo({ y: bodyY.current + (sectionY.current[k] ?? 0), animated }),
+    [],
+  );
   const pickSection = useCallback(
     (k: SectionKey) => {
       const i = SECTION_KEYS.indexOf(k);
@@ -210,10 +226,14 @@ function StatsBody() {
       }
       lastIndex.current = i;
       setSection(k);
+      if (all) {
+        showSection(k, !m.disabled);
+        return;
+      }
       // Scrolled past the bar's place: bring the top of the new section into view.
       if (scrollY.current > barY.current) scroll.current?.scrollTo({ y: barY.current, animated: !m.disabled });
     },
-    [m, section, slide],
+    [m, section, slide, all, showSection],
   );
 
   const props = { slice, cards, today, kind: shown.kind };
@@ -226,14 +246,37 @@ function StatsBody() {
   } else if (off && section !== 'overview') {
     body = <OffCard />;
   } else {
-    body = (
+    const draw = (k: SectionKey) =>
+      k === 'overview' ? <OverviewSection {...props} range={shown.range} live={live} off={off} onGo={pickSection} />
+      : k === 'cargo' ? <CargoSection {...props} />
+      : k === 'saved' ? <SavedSection {...props} />
+      : k === 'speed' ? <SpeedSection {...props} />
+      : k === 'blocker' ? <BlockerSection {...props} />
+      : <RecordsSection {...props} off={off} now={now} onTicket={() => setTicket(true)} />;
+    body = all ? (
+      <View style={s.columns}>
+        {COLUMNS.map((column) => (
+          <View key={column[0]} style={s.column}>
+            {column.map((k) => (
+              <View
+                key={k}
+                onLayout={(e) => {
+                  sectionY.current[k] = e.nativeEvent.layout.y;
+                  if (wanted.current !== k) return;
+                  wanted.current = null;
+                  // Next frame: the columns' own place is known by then.
+                  if (k !== 'overview') requestAnimationFrame(() => showSection(k, false));
+                }}
+              >
+                {draw(k)}
+              </View>
+            ))}
+          </View>
+        ))}
+      </View>
+    ) : (
       <>
-        {section === 'overview' ? <OverviewSection {...props} range={shown.range} live={live} off={off} onGo={pickSection} /> : null}
-        {section === 'cargo' ? <CargoSection {...props} /> : null}
-        {section === 'saved' ? <SavedSection {...props} /> : null}
-        {section === 'speed' ? <SpeedSection {...props} /> : null}
-        {section === 'blocker' ? <BlockerSection {...props} /> : null}
-        {section === 'records' ? <RecordsSection {...props} off={off} now={now} onTicket={() => setTicket(true)} /> : null}
+        {draw(section)}
         {off && section === 'overview' ? <OffCard /> : null}
       </>
     );
@@ -254,8 +297,8 @@ function StatsBody() {
       <Stack.Screen options={{ headerShown: false }} />
       <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} overScrollMode="always" bounces
         ref={scroll}
-        contentContainerStyle={s.content}
-        stickyHeaderIndices={[1]}
+        contentContainerStyle={[s.content, all && s.contentWide]}
+        stickyHeaderIndices={all ? undefined : [1]}
         scrollEventThrottle={32}
         onScroll={(e) => {
           scrollY.current = e.nativeEvent.contentOffset.y;
@@ -294,20 +337,29 @@ function StatsBody() {
           </View>
         </View>
 
-        <View
-          style={s.bar}
+        {all ? null : (
+          <View
+            style={s.bar}
+            onLayout={(e) => {
+              barY.current = e.nativeEvent.layout.y;
+            }}
+          >
+            <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} horizontal contentContainerStyle={s.chips} accessibilityLabel={C.sectionBarLabel}>
+              {SECTION_KEYS.map((k) => (
+                <Chip key={k} label={C.sections[k]} role="tab" selected={section === k} onPress={() => pickSection(k)} />
+              ))}
+            </ScrollView>
+          </View>
+        )}
+
+        <Animated.View
+          style={[fadeStyle, slideStyle]}
           onLayout={(e) => {
-            barY.current = e.nativeEvent.layout.y;
+            bodyY.current = e.nativeEvent.layout.y;
           }}
         >
-          <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} horizontal contentContainerStyle={s.chips} accessibilityLabel={C.sectionBarLabel}>
-            {SECTION_KEYS.map((k) => (
-              <Chip key={k} label={C.sections[k]} role="tab" selected={section === k} onPress={() => pickSection(k)} />
-            ))}
-          </ScrollView>
-        </View>
-
-        <Animated.View style={[fadeStyle, slideStyle]}>{body}</Animated.View>
+          {body}
+        </Animated.View>
 
         <Text style={s.foot}>{C.footer}</Text>
       </ScrollView>
@@ -335,6 +387,9 @@ void empty;
 const makeStyles = (c: ThemeColors) =>
   StyleSheet.create({
     content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
+    contentWide: { width: '100%', maxWidth: 1200, alignSelf: 'center' }, // design-exception: two stat columns
+    columns: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xl },
+    column: { flex: 1, gap: spacing.md },
     rnav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: -spacing.sm, marginVertical: spacing.xs },
     flip: { transform: [{ scaleX: -1 }] },
     navGap: { width: touch.min, height: touch.min },

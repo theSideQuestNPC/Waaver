@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { useLoop, wave } from '../motion/useLoop';
 import { useTheme } from '../../context/ThemeContext';
 import { SoftShape, type SoftShapeKind } from '../expressive/SoftShape';
 import { WaaverIcon, type WaaverIconName } from '../WaaverIcon';
@@ -15,29 +16,19 @@ export function ExpressiveHero({ icon, shape = 'burst', mark = false, size = SIZ
   const reduce = useReduceMotion();
   const prefs = useMotionPrefs();
   const turn = useRef(new Animated.Value(0)).current;
-  const bob = useRef(new Animated.Value(0)).current;
+  const bob = useLoop(2800, !reduce && prefs.spin); // design-exception: gentle float
   const styles = useMemo(() => StyleSheet.create({ box: { width: size, height: size, alignItems: 'center', justifyContent: 'center' }, over: { position: 'absolute' } }), [size]);
 
   useEffect(() => {
     if (reduce || !prefs.spin) return undefined;
     const spin = Animated.loop(Animated.timing(turn, { toValue: 1, duration: 22000, easing: Easing.linear, useNativeDriver: true })); // design-exception: a slow constant turn
-    const float = Animated.loop(
-      Animated.sequence([
-        Animated.timing(bob, { toValue: 1, duration: 1400, easing: Easing.inOut(Easing.quad), useNativeDriver: true }), // design-exception: gentle float
-        Animated.timing(bob, { toValue: 0, duration: 1400, easing: Easing.inOut(Easing.quad), useNativeDriver: true }), // design-exception: gentle float
-      ]),
-    );
     spin.start();
-    float.start();
-    return () => {
-      spin.stop();
-      float.stop();
-    };
-  }, [reduce, prefs.spin, turn, bob]);
+    return () => spin.stop();
+  }, [reduce, prefs.spin, turn]);
 
   if (!roles) return null;
   const rotate = turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
-  const lift = bob.interpolate({ inputRange: [0, 1], outputRange: [0, -8] });
+  const lift = wave(bob, 0, -8);
   return (
     <View style={styles.box} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Animated.View style={{ transform: [{ rotate }] }}>

@@ -3,20 +3,18 @@ import { Animated, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomTabBarProps } from 'expo-router/build/layouts/Tabs';
 import { useTheme } from '../../context/ThemeContext';
-import { dockInk, dockSelected, dockSurface, type ExpressiveRoles } from '../../constants/expressivePalette';
+import { DOCK_SHADOW, dockInk, dockSelected, dockSurface, type ExpressiveRoles } from '../../constants/expressivePalette';
 import { alpha, spacing, type } from '../../constants/theme';
-import { formatBytes } from '../../constants/format';
-import { useEngineActions } from '../../context/EngineContext';
 import { WaaverIcon, type WaaverIconName } from '../WaaverIcon';
 import { PressableScale } from '../ui/PressableScale';
-import { WavyProgress } from '../expressive/WavyProgress';
 import { SoftShape } from '../expressive/SoftShape';
-import { WaaverMark } from '../brand/WaaverMark';
 import { useMotionPrefs } from '../../utils/prefs/motionPrefs';
 import { useReduceMotion } from '../motion/useReduceMotion';
 import { setAddMenuOpen } from '../add/addMenuStore';
 import { badgeLabel } from '../../utils/feeds';
 import { useDockCompact, useDockHidden } from './dockScroll';
+import { SPLIT_MIN_WIDTH } from '../../constants/layoutM3';
+import { usePaneWidth } from '../../utils/prefs/paneWidth';
 import { useResponsive } from '../../hooks/useResponsive';
 import { MorphShape } from '../expressive/MorphShape';
 
@@ -30,7 +28,7 @@ export interface DockItem {
 
 interface BarProps extends BottomTabBarProps {
   items: DockItem[];
-  rail: boolean;
+  tablet: boolean;
 }
 
 /** Opens the Add menu from any tab: Transfers owns the menu's handlers, so go there first. */
@@ -60,11 +58,11 @@ export function useDockClearance(): number {
 
 export function ExpressiveTabBar(props: BarProps) {
   const hidden = useDockHidden();
-  // Settings is a full page of its own on a phone: no dock over it (its back arrow returns to Waves). The tablet rail stays.
-  if (!props.rail && props.state.routes[props.state.index]?.name === 'settings') return null;
+  // Settings is a full page of its own on a phone: no dock over it (its back arrow returns to Waves). A tablet keeps it.
+  if (!props.tablet && props.state.routes[props.state.index]?.name === 'settings') return null;
   // Selecting transfers puts its own toolbar where the dock and its + button are.
-  if (!props.rail && hidden) return null;
-  return props.rail ? <Rail {...props} /> : <Dock {...props} />;
+  if (hidden) return null;
+  return props.tablet ? <TileDock {...props} /> : <Dock {...props} />;
 }
 
 // ---------------------------------------------------------------- phone dock
@@ -77,6 +75,7 @@ function Dock(props: BarProps) {
   const add = useAdd(props);
   const motionPrefs = useMotionPrefs();
   const metrics = useResponsive();
+  const dockH = metrics.dockHeight;
   const compact = useDockCompact() && motionPrefs.dockShrink;
   const [width, setWidth] = useState(0);
   const [kicks, setKicks] = useState<Record<string, number>>({});
@@ -117,7 +116,7 @@ function Dock(props: BarProps) {
 
   const r = roles as ExpressiveRoles;
   const sel = useMemo(() => dockSelected(r), [r]);
-  const styles = useMemo(() => makeDockStyles(r, metrics.dockHeight, metrics.narrow), [r, metrics.dockHeight, metrics.narrow]);
+  const styles = useMemo(() => makeDockStyles(r, dockH, metrics.narrow), [r, dockH, metrics.narrow]);
 
   return (
     <Animated.View
@@ -142,7 +141,7 @@ function Dock(props: BarProps) {
               >
                 <View>
                   <LiveIcon route={item.name} kick={kicks[item.name] ?? 0}>
-                    <WaaverIcon name={item.icon} size={n <= 4 && !metrics.narrow ? 30 : 24} color={color} selected={selected} />
+                    <WaaverIcon name={item.icon} size={n <= 4 && !metrics.narrow ? 28 : 24} color={color} selected={selected} />
                   </LiveIcon>
                   {badgeText ? (
                     <View style={styles.badge}><Text style={styles.badgeText}>{badgeText}</Text></View>
@@ -167,7 +166,9 @@ function Dock(props: BarProps) {
         accessibilityLabel="Add a link or torrent"
         style={styles.fab}
       >
-        <MorphShape size={metrics.dockHeight} fill={r.c} ink={r.con}>
+        {/* The Add shape is drawn in SVG, so its shadow comes from a round plate under it. */}
+        <View style={[styles.plate, { width: dockH, height: dockH, borderRadius: dockH / 2 }]} />
+        <MorphShape size={dockH} fill={r.c} ink={r.con}>
           {(ink) => <WaaverIcon name="plus" size={30} color={ink} />}
         </MorphShape>
       </PressableScale>
@@ -208,7 +209,8 @@ const makeDockStyles = (r: ExpressiveRoles, dockH: number, narrow: boolean) =>
   StyleSheet.create({
     // Floats over the screen: nothing is drawn behind the dock, so lists scroll underneath it.
     outer: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md },
-    dock: { flex: 1, height: dockH, borderRadius: dockH / 2, backgroundColor: dockSurface(r), padding: DOCK_PAD, flexDirection: 'row' }, // design-exception: dock 64 high, fully rounded
+    dock: { flex: 1, height: dockH, borderRadius: dockH / 2, backgroundColor: dockSurface(r), padding: DOCK_PAD, flexDirection: 'row', boxShadow: DOCK_SHADOW }, // design-exception: dock 64 high, fully rounded
+    plate: { position: 'absolute', boxShadow: DOCK_SHADOW },
     slot: { height: '100%' },
     fill: { flex: 1 },
     item: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: narrow ? spacing.xs : spacing.sm, borderRadius: (dockH - 2 * DOCK_PAD) / 2 }, // design-exception: selected pill inside the 64 dock
@@ -220,125 +222,84 @@ const makeDockStyles = (r: ExpressiveRoles, dockH: number, narrow: boolean) =>
     dot: { position: 'absolute', top: -2, right: -4, width: 8, height: 8, borderRadius: 4, backgroundColor: dockSurface(r) }, // design-exception: 8 dp unread dot
   });
 
-// ---------------------------------------------------------------- tablet Add button
+// ---------------------------------------------------------------- tablet dock
 
-/** The phone dock's Add button, floating in the bottom-right corner of a tablet, where the thumb rests. */
-export function TabletAddButton({ onAdd }: { onAdd: () => void }) {
-  const hidden = useDockHidden();
-  const { roles } = useTheme();
-  const insets = useSafeAreaInsets();
-  const { dockHeight } = useResponsive();
-  const r = roles as ExpressiveRoles;
-  if (hidden) return null;
-  return (
-    <View pointerEvents="box-none" style={[tabletAddStyles.wrap, { paddingBottom: Math.max(insets.bottom, spacing.sm), paddingRight: spacing.md }]}>
-      <PressableScale
-        onPress={onAdd}
-        haptic="tap"
-        accessibilityRole="button"
-        accessibilityLabel="Add a link or torrent"
-        style={{ width: dockHeight, height: dockHeight, alignItems: 'center', justifyContent: 'center' }}
-      >
-        <MorphShape size={dockHeight} fill={r.c} ink={r.con}>
-          {(ink) => <WaaverIcon name="plus" size={30} color={ink} />}
-        </MorphShape>
-      </PressableScale>
-    </View>
-  );
-}
-
-const tabletAddStyles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'flex-end' },
-});
-
-// ---------------------------------------------------------------- tablet rail
-
-function useStorage(): { used: number; total: number } | null {
-  const { getFreeSpace } = useEngineActions();
-  const [fs, setFs] = useState<{ used: number; total: number } | null>(null);
-  useEffect(() => {
-    let alive = true;
-    void getFreeSpace()
-      .then((res) => {
-        if (!alive || !res.ok || !(res.totalBytes > 0)) return;
-        setFs({ used: Math.max(0, res.totalBytes - res.freeBytes), total: res.totalBytes });
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [getFreeSpace]);
-  return fs;
-}
-
-function Rail(props: BarProps) {
+/** A tablet's floating dock, only as wide as its tiles. Its size follows the screen's. Add stands alone beside it, as on a phone. */
+function TileDock(props: BarProps) {
   const { items } = props;
   const { roles } = useTheme();
   const insets = useSafeAreaInsets();
-  const storage = useStorage();
+  const add = useAdd(props);
+  const { dockHeight, width } = useResponsive();
+  const [kicks, setKicks] = useState<Record<string, number>>({});
   const r = roles as ExpressiveRoles;
-  const sel = useMemo(() => dockSelected(r), [r]);
-  const styles = useMemo(() => makeRailStyles(r), [r]);
+  const tileStyles = useMemo(() => makeTileStyles(), [r]);
+  const sel = dockSelected(r);
   const activeName = props.state.routes[props.state.index]?.name;
-  const settings = items.find((i) => i.name === 'settings');
-  const main = items.filter((i) => i.name !== 'settings');
-
-  const row = (item: DockItem) => {
-    const selected = item.name === activeName;
-    const color = selected ? sel.fg : r.ink2;
-    return (
-      <PressableScale
-        key={item.name}
-        onPress={() => press(props, item.name)}
-        haptic="select"
-        accessibilityRole="tab"
-        accessibilityLabel={item.title}
-        accessibilityState={{ selected }}
-        style={[styles.row, selected && styles.rowOn]}
-      >
-        <WaaverIcon name={item.icon} size={26} color={color} selected={selected} />
-        <Text style={[styles.rowLabel, { color }]} numberOfLines={1}>{item.title}</Text>
-        {item.badge ? <Text style={[styles.count, { color }]}>{badgeLabel(item.badge)}</Text> : null}
-      </PressableScale>
-    );
-  };
-
+  const h = dockHeight - 2 * DOCK_PAD;
+  const search = items.find((i) => i.name === 'search');
+  const main = items.filter((i) => i !== search);
+  // On Waves the details panel holds the right side; the dock centres over the list, never over the panel.
+  const paneWidth = usePaneWidth(width);
+  const beside = activeName === 'index' && width >= SPLIT_MIN_WIDTH ? paneWidth : 0;
   return (
-    <View style={[styles.rail, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.md }]}>
-      <View style={styles.brand}>
-        <WaaverMark size={36} />
-        <Text style={styles.brandText} accessibilityRole="header">Waaver</Text>
+    <View pointerEvents="box-none" style={[tileStyles.wrap, { paddingBottom: Math.max(insets.bottom, spacing.sm), paddingRight: spacing.md + beside }]}>
+      {[main, search ? [search] : []].map((group, g) => (
+      <View key={g} style={[tileStyles.dock, { backgroundColor: dockSurface(r), borderRadius: dockHeight / 2 }]}>
+        {group.map((item) => {
+          const selected = item.name === activeName;
+          const badgeText = badgeLabel(item.badge ?? 0);
+          const color = selected ? sel.fg : dockInk(r);
+          return (
+            <PressableScale
+              key={item.name}
+              containerStyle={tileStyles.slot}
+              style={[
+                tileStyles.tile,
+                { height: h, minWidth: h, borderRadius: h / 2 },
+                selected && [tileStyles.tileOpen, { backgroundColor: sel.bg }],
+              ]}
+              onPress={() => {
+                setKicks((k) => ({ ...k, [item.name]: (k[item.name] ?? 0) + 1 }));
+                press(props, item.name);
+              }}
+              haptic="select"
+              accessibilityRole="tab"
+              accessibilityLabel={badgeText ? `${item.title}, ${item.badge} new` : item.dot ? `${item.title}, new reply` : item.title}
+              accessibilityState={{ selected }}
+            >
+              <View>
+                <LiveIcon route={item.name} kick={kicks[item.name] ?? 0}>
+                  <WaaverIcon name={item.icon} size={Math.round(h * 0.52)} color={color} selected={selected} />
+                </LiveIcon>
+                {badgeText ? (
+                  <View style={[tileStyles.badge, { backgroundColor: dockSurface(r) }]}><Text style={[tileStyles.badgeText, { color: dockInk(r) }]}>{badgeText}</Text></View>
+                ) : null}
+              </View>
+              {selected ? <Text style={[tileStyles.label, { color }]} numberOfLines={1}>{item.title}</Text> : null}
+            </PressableScale>
+          );
+        })}
+        {g === 1 || !search ? (
+          <PressableScale onPress={add} haptic="tap" accessibilityRole="button" accessibilityLabel="Add a link or torrent">
+            <MorphShape size={h} fill={r.c} ink={r.con}>
+              {(ink) => <WaaverIcon name="plus" size={Math.round(h * 0.54)} color={ink} />}
+            </MorphShape>
+          </PressableScale>
+        ) : null}
       </View>
-      <View style={styles.list}>{main.map(row)}</View>
-      <View style={styles.grow} />
-      {storage ? (
-        <View style={styles.storage} accessible accessibilityLabel={`Storage, ${formatBytes(storage.used)} of ${formatBytes(storage.total)} used`}>
-          <Text style={styles.storageLabel}>STORAGE</Text>
-          <Text style={styles.storageNum} numberOfLines={1} adjustsFontSizeToFit>{formatBytes(storage.used)}</Text>
-          <Text style={styles.storageSub}>{`of ${formatBytes(storage.total)} used`}</Text>
-          <View style={styles.storageBar}><WavyProgress progress={storage.used / storage.total} color={dockInk(r)} /></View>
-        </View>
-      ) : null}
-      {settings ? row(settings) : null}
+      )).slice(0, search ? 2 : 1)}
     </View>
   );
 }
 
-const makeRailStyles = (r: ExpressiveRoles) =>
-  StyleSheet.create({
-    rail: { width: 236, height: '100%', backgroundColor: r.bg, paddingHorizontal: spacing.md, gap: spacing.sm }, // design-exception: sheet rail is 236 wide
-    brand: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.sm, height: 44 },
-    mark: { width: 40, height: 40, borderRadius: 14, borderBottomLeftRadius: 5, backgroundColor: r.c, alignItems: 'center', justifyContent: 'center' }, // design-exception: sheet logo tile 40 / 14 / 5
-    brandText: { ...type.heading, fontSize: 20, color: r.ink }, // design-exception: sheet wordmark 20
-    list: { gap: 6 }, // design-exception: sheet rail row gap 6
-    row: { height: 56, borderRadius: 28, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 14 }, // design-exception: sheet rail row 56 / 28
-    rowOn: { backgroundColor: dockSelected(r).bg },
-    rowLabel: { ...type.bodyStrong, fontSize: 17, flex: 1 }, // design-exception: sheet rail label 17
-    count: { ...type.mono, fontSize: 13 }, // design-exception: sheet mono count 13
-    grow: { flex: 1 },
-    storage: { backgroundColor: dockSurface(r), borderRadius: 32, borderBottomLeftRadius: 12, padding: 16 }, // design-exception: sheet storage card 32 / 12
-    storageLabel: { ...type.mono, fontSize: 11, color: dockInk(r) }, // design-exception: sheet mono label 11
-    storageNum: { ...type.heading, fontSize: 44, lineHeight: 48, color: dockInk(r), marginTop: 4 }, // design-exception: storage numeral
-    storageSub: { ...type.mono, fontSize: 12, color: dockInk(r), marginBottom: 8 }, // design-exception: sheet mono 12
-    storageBar: { marginTop: 4 },
-  });
+const makeTileStyles = () => StyleSheet.create({
+  wrap: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md },
+  dock: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, padding: DOCK_PAD, flexShrink: 1, boxShadow: DOCK_SHADOW },
+  slot: { flexShrink: 1 },
+  tile: { maxWidth: '100%', paddingHorizontal: spacing.xs, alignItems: 'center', justifyContent: 'center' },
+  tileOpen: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.xl },
+  label: { ...type.bodyStrong, fontSize: 17, lineHeight: 22 }, // design-exception: tablet dock label beside its icon
+  badge: { position: 'absolute', top: -6, right: -10, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, alignItems: 'center', justifyContent: 'center' }, // design-exception: fixed 16 badge
+  badgeText: { ...type.monoBold, fontSize: 10, lineHeight: 12 }, // design-exception: badge text in a 16 badge
+});

@@ -335,11 +335,12 @@ export const type = {
   /** The MAGLEV wordmark only. Silkscreen in every style. */
   get brand() { return { fontFamily: fontFamily.brand }; },
   /** Screen and sheet titles: Inter Bold (Clean), Silkscreen (Retro), Space Mono Bold (Mono). */
-  get heading() { return { fontFamily: fontFamily.heading }; },
+  // Every face carries tabular figures, so a number that changes holds still.
+  get heading() { return { fontFamily: fontFamily.heading, fontVariant: ['tabular-nums' as const] }; },
   get mono() { return { fontFamily: fontFamily.mono, fontVariant: ['tabular-nums' as const] }; },
   get monoBold() { return { fontFamily: fontFamily.monoBold, fontVariant: ['tabular-nums' as const] }; },
-  get body() { return { fontFamily: fontFamily.body }; },
-  get bodyStrong() { return { fontFamily: fontFamily.bodyStrong }; },
+  get body() { return { fontFamily: fontFamily.body, fontVariant: ['tabular-nums' as const] }; },
+  get bodyStrong() { return { fontFamily: fontFamily.bodyStrong, fontVariant: ['tabular-nums' as const] }; },
   /** Advance of a telemetry glyph in the active style, for `monoSlotWidth`. */
   get slotAdvance() { return slotAdvance[activeFontStyle]; },
 };
@@ -496,6 +497,8 @@ export function isFinishTransition(prev: FinishSnapshot | null | undefined, next
 
 /** A QR code is always black on white: a camera has to read it. */
 export const QR_INK = '#000000';
+/** A lifted slip of paper's shadow, drawn faint: dark in both modes, as a shadow is. */
+export const PAPER_SHADOW = '#000000';
 export const QR_PAPER = '#FFFFFF';
 
 /** Medal metals by rarity: highlight, shade, the sunk face and the emblem on it. Fixed artwork, the same in every theme. */

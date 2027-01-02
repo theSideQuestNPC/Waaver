@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, KeyboardAvoidingView, LayoutChangeEvent, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, findNodeHandle, useWindowDimensions } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../context/ThemeContext';
@@ -70,8 +70,8 @@ export function breakable(name: string): string {
  * A Modal is its own native window on Android, outside the app's root gesture view, so the sheet
  * brings its own GestureHandlerRootView.
  */
-/** How far the bouncing sheet may rise past its place: extra body hidden under the screen's edge so no gap opens below it. */
-const SPRING_BLEED = 40; // design-exception: spring overshoot allowance
+/** Extra body hidden under the screen's edge, so dragging the sheet up opens no gap below it. */
+const BLEED = motion.sheet.overdrag;
 
 export function Sheet({ visible, onClose, title, subtitle, subtitleBreakAnywhere, stableHeight, hideTitle, children, testID, returnFocusRef, scroll = true, onOpened }: SheetProps) {
   const { colors, expressive } = useTheme();
@@ -148,11 +148,6 @@ export function Sheet({ visible, onClose, title, subtitle, subtitleBreakAnywhere
     if (m.disabled) {
       offset.value = 0;
       markSlideDone();
-    } else if (expressive) {
-      // The Expressive sheet rises past its resting place and settles back: a springy pop, not a slide.
-      offset.value = withSpring(0, { damping: 13, stiffness: 200, mass: 0.9 }, (finished) => { // design-exception: bounce spring
-        if (finished) scheduleOnRN(markSlideDone);
-      });
     } else {
       offset.value = withTiming(0, { duration: m.base, easing: m.easing }, (finished) => {
         if (finished) scheduleOnRN(markSlideDone);
@@ -160,7 +155,7 @@ export function Sheet({ visible, onClose, title, subtitle, subtitleBreakAnywhere
     }
     // Move TalkBack focus to the title once the sheet has settled.
     focusNode(titleRef.current, m.disabled ? 100 : m.base + 100);
-  }, [m, offset, focusNode, markSlideDone, expressive]);
+  }, [m, offset, focusNode, markSlideDone]);
 
   // The next mount measures again and slides in from there.
   const unmount = useCallback(() => {
@@ -201,10 +196,7 @@ export function Sheet({ visible, onClose, title, subtitle, subtitleBreakAnywhere
       'worklet';
       if (finished) scheduleOnRN(unmount);
     };
-    // Expressive: a quick lift first, then the drop, so closing has the same bounce as opening.
-    offset.value = expressive
-      ? withSequence(withTiming(-14, { duration: 120, easing: m.easing }), withTiming(to, { duration: m.base, easing: m.easing }, finish)) // design-exception: lift before the drop
-      : withTiming(to, { duration: m.base, easing: m.easing }, finish);
+    offset.value = withTiming(to, { duration: m.base, easing: m.easing }, finish);
     // Only the visible edge drives this; the rest is read at that moment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
@@ -270,7 +262,11 @@ export function Sheet({ visible, onClose, title, subtitle, subtitleBreakAnywhere
 
   if (!mounted) return null;
 
-  const maxSheetH = Math.min(height * 0.85, height - kb - insets.top - spacing.lg);
+  const bleed = expressive ? BLEED : 0;
+  // The part hidden under the edge is not room the content can use, so it is added on top of the limit.
+  const maxSheetH = Math.min(height * 0.92, height - kb - insets.top - spacing.lg) + bleed;
+  // A scrolling sheet puts this inside its content, so rows run to the screen's edge instead of stopping at a blank bar.
+  const bottomPad = kb > 0 ? spacing.lg : Math.max(insets.bottom, spacing.lg);
   const contentStyle = hideTitle ? [styles.content, styles.contentNoTitle] : styles.content;
 
   return (
@@ -300,7 +296,7 @@ export function Sheet({ visible, onClose, title, subtitle, subtitleBreakAnywhere
             testID={testID}
             accessibilityViewIsModal
             onLayout={onSheetLayout}
-            style={[styles.sheet, { maxHeight: maxSheetH, ...(stableHeight && lockedH > 0 ? { minHeight: Math.min(lockedH, maxSheetH) } : null), paddingBottom: (kb > 0 ? spacing.lg : Math.max(insets.bottom, spacing.lg)) + (expressive ? SPRING_BLEED : 0) }, expressive ? { marginBottom: -SPRING_BLEED } : null, sheetStyle]}
+            style={[styles.sheet, { maxHeight: maxSheetH, ...(stableHeight && lockedH > 0 ? { minHeight: Math.min(lockedH, maxSheetH) } : null), paddingBottom: (scroll ? 0 : bottomPad) + bleed, marginBottom: -bleed }, sheetStyle]}
           >
             <GestureDetector gesture={pan}>
               <View style={styles.dragArea}>
@@ -331,6 +327,7 @@ export function Sheet({ visible, onClose, title, subtitle, subtitleBreakAnywhere
             {scroll ? (
               <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}
                 style={contentStyle}
+                contentContainerStyle={{ paddingBottom: bottomPad }}
                 keyboardShouldPersistTaps="handled"
                 bounces={false}
                 // Android flashes the scrollbar when a scroll view lays out with its indicator on; leaving it off while

@@ -23,12 +23,12 @@ async function main() {
   const at = (s) => list.indexOf(s);
 
   // Main list: groups, order, rows.
-  const groups = ['App', 'General', 'Finding things', 'Transfers', 'Network and power'];
+  const groups = ['General', 'Finding things', 'Waves', 'Network and power', 'App'];
   const gpos = groups.map((g) => at(`<SectionHeader title="${g}"`));
   check('all five group titles exist', gpos.every((p) => p > 0));
-  check('groups run App, General, Finding things, Downloads, Network and power', gpos.every((p, i) => i === 0 || p > gpos[i - 1]));
+  check('groups run General, Finding things, Waves, Network and power, App', gpos.every((p, i) => i === 0 || p > gpos[i - 1]));
   check('no leftover "Connection" group', !/SectionHeader title="Connection"/.test(list));
-  const end = at('</ScrollView>');
+  const end = list.lastIndexOf('</ScrollView>'); // the last scroll view: a tablet's quick-controls column closes its own first
   const jsx = groups.map((g, i) => list.slice(gpos[i], i + 1 < groups.length ? gpos[i + 1] : end));
   const listOf = (name) => {
     const m = list.match(new RegExp(`const ${name}\\b[^=]*=([\\s\\S]*?);\\n`));
@@ -40,12 +40,12 @@ async function main() {
     check(`${g} renders ${listName}`, jsx[groups.indexOf(g)].includes(`${listName}.map`));
     check(`${g} rows are ${expected.join(', ')}`, JSON.stringify(rows) === JSON.stringify(expected), rows.join(', '));
   };
-  orderOf('General', 'generalRows', ['Appearance', 'Assistant', 'Browser', 'Notifications', 'Backup and restore']);
+  orderOf('General', 'generalRows', ['Appearance', 'Interface', 'Assistant', 'Browser', 'Notifications', 'Sounds', 'Backup and restore']);
   orderOf('Finding things', 'findRows', ['Search sources', 'Auto-download', 'Subtitles']);
   orderOf('Network and power', 'networkRows', ['Network', 'Power']);
-  orderOf('App', 'appRows', ['About', 'Updates']);
+  orderOf('App', 'appRows', ['About', 'devModeCopy.title', 'Updates']);
   {
-    const d = jsx[groups.indexOf('Transfers')];
+    const d = jsx[groups.indexOf('Waves')];
     const p = ['{...downloadsRow}', '{...speedRow}', '<StorageRow', '{...scheduleRow}', '{...watchRow}'].map((x) => d.indexOf(x));
     check('Downloads renders Downloads, Speed and sharing, Storage, Scheduling, Watches in order', p.every((x, i) => x >= 0 && (i === 0 || x > p[i - 1])));
   }
@@ -90,7 +90,7 @@ async function main() {
   check('assistant names Speed and sharing', /speed: 'Speed and sharing'/.test(read('utils/assistant/toolRunner.ts')));
 
   // Search index.
-  const { SETTINGS_INDEX } = await import(path.join(root, 'utils/settingsIndex.ts'));
+  const { SETTINGS_INDEX } = await import(require('url').pathToFileURL(path.join(root, 'utils/settingsIndex.ts')).href);
   const byId = new Map(SETTINGS_INDEX.map((e) => [e.id, e]));
   check('every index entry points at an existing page', SETTINGS_INDEX.every((e) => e.route || exists(`app/settings/${e.page}.tsx`)), SETTINGS_INDEX.filter((e) => !e.route && !exists(`app/settings/${e.page}.tsx`)).map((e) => e.id).join());
   const needSection = SETTINGS_INDEX.filter((e) => ['speed', 'downloads'].includes(e.page) && !(e.section && e.section.length));

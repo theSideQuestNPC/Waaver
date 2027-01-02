@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { maglevEngine, type PlaybackSupport } from 'maglev-engine';
 import { useTheme } from '../../context/ThemeContext';
 import { type ExpressiveRoles, isNight } from '../../constants/expressivePalette';
@@ -16,6 +16,27 @@ function phoneSupport(): Promise<PlaybackSupport | null> {
 }
 
 const ICON: Record<string, WaaverIconName> = { compatible: 'check', issue: 'filter', unsupported: 'close', unknown: 'search' };
+
+/** The card for a finished download, filled from the file itself. Nothing shows until the file has been read. */
+export function FileCompatNote({ id, container, style }: { id: string; container: string | null; style?: StyleProp<ViewStyle> }) {
+  const [facts, setFacts] = useState<VideoFacts | null>(null);
+  useEffect(() => {
+    let live = true;
+    setFacts(null);
+    maglevEngine.probeDownload(id).then((r) => {
+      if (live && r.ok && r.codecs) setFacts({ codecs: r.codecs, height: r.height, container });
+    }).catch(() => {}); // an older native build has no probe: the card stays away
+    return () => {
+      live = false;
+    };
+  }, [id, container]);
+  if (!facts) return null;
+  return (
+    <View style={style}>
+      <CompatNote facts={facts} />
+    </View>
+  );
+}
 
 /**
  * Says whether this phone is likely to play a video, from what is known about it. Never blocks anything: it informs.
@@ -35,7 +56,8 @@ export function CompatNote({ facts, compact = false }: { facts: VideoFacts; comp
   const night = r ? isNight(r.ink) : false;
   const styles = useMemo(() => makeStyles(colors, r), [colors, r]);
   const result = useMemo(() => (support === undefined ? null : checkPlayback(facts, support)), [facts, support]);
-  if (!result) return null;
+  // With nothing known about the format there is nothing to tell: no card, rather than one that says it can't say.
+  if (!result || result.basis === 'none') return null;
   const tone =
     result.verdict === 'compatible' ? { bg: (night ? r?.cC : r?.c) ?? colors.accent, fg: (night ? r?.cCon : r?.con) ?? colors.onAccent }
     : result.verdict === 'unsupported' ? { bg: colors.danger, fg: colors.bg }

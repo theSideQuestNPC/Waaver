@@ -16,7 +16,6 @@ import { useTheme } from '../../context/ThemeContext';
 import { useAssistantPrefs } from '../../utils/prefs/assistantApp';
 import { ThemeColors, fontFamily, motion, spacing, type, withAlpha } from '../../constants/theme';
 import { M3Radius } from '../../constants/shapesM3';
-import { M3Navigation } from '../../constants/layoutM3';
 import { useResponsive } from '../../hooks/useResponsive';
 import { ContentColumn } from '../../components/layout/ContentColumn';
 import { setAddMenuOpen } from '../../components/add/addMenuStore';
@@ -24,7 +23,7 @@ import { badgeLabel, useFeedsNewCount } from '../../utils/feeds';
 import { startFeedsBadge } from '../../utils/feedsBadgeStart';
 import { useUnseenReply } from '../../utils/assistantApp/unseenReply';
 import { WaaverIcon, type WaaverIconName } from '../../components/WaaverIcon';
-import { ExpressiveTabBar, TabletAddButton, useDockClearance, type DockItem } from '../../components/tabs/ExpressiveTabBar';
+import { ExpressiveTabBar, useDockClearance, type DockItem } from '../../components/tabs/ExpressiveTabBar';
 
 const PILL_W = 60;
 const PILL_H = 32;
@@ -153,13 +152,15 @@ function TabButton({
   );
 }
 
+const FULL_WIDTH = new Set(['index', 'settings', 'browse']);
+
 export default function TabLayout() {
   useUpNextRunner();
   const { expressive, colors, roles } = useTheme();
   const { tablet } = useResponsive();
   const reduceTabs = useReduceMotion();
-  const tabletRail = expressive && tablet;
-  const tabBarStyle = useTabBarStyle(tabletRail);
+  const tabletShell = expressive && tablet;
+  const tabBarStyle = useTabBarStyle();
   const dockClearance = useDockClearance();
 
   const assistant = useAssistantPrefs();
@@ -180,8 +181,8 @@ export default function TabLayout() {
             { href: null, title }
           : {
               title,
-              // The expressive dock floats over the screen, so every tab but the Waves list (which scrolls under it) stops above it. Settings has no dock on a phone, so it runs to the bottom edge.
-              sceneStyle: expressive ? { backgroundColor: colors.bg, ...(name !== 'index' && !(name === 'settings' && !tabletRail) ? { paddingBottom: name === 'search' || name === 'browse' ? dockClearance - spacing.sm : dockClearance } : null) } : undefined,
+              // The expressive dock floats over the screen, so every tab stops above it, but for the Waves list and Settings, which scroll under it.
+              sceneStyle: expressive ? { backgroundColor: colors.bg, ...(name !== 'index' && name !== 'settings' ? { paddingBottom: name === 'search' || name === 'browse' ? dockClearance - spacing.sm : dockClearance } : null) } : undefined,
               tabBarAccessibilityLabel: title,
               // TabButton draws the icon and label itself (see the note on TabButton).
               tabBarButton: (props) => <TabButton {...props} icon={icon} title={title} badge={badge} dot={dot} />,
@@ -190,7 +191,7 @@ export default function TabLayout() {
     />
   );
 
-  // The expressive dock and rail draw the bar themselves, from the same tab list as the buttons below.
+  // The expressive dock draws the bar themselves, from the same tab list as the buttons below.
   const dockMeta: Record<TabId, Omit<DockItem, 'name'>> = {
     index: { title: 'Waves', icon: 'download' },
     search: { title: 'Search', icon: 'search' },
@@ -241,17 +242,9 @@ export default function TabLayout() {
     }, []),
   );
 
-  // On a tablet the Add button floats in the bottom-right corner, as the dock's does on a phone. Waves owns the menu, so go there first.
-  const addFromTablet = () => {
-    const open = current.current;
-    if (open && open.name !== 'index') open.go('index');
-    setAddMenuOpen(true);
-  };
-
   return (
-    <>
     <Tabs
-      {...(expressive ? { tabBar: (barProps: BottomTabBarProps) => <ExpressiveTabBar {...barProps} items={dockItems} rail={tabletRail} /> } : null)}
+      {...(expressive ? { tabBar: (barProps: BottomTabBarProps) => <ExpressiveTabBar {...barProps} items={dockItems} tablet={tabletShell} /> } : null)}
       screenListeners={({ route, navigation }) => ({
         // The Expressive dock buzzes on the tap itself; buzzing here too played the sound twice.
         tabPress: () => { if (!expressive) haptic('select'); },
@@ -269,13 +262,11 @@ export default function TabLayout() {
         headerShown: false,
         // Tabs slide into each other. They had no animation at all, so Settings and Search just appeared.
         animation: reduceTabs ? 'none' : 'shift',
-        tabBarPosition: tabletRail ? 'left' : 'bottom',
-        // On a tablet a screen sits in a centred column of sensible width, so cards are never stretched across the page.
-        ...(tabletRail ? { screenLayout: ({ children }: { children: React.ReactNode }) => <ContentColumn>{children}</ContentColumn> } : null),
+        tabBarPosition: 'bottom',
+        // On a tablet a reading screen sits in a centred column. Waves, Settings and the browser lay out the whole width themselves.
+        ...(tabletShell ? { screenLayout: ({ route, children }: { route: { name: string }; children: React.ReactNode }) => (FULL_WIDTH.has(route.name) ? <>{children}</> : <ContentColumn>{children}</ContentColumn>) } : null),
         tabBarStyle,
-        tabBarItemStyle: tabletRail
-          ? { height: M3Navigation.railExpanded.itemHeight + spacing.sm, width: M3Navigation.railExpanded.width, justifyContent: 'center' }
-          : { height: TAB_BAR_HEIGHT, justifyContent: 'center' },
+        tabBarItemStyle: { height: TAB_BAR_HEIGHT, justifyContent: 'center' },
       }}
     >
       {/*
@@ -287,8 +278,6 @@ export default function TabLayout() {
       */}
       {prefs.order.map((id) => screens[id])}
     </Tabs>
-    {tabletRail ? <TabletAddButton onAdd={addFromTablet} /> : null}
-    </>
   );
 }
 

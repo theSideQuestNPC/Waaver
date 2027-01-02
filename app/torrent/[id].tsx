@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import React, { useContext, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { DetailPaneContext } from '../../components/layout/detailPane';
 import { FlatList, Linking, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useKeepScreenOn } from '../../components/useKeepScreenOn';
@@ -151,7 +152,10 @@ export default function TorrentDetailScreen() {
   const compact = settings.appearance.telemetryDensity === 'COMPACT';
   const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // In the tablet's right panel the transfer comes from the panel, and Back closes it.
+  const pane = useContext(DetailPaneContext);
+  const params = useLocalSearchParams<{ id: string }>();
+  const id = pane?.id ?? params.id;
   const { pauseTorrent, resumeTorrent, deleteTorrent, resumeHeldNotice } = useEngineActions();
 
   const [tab, setTab] = useState<Tab>('files');
@@ -559,9 +563,10 @@ export default function TorrentDetailScreen() {
   }, [matchedFiles, filtering]);
 
   const goBack = useCallback(() => {
-    if (router.canGoBack()) router.back();
+    if (pane) pane.close();
+    else if (router.canGoBack()) router.back();
     else router.replace('/');
-  }, [router]);
+  }, [router, pane]);
 
   const applyPriority = useCallback(
     async (indices: number[], priority: FilePriority) => {
@@ -1363,7 +1368,7 @@ export default function TorrentDetailScreen() {
 
       {!allDone && heldItem && reasonsForItem(heldItem, blockCtx.blocks ?? [], blockCtx.queueLimit).length > 0 ? (
         <View style={styles.block}>
-          <WhyHeld item={heldItem} blocks={blockCtx.blocks ?? []} queueLimit={blockCtx.queueLimit} />
+          <WhyHeld item={heldItem} blocks={blockCtx.blocks ?? []} queueLimit={blockCtx.queueLimit} onContinue={() => void handleResumeAnyway()} />
         </View>
       ) : null}
 

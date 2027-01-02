@@ -23,7 +23,8 @@ const tpos = titles.map((t) => at(`<SectionHeader title="${t}"`));
 check('all five group titles exist', tpos.every((p) => p > 0));
 check('groups run General, Finding things, Waves, Network and power, App', tpos.every((p, i) => i === 0 || p > tpos[i - 1]));
 
-const endPos = at('</ScrollView>');
+// The list is the page's last scroll view; a landscape tablet's quick-controls column closes its own first.
+const endPos = index.lastIndexOf('</ScrollView>');
 const jsx = Object.fromEntries(titles.map((t, i) => [t, index.slice(tpos[i], i + 1 < titles.length ? tpos[i + 1] : endPos)]));
 const listOf = (name) => {
   const m = index.match(new RegExp(`const ${name}\\b[^=]*=([\\s\\S]*?);\\n`));

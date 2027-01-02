@@ -87,6 +87,9 @@ export const trackName = (t: Track) => (t.artist ? `${t.artist} - ${t.title}` : 
 export const spotifyTrackLink = (link: string): string | null =>
   /https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?track\/[A-Za-z0-9]+/.exec(link)?.[0] ?? null;
 
+/** Any link to Spotify: none of them can be downloaded, so all of them lead to the lookup. */
+export const spotifyLink = (link: string): string | null => /https?:\/\/(?:open\.spotify\.com|spotify\.link)\/\S+/.exec(link)?.[0] ?? null;
+
 /** The song's name from Spotify's public link preview, or '' when it can't be read. */
 export async function spotifyTrackTitle(link: string): Promise<string> {
   try {

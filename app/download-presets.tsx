@@ -102,7 +102,7 @@ export default function DownloadPresetsScreen() {
                   {item.id !== 'default' ? (
                     <IconButton icon="trash" accessibilityLabel="Delete preset" onPress={() => { deleteDownloadPreset(item.id); refresh(); }} />
                   ) : null}
-                  <Button label={item.id === activeId ? 'Active' : 'Use'} variant={item.id === activeId ? 'secondary' : 'ghost'} onPress={() => { setActivePresetId(item.id); updateSettings({ bandwidth: { ...settings.bandwidth, downloadLimitBytesPerSec: item.downLimitBps } }); refresh(); }} />
+                  <Button label={item.id === activeId ? 'Active' : 'Use'} variant={item.id === activeId ? 'secondary' : 'ghost'} onPress={() => { setActivePresetId(item.id); updateSettings({ bandwidth: { ...settings.bandwidth, downloadPreset: item.downLimitBps > 0 ? 'CUSTOM' : 'UNLIMITED', downloadLimitBytesPerSec: item.downLimitBps } }); refresh(); }} />
                 </View>
               </View>
             </Card>

@@ -39,6 +39,7 @@ impl MaglevEngine {
                     // A pause by the user ends "Resume anyway".
                     m.allowed_anyway = false;
                     m.allowed_anyway_seeding = false;
+                    m.skip_queue = false;
                     m.user_gen = m.user_gen.wrapping_add(1);
                 })
                 .is_some();
@@ -170,7 +171,10 @@ impl MaglevEngine {
                         m.queued = false;
                         return;
                     }
-                    if allow {
+                    // Only waiting for a slot: skip the line, and stay under every rule.
+                    if allow && m.queued && m.paused_by.is_none() {
+                        m.skip_queue = true;
+                    } else if allow {
                         m.allowed_anyway = true;
                         m.allowed_anyway_seeding = finished_now;
                     }

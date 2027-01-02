@@ -3,6 +3,7 @@ import { AccessibilityInfo, Animated, PanResponder, StyleSheet, Text, View, type
 import { useTheme } from '../../context/ThemeContext';
 import { M3Radius } from '../../constants/shapesM3';
 import { ThemeColors, motion, radius, spacing, type, touch } from '../../constants/theme';
+import { SNACK_MAX_WIDTH } from '../../constants/layoutM3';
 import { PixelIcon } from '../PixelIcon';
 import { PressableScale } from '../ui';
 import { easeOut, useReduceMotion } from '../motion';
@@ -432,8 +433,8 @@ export function useAddedTray({ onView, onAnnounce, focused = true }: { onView: (
 
 const makeStyles = (c: ThemeColors, expressive: boolean) =>
   StyleSheet.create({
-    wrap: { position: 'absolute', left: SIDE_MARGIN, right: SIDE_MARGIN, bottom: BOTTOM_GAP },
-    tray: { backgroundColor: c.surfaceRaised, borderWidth: 1, borderColor: c.border, borderRadius: expressive ? M3Radius.extraLarge : radius.lg, padding: spacing.md },
+    wrap: { position: 'absolute', left: SIDE_MARGIN, right: SIDE_MARGIN, bottom: BOTTOM_GAP, alignItems: 'center' },
+    tray: { width: '100%', maxWidth: SNACK_MAX_WIDTH, backgroundColor: c.surfaceRaised, borderWidth: 1, borderColor: c.border, borderRadius: expressive ? M3Radius.extraLarge : radius.lg, padding: spacing.md },
     top: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
     tile: { width: 40, height: 40, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: c.accent },
     tileMuted: { backgroundColor: c.border },

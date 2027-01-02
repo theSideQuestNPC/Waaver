@@ -304,10 +304,10 @@ impl Downloads {
                     code: e.as_str().to_string(),
                     message,
                     http_status: if e == DlError::HttpStatus { rec.status } else { None },
-                });
+                }); warn!("download failed: {} (HTTP {:?})", e.as_str(), rec.status);
             }
             State::NeedsLink => {
-                rec.error = Some(needs_link_info(rec.status, rec.needs_login, rec.link_login, rec.from_read, rec.page_on_resume));
+                rec.error = Some(needs_link_info(rec.status, rec.needs_login, rec.link_login, rec.from_read, rec.page_on_resume)); warn!("download needs a new link: HTTP {:?}", rec.status);
             }
             State::Downloading | State::Queued | State::Resolving | State::Verifying | State::Finished => {
                 rec.error = None;

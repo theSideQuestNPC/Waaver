@@ -19,7 +19,7 @@ import { PullContext } from './RefreshTrain';
 /** Where the band rests while a refresh runs. */
 const HOLD_PX = 104; // design-exception: band that stays open while refreshing
 /** A refresh shows for at least this long, so a quick one still reads as a refresh. */
-const MIN_SHOW_MS = 1050; // design-exception: shortest visible refresh: one crossing, the lamp lit, and a beat
+const MIN_SHOW_MS = 1500; // design-exception: shortest visible refresh: one crossing, the lamp lit, and a beat
 const TWO_PI = Math.PI * 2;
 /** One full tour of the shapes, in ms: about 0.65 s for each shape, the pace of Material's loading indicator. */
 const TOUR_MS = 3300; // design-exception: loading indicator shape tour
@@ -30,8 +30,10 @@ const FOOT = TOP + SEA_HEIGHT + 3; // design-exception: one px up, so no seam sh
 /** How far the ship comes out while you pull. */
 const NOSE = 0.18; // design-exception: share of the crossing
 /** The one dash from the left to the lighthouse, then the lamp. */
-const RACE_MS = 460; // design-exception: a fast crossing
-const DROP_MS = 480; // design-exception: the lamp flares
+const RACE_MS = 820; // design-exception: an unhurried crossing
+const DROP_MS = 600; // design-exception: the lamp flares
+/** The loader stays in the background: never more than this strong. */
+const STRENGTH = 0.5;
 
 interface Band {
   off: SharedValue<number>;
@@ -85,13 +87,13 @@ export function WaveRefresh({ onRefresh, children }: { onRefresh: () => Promise<
       off.value = 0;
       return;
     }
-    off.value = withTiming(0, { duration: 260, easing: Easing.out(Easing.cubic) }); // design-exception: band drops away
+    off.value = withTiming(0, { duration: 420, easing: Easing.inOut(Easing.cubic) }); // design-exception: band drifts away
   }, [busy, off, still]);
 
   const hold = useCallback(() => {
     'worklet';
     busy.value = 1;
-    off.value = still.value ? HOLD_PX : withTiming(HOLD_PX, { duration: 180, easing: Easing.out(Easing.quad) }); // design-exception: settles without a bounce
+    off.value = still.value ? HOLD_PX : withTiming(HOLD_PX, { duration: 300, easing: Easing.out(Easing.cubic) }); // design-exception: settles without a bounce
   }, [busy, off, still]);
 
   function onArm() {
@@ -250,10 +252,13 @@ function BandBody({ band, r }: { band: Band; r: ExpressiveRoles }) {
     [reduce],
   );
   const frame = useAnimatedStyle(() => ({ height: Math.max(0, off.value) }));
-  const fade = useAnimatedStyle(() => ({ opacity: Math.min(1, (off.value / HOLD_PX) * 1.6) }));
+  const fade = useAnimatedStyle(() => {
+    const k = Math.max(0, Math.min(1, off.value / HOLD_PX));
+    return { opacity: k * k * (3 - 2 * k) * STRENGTH }; // smoothstep: it breathes in instead of snapping
+  });
   const wave = useDerivedValue(() => phase.value * 2 + off.value * 0.05);
   // It leans into the crossing and is upright again at the anchor.
-  const lean = useDerivedValue(() => 9 * Math.sin(Math.PI * Math.max(0, Math.min(1, (sail.value - NOSE) / (1 - NOSE)))));
+  const lean = useDerivedValue(() => 4 * Math.sin(Math.PI * Math.max(0, Math.min(1, (sail.value - NOSE) / (1 - NOSE)))));
   return (
     <Animated.View style={[styles.band, frame]} pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
       {width > 0 ? (

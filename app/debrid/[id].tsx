@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Linking, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
+import { DetailPaneContext } from '../../components/layout/detailPane';
 import { maglevEngine, type DebridJob, type DebridJobFile, type DownloadSnapshot } from 'maglev-engine';
 import { useTheme } from '../../context/ThemeContext';
 import { M3Radius } from '../../constants/shapesM3';
@@ -61,7 +62,10 @@ export default function DebridScreen() {
   const { colors, expressive, fontStyle } = useTheme();
   const styles = useMemo(() => makeStyles(colors, expressive, fontStyle), [colors, expressive, fontStyle]);
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // In the tablet's right panel the job comes from the panel, and Back closes it.
+  const pane = useContext(DetailPaneContext);
+  const params = useLocalSearchParams<{ id: string }>();
+  const id = pane?.id ?? params.id;
   // The size cap is only named for an account on its Free plan.
   const { accounts: debridAccounts } = useDebridAccounts();
   const { debridJobs, downloads, listsLive } = useEngineTelemetry();
@@ -97,9 +101,10 @@ export default function DebridScreen() {
   }, [choiceKey]);
 
   const goBack = useCallback(() => {
-    if (router.canGoBack()) router.back();
+    if (pane) pane.close();
+    else if (router.canGoBack()) router.back();
     else router.replace('/');
-  }, [router]);
+  }, [router, pane]);
 
   const toggleFile = useCallback((index: number, next: boolean) => {
     setPicked((prev) => {

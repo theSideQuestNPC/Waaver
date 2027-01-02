@@ -21,6 +21,7 @@ import {
   type MaglevBrowserRef,
   useWebViewAvailable,
 } from 'maglev-engine';
+import { useResponsive } from '../hooks/useResponsive';
 import { useTheme } from '../context/ThemeContext';
 import { M3Radius } from '../constants/shapesM3';
 import { useEngineActions } from '../context/EngineContext';
@@ -188,7 +189,9 @@ export default function BrowserRoute({ inTab = false }: { inTab?: boolean }) {
 /** inTab: shown inside the tab bar, which already pads for the system navigation area, so the bottom inset is skipped. */
 function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
   const { colors, dark, expressive } = useTheme();
-  const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
+  // A tablet's address bar sits at the top, its buttons in the top right corner; a phone's sits under the thumb.
+  const wide = useResponsive().tablet && expressive;
+  const styles = useMemo(() => makeStyles(colors, expressive, wide), [colors, expressive, wide]);
   const router = useRouter();
   const params = useLocalSearchParams<{ url?: string; open?: string; newTab?: string; source?: string; signInFor?: string; signInRead?: string; relink?: string; relinkResume?: string }>();
   const { showNotice, probeUrl, startDownload, resumeDownload } = useEngineActions();
@@ -1534,6 +1537,8 @@ function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
     <SafeAreaView style={styles.root} edges={inTab ? ['top', 'left', 'right'] : ['top', 'left', 'right', 'bottom']}>
       {/* Not collapsable: the props that hide it come and go, and the header must not be re-parented by that mid-swipe. */}
       <View collapsable={false} {...behindSwitcher}>
+      {/* The page's load line sits above the address bar, so the bar never covers it. */}
+      <View style={styles.progress}>{loading ? <ProgressBar straight progress={(page?.progress ?? 0) / 100} indeterminate={!page || page.progress <= 0} resetKey={activeId} /> : null}</View>
       {findOpen ? (
         <FindBar
           result={findResult}
@@ -1618,7 +1623,8 @@ function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
         offset={swipeX}
         pageWidth={pageWidth}
         onOpenSwitcher={() => setSwitcherOpen(true)}
-        trailing={tabButtons}>
+        trailing={tabButtons}
+        wide={wide}>
         <View style={styles.address}>
           {prefs.privateBrowsing ? (
             <PixelIcon name="shield" size={16} color={colors.accentText} accessibilityLabel={historyCopy.settings.privateIndicator} />
@@ -1686,7 +1692,6 @@ function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
         </AddressSwipe>
       )}
       </View>
-      <View style={styles.progress} {...behindSwitcher}>{loading ? <ProgressBar progress={(page?.progress ?? 0) / 100} indeterminate={!page || page.progress <= 0} resetKey={activeId} /> : null}</View>
 
       {relink.handOff ? <RelinkDownloadsWatcher key={relink.handOff.open} id={relink.handOff.id} downloadRef={relink.downloadRef} onDownload={relink.onDownload} /> : null}
       {/* "Get a new link from the page": says what to tap, and Cancel puts the download back as it was. It sits above the
@@ -2130,10 +2135,10 @@ function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
   );
 }
 
-const makeStyles = (c: ThemeColors, expressive: boolean) =>
+const makeStyles = (c: ThemeColors, expressive: boolean, wide = false) =>
   StyleSheet.create({
     // Expressive puts the address bar at the bottom, where a thumb reaches it; the page and its strips stack above.
-    root: { flex: 1, backgroundColor: c.bg, flexDirection: expressive ? 'column-reverse' : 'column' },
+    root: { flex: 1, backgroundColor: c.bg, flexDirection: expressive && !wide ? 'column-reverse' : 'column' },
     // The header bar itself lives in AddressSwipe. This is the text field's wrapper, which takes touches only while editing.
     addressInput: { flex: 1, minWidth: 0, flexDirection: 'row' },
     address: {
@@ -2159,7 +2164,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
     savedIcon: { width: 16, height: 16, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
     addressEditing: { borderColor: expressive ? 'transparent' : c.borderStrong },
     // While editing the bar is Back arrow, field, Clear: no tab count, no menu.
-    editBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.xs, paddingRight: spacing.md, minHeight: 56 },
+    editBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.xs, paddingRight: spacing.md, minHeight: 56, ...(wide ? { width: '100%', maxWidth: 640, alignSelf: 'center' } : null) }, // design-exception: tablet address field width
     clearButton: { width: touch.min, height: touch.min, marginRight: -spacing.md, alignItems: 'center', justifyContent: 'center' },
     input: { fontSize: expressive ? type.size.lg : type.size.md, paddingVertical: 0 },
     idleLabel: { ...(expressive ? type.body : type.mono), flex: 1, minWidth: 0, color: c.text, fontSize: expressive ? type.size.lg : type.size.md, paddingVertical: 0 },
@@ -2175,7 +2180,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
       borderColor: expressive ? c.text : c.textMuted,
     },
     tabCount: { ...type.monoBold, fontSize: type.size.xs, lineHeight: 16, color: c.text },
-    progress: { height: 3, overflow: 'hidden' },
+    progress: { height: 6, marginHorizontal: spacing.lg }, // design-exception: the progress bar's own 6 height
     dialogBody: { ...type.body, color: c.textMuted },
     body: { flex: 1 },
     web: { flex: 1 },

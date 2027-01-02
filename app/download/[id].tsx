@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useContext, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { DetailPaneContext } from '../../components/layout/detailPane';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter, useIsFocused } from 'expo-router';
 import { useKeepScreenOn } from '../../components/useKeepScreenOn';
@@ -46,7 +47,7 @@ import { DETAIL_TOOLBAR_SPACE, DetailToolbar, type ToolbarAction } from '../../c
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ExpressiveRoles } from '../../constants/expressivePalette';
 import { toneColor } from '../../components/transfers/StatusLine';
-import { CompatNote } from '../../components/detail/CompatNote';
+import { FileCompatNote } from '../../components/detail/CompatNote';
 import { ProgressBadge, ProgressCard } from '../../components/detail/ProgressCard';
 import { CompactLine } from '../../components/detail/CompactLine';
 import { WhyStuck } from '../../components/detail/WhyStuck';
@@ -113,7 +114,10 @@ export default function DownloadScreen() {
   const compact = settings.appearance.telemetryDensity === 'COMPACT';
   const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // In the tablet's right panel the transfer comes from the panel, and Back closes it.
+  const pane = useContext(DetailPaneContext);
+  const params = useLocalSearchParams<{ id: string }>();
+  const id = pane?.id ?? params.id;
   const { downloads, debridJobs } = useEngineTelemetry();
   const { showNotice, pauseDownload, resumeDownload } = useEngineActions();
   const actions = useDownloadActions();
@@ -228,9 +232,10 @@ export default function DownloadScreen() {
   }, [id, isFinished]);
 
   const goBack = useCallback(() => {
-    if (router.canGoBack()) router.back();
+    if (pane) pane.close();
+    else if (router.canGoBack()) router.back();
     else router.replace('/');
-  }, [router]);
+  }, [router, pane]);
 
   // Typing a new link closes an open choice, which belonged to the old one.
   const onLinkText = useCallback((t: string) => {
@@ -684,10 +689,8 @@ export default function DownloadScreen() {
 
       {!expressive ? progressCard : null}
 
-      {isVideoName(d.name) ? (
-        <View style={expressive ? styles.block : null}>
-          <CompatNote facts={{ name: d.name, container: extOf(d.name) }} compact={false} />
-        </View>
+      {d.state === 'finished' && isVideoName(d.name) ? (
+        <FileCompatNote id={d.id} container={extOf(d.name)} style={expressive ? styles.block : null} />
       ) : null}
 
       {/* Only while connecting or waiting; includes cannot-resume guidance when needed. */}
@@ -712,7 +715,7 @@ export default function DownloadScreen() {
       ) : null}
       {showWhy ? (
         <View style={styles.block}>
-          <WhyHeld item={heldItem} blocks={blockCtx.blocks ?? []} queueLimit={blockCtx.queueLimit} />
+          <WhyHeld item={heldItem} blocks={blockCtx.blocks ?? []} queueLimit={blockCtx.queueLimit} onContinue={() => void maglevEngine.resumeDownloadAnyway(d.id).then((res) => !res.ok && showNotice({ message: res.debugMessage || notices.detail.stateFailed }))} />
         </View>
       ) : null}
       {d.state === 'paused' && d.pausedBy === 'wifi_only' && all.some((a) => a.kind === 'resumeAnyway') ? <Text style={[styles.hint, styles.block]}>{WIFI_ANYWAY_NOTE}</Text> : null}

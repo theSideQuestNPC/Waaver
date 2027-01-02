@@ -70,8 +70,8 @@ export default function SavedFoldersSettings() {
                 accessory={<IconButton icon="trash" accessibilityLabel={savedFoldersCopy.remove(labels[i])} onPress={() => remove(i)} />}
               />
             ))}
+            <Caption>{savedFoldersCopy.caption}</Caption>
           </Card>
-          <Caption>{savedFoldersCopy.caption}</Caption>
           <Button
             label={savedFoldersCopy.clearAll}
             variant="danger"

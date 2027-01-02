@@ -16,6 +16,7 @@ Run it with `python3 -I`. Standard library only, so it needs nothing installed o
 """
 import fnmatch
 import os
+import posixpath
 import struct
 import sys
 import tempfile
@@ -141,7 +142,7 @@ def problems(zf, names):
         if info.filename not in have:
             continue
         if is_symlink(info):
-            target = os.path.normpath(os.path.join(os.path.dirname(info.filename), zf.read(info).decode()))
+            target = posixpath.normpath(posixpath.join(posixpath.dirname(info.filename), zf.read(info).decode()))
             if target not in have:
                 found.append("%s is a symlink to %s, which is not in the zip" % (info.filename, target))
         elif ".so" in os.path.basename(info.filename):
@@ -205,6 +206,7 @@ def rewrite(path):
                 out.comment = MARK
             os.chmod(tmp, os.stat(path).st_mode & 0o7777)
             check(tmp)
+            zf.close()  # Windows cannot replace an open file
             os.replace(tmp, path)
         finally:
             if os.path.exists(tmp):

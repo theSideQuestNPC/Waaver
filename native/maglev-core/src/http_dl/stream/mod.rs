@@ -366,6 +366,13 @@ impl Resolved {
 
 /// The requests for one plain file: ranged chunks when the size is known, else one streamed whole file.
 fn part_items(url: &str, size: Option<u64>) -> Vec<Segment> {
+    // yt-dlp sometimes reports no exact size. A YouTube media link names it (`clen=`), and without it the file would
+    // be one long request, which YouTube slows until the download counts as stalled.
+    let size = size.or_else(|| {
+        let u = reqwest::Url::parse(url).ok().filter(|u| u.host_str().is_some_and(|h| h.ends_with(".googlevideo.com")))?;
+        let clen = u.query_pairs().find(|(k, _)| k == "clen").and_then(|(_, v)| v.parse().ok());
+        clen
+    });
     match size {
         Some(total) if total > 0 && (total.div_ceil(PART_CHUNK) as usize) <= MAX_SEGMENTS => (0..total.div_ceil(PART_CHUNK))
             .map(|i| {
@@ -546,6 +553,13 @@ pub async fn resolve(ctx: &fetch::ReqCtx, url: &str, spec: &StreamSpec) -> Resul
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_youtube_part_with_no_size_is_still_fetched_in_pieces() {
+        let url = "https://r1.googlevideo.com/videoplayback?clen=20000000";
+        assert_eq!(super::part_items(url, None).len(), 3);
+        assert!(super::part_items("https://a.test/v?clen=20000000", None)[0].whole_file);
+    }
+
     use super::*;
 
     #[test]

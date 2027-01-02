@@ -1,4 +1,4 @@
-import React, { memo, useMemo } from 'react';
+import React, { memo, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
 import { ThemeColors, alpha, radius, spacing, type } from '../constants/theme';
@@ -17,6 +17,10 @@ const ROWS = Array.from({ length: SIDE }, (_, r) => r);
 function PiecesMatrixBase({ cells, totalPieces }: PiecesMatrixProps) {
   const { colors, expressive, roles } = useTheme();
   const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
+
+  // Stars and flowers grow with the card: 17 on a phone, about 22 in a tablet pane.
+  const [width, setWidth] = useState(0);
+  const size = Math.max(17, Math.round((width / SIDE) * 0.8));
 
   const counts = useMemo(() => {
     let have = 0;
@@ -45,6 +49,7 @@ function PiecesMatrixBase({ cells, totalPieces }: PiecesMatrixProps) {
 
       <View
         style={styles.grid}
+        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
         accessible
         accessibilityLabel={`Pieces: ${counts.have} complete, ${counts.partial} partial, ${counts.missing} missing, shown as a 16 by 16 grid`}
       >
@@ -53,8 +58,8 @@ function PiecesMatrixBase({ cells, totalPieces }: PiecesMatrixProps) {
             {ROWS.map((c) => {
               const v = cells ? cells[r * SIDE + c] : 0;
               // Expressive: a piece you have is a star-like burst, a half-done one a rounder flower, a missing one a quiet dot.
-              if (expressive && v === 1) return <View key={c} style={styles.cell}><SoftShape kind="burst" size={14} fill={have} /></View>;
-              if (expressive && v === 2) return <View key={c} style={styles.cell}><SoftShape kind="c9" size={14} fill={partial} /></View>;
+              if (expressive && v === 1) return <View key={c} style={styles.cell}><SoftShape kind="burst" size={size} fill={have} /></View>;
+              if (expressive && v === 2) return <View key={c} style={styles.cell}><SoftShape kind="c9" size={size} fill={partial} /></View>;
               return <View key={c} style={[styles.cell, { backgroundColor: fillFor(v) }]} />;
             })}
           </View>
@@ -96,7 +101,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
     meta: { ...type.mono, fontSize: type.size.sm, color: c.textMuted },
     grid: { gap: expressive ? 4 : 2, padding: spacing.xs, backgroundColor: expressive ? 'transparent' : c.bg, borderRadius: radius.md }, // design-exception: dot gap
     row: { flexDirection: 'row', gap: expressive ? 4 : 2 }, // design-exception: dot gap
-    cell: { flex: 1, aspectRatio: 1, borderRadius: expressive ? 99 : 1 }, // design-exception: round dots
+    cell: { flex: 1, aspectRatio: 1, borderRadius: expressive ? 99 : 1, alignItems: 'center', justifyContent: 'center' }, // design-exception: round dots
     legend: {
       flexDirection: 'row',
       flexWrap: 'wrap',

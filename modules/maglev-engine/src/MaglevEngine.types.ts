@@ -1815,6 +1815,8 @@ export interface MaglevEngineApi {
   allowLanHost(id: string): Promise<EngineResult>;
   /** Opens a finished download in another app. NO_APP when none can open it; PERMISSION when Maglev can't read the folder it is in. An APK goes to the system installer, which asks about "Install unknown apps" itself. */
   openDownload(id: string): Promise<EngineResult>;
+  /** The codecs and height read out of a finished download's file (MediaProbe.kt). NOT_FOUND, INVALID_STATE, UNREADABLE. */
+  probeDownload(id: string): Promise<EngineResult<{ codecs: string; height: number | null }>>;
   /** Opens the share sheet for a finished download. NOT_FOUND, INVALID_STATE (not finished). */
   shareDownload(id: string): Promise<EngineResult>;
   /** Whether the phone is online and on mobile data. Cheap: reads the active network. */

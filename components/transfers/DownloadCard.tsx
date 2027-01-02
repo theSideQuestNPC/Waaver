@@ -237,6 +237,7 @@ function DownloadCardImpl({ download: d, onPress, onAction: onActionProp, select
                 haptic="tap"
                 accessibilityRole="button"
                 accessibilityLabel={`${action.label} ${d.name}`}
+                hitSlop={4}
                 style={[styles.actionChip, { backgroundColor: tilePalette?.iconBackground ?? colors.surfaceRaised }]}
                 onPress={() => onAction(d, action)}
               >

@@ -9,7 +9,7 @@ export type Terrain = 'water' | 'snow' | 'sand' | 'grass' | 'deep' | 'cloud' | '
 export type LandRide = 'sled' | 'snowboard' | 'snowmobile' | 'buggy' | 'sandboard' | 'rover' | 'bike' | 'minisub' | 'bathy' | 'manta' | 'plane' | 'blimp' | 'jet' | 'lightbike' | 'starship' | 'saucer' | 'shuttle'
   | 'windrunner' | 'cloudrail' | 'skywhale' | 'breezeboard' | 'shardrunner' | 'prismrail' | 'glowglider' | 'crystalcart'
   | 'emberstrider' | 'ashrail' | 'cinderwing' | 'magmarover' | 'scooter' | 'logcart';
-export type WaterExtra = 'jetski' | 'surf';
+export type WaterExtra = 'jetski';
 export type PropId =
   | 'lighthouse' | 'palm' | 'pier' | 'lantern' | 'buoy' | 'rod' | 'wreck' | 'umbrella' | 'coral' | 'tower'
   | 'iceberg' | 'pine' | 'igloo' | 'cabin' | 'cactus' | 'arch' | 'oasis' | 'ruin'
@@ -76,7 +76,7 @@ export const RIDES: Record<Exclude<Terrain, 'water'>, readonly LandRide[]> = {
   city: ['lightbike', 'jet'],
   space: ['shardrunner', 'prismrail', 'glowglider', 'crystalcart'],
 };
-export const WATER_EXTRAS: readonly WaterExtra[] = ['jetski', 'surf'];
+export const WATER_EXTRAS: readonly WaterExtra[] = ['jetski'];
 
 export type UnlockKind = 'env' | 'ride' | 'prop';
 export interface Unlock {
@@ -101,7 +101,6 @@ export const UNLOCKS: readonly Unlock[] = [
   u('env', 'galaxy', 'Crystal Expanse', 'u100'),
   u('env', 'abyss', 'Drowned Reef', 'd25'),
   u('ride', 'sandboard', 'Sandboard', 'g4'),
-  u('ride', 'surf', 'Surfboard', 'u10'),
   u('ride', 'snowboard', 'Snowboard', 'b10'),
   u('ride', 'jetski', 'Jet ski', 's25'),
   u('ride', 'rover', 'Rover', 'f2000'),

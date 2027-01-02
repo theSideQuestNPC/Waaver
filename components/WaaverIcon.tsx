@@ -240,6 +240,7 @@ export function WaaverIcon({ name, color, selected = false, size = 24 }: WaaverI
 export const ROW_ICONS: Record<string, React.ComponentProps<typeof MaterialIcons>['name']> = {
   Theme: 'style', Mode: 'brightness-6', 'Your three colors': 'colorize', Presets: 'palette', 'Your presets': 'bookmarks',
   'Colour boldness': 'invert-colors', 'Text contrast': 'text-fields', Contrast: 'contrast', 'Pure black': 'dark-mode',
+  'Dock style': 'call-to-action', 'Dock names': 'label', 'Dock size': 'zoom-out-map',
   'Recently finished': 'view-carousel', 'Download page look': 'dashboard', 'Transfer name lines': 'short-text', 'File name lines': 'notes',
   'Speed totals': 'functions', 'Show file type icons in Waves': 'perm-media', 'Top tiles': 'view-week', 'Wave speed': 'speed',
   Storage: 'sd-storage', 'Speed test': 'network-check', Today: 'today', Animations: 'animation', 'Turning shapes': '360',

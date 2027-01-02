@@ -72,7 +72,7 @@ const names = (() => {
   return Object.fromEntries([...m[1].matchAll(/(\w+):\s*'([^']+)'/g)].map((x) => [x[1], x[2]]));
 })();
 // Seven faces for the font styles, plus Inter ExtraBold for the year share card's big number.
-check('FONT_NAMES parsed', Object.keys(names).length === 8, String(Object.keys(names).length));
+check('FONT_NAMES parsed', Object.keys(names).length === 14, String(Object.keys(names).length));
 for (const [key, family] of Object.entries(names)) {
   const f = fonts.find((x) => x && x.fontFamily === family);
   check(`font family ${family} (${key}) is embedded`, !!f);

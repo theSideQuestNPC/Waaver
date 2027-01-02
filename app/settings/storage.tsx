@@ -14,7 +14,7 @@ import { Banner, Button, ListRow, Toggle } from '../../components/ui';
 import { FocusAnchor, rowKey } from '../../components/settings/settingsFocus';
 import { Caption, Card, Section, SettingsPage, friendlyPath } from '../../components/settings/SettingsParts';
 import { RenameTypeFolderSheet } from '../../components/settings/RenameTypeFolderSheet';
-import { banners, notices, savedFoldersCopy, sortByTypeCopy } from '../../constants/copy';
+import { storageCopy, banners, notices, savedFoldersCopy, sortByTypeCopy } from '../../constants/copy';
 
 const hideCopy = {
   title: 'Hide from gallery',
@@ -123,8 +123,8 @@ export default function StorageSettings() {
           title="Download folder"
           subtitle={rootDisplay}
         />
+        <Caption>{caption}</Caption>
       </Card>
-      <Caption>{caption}</Caption>
       <Button label="Change folder" onPress={change} variant="secondary" />
       {folder ? (
         <Button label="Use default folder" onPress={useDefault} variant="ghost" />
@@ -166,6 +166,11 @@ export default function StorageSettings() {
           </Card>
         </Section>
       </FocusAnchor>
+      <FocusAnchor anchorKey="storage-free-space">
+        <Card>
+          <ListRow icon="trash" title={storageCopy.screenTitle} subtitle={storageCopy.mapRow} onPress={() => router.push('/free-space')} />
+        </Card>
+      </FocusAnchor>
       <Card>
         <ListRow
           icon="folder"
@@ -187,8 +192,8 @@ export default function StorageSettings() {
             />
           }
          icon="filter"/>
+        <Caption>{hideCopy.caption}</Caption>
       </Card>
-      <Caption>{hideCopy.caption}</Caption>
       <RenameTypeFolderSheet
         visible={editingCategory !== null}
         categoryId={editingCategory}

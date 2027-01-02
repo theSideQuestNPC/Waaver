@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
+import { useLoop, wave } from '../motion/useLoop';
 import { useTheme } from '../../context/ThemeContext';
 import { M3Radius } from '../../constants/shapesM3';
 
@@ -22,21 +23,8 @@ export function SubtitleSkeleton() {
   const { colors, expressive } = useTheme();
   const styles = useMemo(() => makeStyles(colors, expressive), [colors, expressive]);
   const reduce = useReduceMotion();
-  const v = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    if (reduce) {
-      v.setValue(1);
-      return;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(v, { toValue: 0.4, duration: motion.loop.shimmer, useNativeDriver: true }),
-        Animated.timing(v, { toValue: 1, duration: motion.loop.shimmer, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [reduce, v]);
+  const clock = useLoop(motion.loop.shimmer * 2, !reduce);
+  const v = reduce ? 1 : wave(clock, 1, 0.4);
 
   return (
     <View style={styles.list} accessibilityLabel="Loading" importantForAccessibility="yes">

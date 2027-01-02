@@ -2,7 +2,7 @@
 // Renders the Waaver sound packs from the synth in assets/sounds/Waaver-sounds.html to WAV files, offline, so the app can play
 // them with expo-audio. The note shapes and the per-event patterns are the HTML's own (note(), play()). The browser's convolver
 // reverb is replaced by a small Schroeder reverb and its compressor is left out: the packs are normalised together instead.
-// Run: node scripts/render-sounds.js   (writes assets/sounds/<pack>/<event>.wav and tear.wav)
+// Run: node scripts/render-sounds.js   (writes assets/sounds/<pack>/<event>.wav)
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -174,30 +174,6 @@ function wav(samples, gain) {
   return Buffer.concat([h, data]);
 }
 
-/**
- * Paper tearing along a perforation: a short, soft rip. Filtered noise between two bands, from the dull body of the sheet
- * toward its crisper fibres as the tear runs, with an uneven grain and no hard clicks. Seeded, so every render is the same.
- */
-function tear() {
-  let seed = 20261226;
-  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-  const LEN = Math.round(SR * 0.18);
-  const run = 0.09;
-  const noise = Float32Array.from({ length: LEN }, () => rnd() * 2 - 1);
-  const dull = lowpass(highpass(noise, 500), 1500);
-  const crisp = lowpass(lowpass(highpass(noise, 1200), 2200), 2200);
-  // The grain: a new level every 7 ms, joined by straight lines so nothing clicks.
-  const step = Math.round(SR * 0.007);
-  const grain = Array.from({ length: Math.ceil(LEN / step) + 2 }, () => 0.45 + rnd() * 0.55);
-  return dull.map((v, i) => {
-    const t = i / SR;
-    const along = Math.min(1, t / run);
-    const g = grain[Math.floor(i / step)] + (grain[Math.floor(i / step) + 1] - grain[Math.floor(i / step)]) * ((i % step) / step);
-    const env = t < run ? Math.sin(Math.min(1, t / 0.045) * Math.PI / 2) : Math.exp(-(t - run) / 0.016);
-    return (v * (1 - 0.6 * along) + crisp[i] * (0.35 + 0.65 * along)) * g * env;
-  });
-}
-
 function highpass(buf, freq) {
   const low = lowpass(buf, freq);
   return buf.map((v, i) => v - low[i]);
@@ -225,14 +201,4 @@ for (const [id, events] of Object.entries(rendered)) {
     bytes += file.length;
   }
 }
-// The tear is the same in every pack, and as quiet as a touch: it is a small thing, not an event.
-const loudness = (buf) => Math.sqrt(buf.reduce((sum, v) => sum + v * v, 0) / buf.length);
-const ripped = trim(tear());
-const topOf = ripped.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
-const touchTop = rendered.ripple.touch.reduce((m, v) => Math.max(m, Math.abs(v)), 0) * gain;
-// 0.3: paper sits where ears and phone speakers are keenest, so it is kept well under a touch.
-const tearGain = 0.3 * Math.min((loudness(rendered.ripple.touch) * gain) / loudness(ripped), touchTop / topOf);
-const tearFile = wav(ripped, tearGain);
-fs.writeFileSync(path.join(root, 'tear.wav'), tearFile);
-bytes += tearFile.length;
 console.log(`rendered ${Object.keys(rendered).length} packs x ${Object.keys(EVENTS).length} events, ${Math.round(bytes / 1024)} KB, gain ${gain.toFixed(2)}`);

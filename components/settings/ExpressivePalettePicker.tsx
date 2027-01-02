@@ -1,7 +1,8 @@
 import { getSystemAccents } from '../../utils/systemAccents';
 import { DISPLAY_FONT } from '../../constants/fontStyles';
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { windowMetrics } from '../../constants/layoutM3';
 import { useBaseTheme, useTheme } from '../../context/ThemeContext';
 import { useThemeM3 } from '../../context/ThemeM3Provider';
 import { ThemeColors, spacing, touch, type } from '../../constants/theme';
@@ -37,7 +38,10 @@ export function ExpressivePalettePicker() {
   const page = useTheme();
   const m3 = useThemeM3();
   const surface = (page.roles as { s1?: string } | null)?.s1 ?? page.colors.surface;
-  const styles = useMemo(() => makeStyles({ ...colors, surface, surfaceRaised: page.colors.surfaceRaised }), [colors, surface, page.colors.surfaceRaised]);
+  // A tablet's card is wide: the choices sit together in its middle instead of spreading to its edges.
+  const { width, height } = useWindowDimensions();
+  const { tablet } = windowMetrics(width, height);
+  const styles = useMemo(() => makeStyles({ ...colors, surface, surfaceRaised: page.colors.surfaceRaised }, tablet), [colors, surface, page.colors.surfaceRaised, tablet]);
   const [slot, setSlot] = useState<Slot>('primary');
   const [customOpen, setCustomOpen] = useState(false);
   const [hex, setHex] = useState('#');
@@ -220,31 +224,31 @@ export function ExpressivePalettePicker() {
 // Each topic here is its own tile in the settings group around it.
 ExpressivePalettePicker.ownTiles = true;
 
-const makeStyles = (c: ThemeColors) =>
+const makeStyles = (c: ThemeColors, tablet: boolean) =>
   StyleSheet.create({
     tile: { gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.lg, backgroundColor: c.surface, borderRadius: TILE_INNER_RADIUS },
     sectionTitle: { ...type.heading, fontSize: 20, lineHeight: 26, color: c.text }, // design-exception: section title 20
     sectionHint: { ...type.body, fontSize: type.size.base, color: c.textMuted, marginTop: -spacing.sm },
     preview: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: 32, borderBottomLeftRadius: 12, padding: spacing.lg, backgroundColor: c.accentText }, // design-exception: sheet preview card 32 / 12
     previewName: { ...type.heading, fontSize: type.size.lg, color: c.bg },
-    slots: { flexDirection: 'row', gap: spacing.sm },
+    slots: { flexDirection: 'row', gap: spacing.sm, ...(tablet ? { width: 384, alignSelf: 'center' as const } : null) }, // design-exception: three slots held together on a tablet
     slotOuter: { flex: 1 },
     slot: { alignItems: 'center', gap: spacing.xs },
     slotOff: { opacity: 0.62 }, // design-exception: unselected slot dims
     slotTitle: { ...type.heading, fontSize: type.size.md, color: c.text },
-    swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+    swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, justifyContent: tablet ? 'center' : 'flex-start' },
     swatchRing: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }, // design-exception: 52 dp touch target around a swatch
     swatchOn: { transform: [{ scale: 1.22 }] }, // design-exception: the chosen swatch grows
-    presets: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.md },
-    presetOuter: { width: '33.33%' }, // design-exception: three presets to a row
+    presets: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.md, justifyContent: tablet ? 'center' : 'flex-start' },
+    presetOuter: { width: tablet ? 128 : '33.33%' }, // design-exception: three presets to a row on a phone, a tight grid on a tablet
     wallpaper: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm }, // flush, so its icon lines up with the ones above
     wallpaperOff: { opacity: 0.6 },
     wallpaperText: { flex: 1, gap: 2 }, // design-exception: tight text stack
     wallpaperLabel: { ...type.heading, fontSize: type.size.md, lineHeight: 22, color: c.text }, // design-exception: bolder label
     wallpaperHint: { ...type.body, fontSize: type.size.sm, lineHeight: 18, color: c.textMuted }, // design-exception: compact hint
     preset: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs },
-    savedGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-    savedOuter: { width: '31%', flexGrow: 1 }, // design-exception: three to a row
+    savedGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, justifyContent: tablet ? 'center' : 'flex-start' },
+    savedOuter: tablet ? { width: 108 } : { width: '31%', flexGrow: 1 }, // design-exception: three to a row
     saved: { paddingVertical: spacing.xs, alignItems: 'center', gap: spacing.sm },
     savedAdd: { borderRadius: 28, justifyContent: 'center', backgroundColor: c.surfaceRaised, paddingVertical: spacing.lg }, // design-exception: add tile
     savedDelete: { position: 'absolute', top: 2, right: 2 }, // design-exception: delete sits on the tile corner

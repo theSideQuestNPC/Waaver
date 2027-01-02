@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEngineActions, useEngineNotice } from '../../context/EngineContext';
 import { useTheme } from '../../context/ThemeContext';
 import { spacing, type } from '../../constants/theme';
+import { SNACK_MAX_WIDTH } from '../../constants/layoutM3';
 import { ensureContrast } from '../../utils/color';
 import { WaaverIcon } from '../WaaverIcon';
 import { Banner } from './Banner';
@@ -69,12 +70,12 @@ export function NoticeHost() {
 }
 
 const wrapStyle = StyleSheet.create({
-  wrap: { position: 'absolute', left: spacing.lg, right: spacing.lg },
+  wrap: { position: 'absolute', left: spacing.lg, right: spacing.lg, alignItems: 'center' },
 });
 
 const makeStyles = () =>
   StyleSheet.create({
-    snack: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingLeft: spacing.lg, paddingRight: spacing.sm, paddingVertical: spacing.sm, borderRadius: 16 }, // design-exception: snackbar 52 high, 16 corners
+    snack: { width: '100%', maxWidth: SNACK_MAX_WIDTH, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingLeft: spacing.lg, paddingRight: spacing.sm, paddingVertical: spacing.sm, borderRadius: 16 }, // design-exception: snackbar 52 high, 16 corners
     snackText: { ...type.body, flex: 1, fontSize: 14, lineHeight: 20 }, // design-exception: snackbar message 14
     snackAction: { minHeight: 44, minWidth: 44, paddingHorizontal: spacing.sm, alignItems: 'center', justifyContent: 'center' }, // design-exception: action target 44
     snackActionText: { ...type.bodyStrong, fontSize: 14 }, // design-exception: snackbar action 14

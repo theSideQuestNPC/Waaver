@@ -22,8 +22,8 @@ export interface TextFieldProps extends TextInputProps {
   clearLabel?: string;
   /** Filenames, URLs, paths and numbers: `type.mono`, and no autocorrect or autocapitalize. */
   mono?: boolean;
-  /** `md` is 44 dp tall, `lg` is 48 dp (search boxes). Multiline fields grow from `minLines`. */
-  size?: 'md' | 'lg';
+  /** `md` is 44 dp tall, `lg` is 48 dp (search boxes), `xl` is 60 dp (a tablet's search). Multiline fields grow from `minLines`. */
+  size?: 'md' | 'lg' | 'xl';
   /** Multiline only: shortest height, in lines. Default 3. */
   minLines?: number;
   /** Multiline only: tallest height, in lines, before the field scrolls. Default 8. */
@@ -91,13 +91,13 @@ export const TextField = forwardRef<TextFieldRef, TextFieldProps>(function TextF
   const inner = useRef<TextFieldRef>(null);
   useImperativeHandle(ref, () => inner.current as TextFieldRef);
   const [focused, setFocused] = useState(false);
-  // Multiline: the height of the text, so a short entry (or the placeholder) sits in the middle of the box on every platform.
+  // A one-line field that wraps: the height of the text, so a short entry (or the placeholder) sits mid-box.
   const [contentH, setContentH] = useState(0);
 
   const disabled = editable === false;
   const invalid = Boolean(error);
   const showClear = clearable && editable && typeof value === 'string' && value.length > 0;
-  const fontSize = size === 'lg' ? type.size.lg : type.size.base;
+  const fontSize = size === 'md' ? type.size.base : type.size.lg;
   const lineHeight = Math.round(fontSize * LINE_HEIGHT);
 
   const traceLabel = accessibilityLabel ?? label ?? placeholder;
@@ -125,14 +125,16 @@ export const TextField = forwardRef<TextFieldRef, TextFieldProps>(function TextF
 
   const borderColor = invalid ? colors.danger : focused && !disabled ? colors.accent : expressive ? 'transparent' : colors.borderStrong;
   const pill = expressive && size === 'lg' && !multiline;
-  const minHeight = pill || size === 'lg' ? touch.min + spacing.xs : touch.min;
+  const minHeight = size === 'xl' ? touch.min + spacing.lg : pill || size === 'lg' ? touch.min + spacing.xs : touch.min;
   const boxHeight = multiline
     ? { minHeight: Math.max(minHeight, minLines * lineHeight + spacing.md * 2), maxHeight: maxLines * lineHeight + spacing.md * 2 }
     : { minHeight };
 
   const hasText = typeof value === 'string' && value.length > 0;
   const textH = hasText && contentH > 0 ? contentH : lineHeight;
-  const padV = multiline ? Math.max(spacing.md, ((boxHeight.minHeight ?? 0) - textH) / 2) : spacing.md;
+  // A tall box starts its text at the top; only a box one line high centres it.
+  const centred = multiline && minLines <= 1;
+  const padV = centred ? Math.max(spacing.md, ((boxHeight.minHeight ?? 0) - textH) / 2) : spacing.md;
 
   if (bare) {
     return (
@@ -206,6 +208,7 @@ export const TextField = forwardRef<TextFieldRef, TextFieldProps>(function TextF
             multiline ? (onSurface ? styles.inputMultiOnSurface : styles.inputMulti) : styles.inputSingle,
             multiline && minLines === 1 && styles.inputMultiOnSurface,
             multiline && { paddingTop: padV, paddingBottom: padV },
+            multiline && !centred && styles.inputTop,
             // Fill the box height so the entered text sits mid-field, not only the placeholder.
             !multiline && { height: minHeight },
             disabled && styles.inputDisabled,
@@ -269,6 +272,7 @@ const makeStyles = (c: ThemeColors, expressive: boolean) =>
     // A bare one-line field has no box around it, so its text and placeholder centre in whatever height it is given.
     inputBareSingle: { paddingVertical: 0, textAlignVertical: 'center', includeFontPadding: false },
     inputMulti: { paddingVertical: spacing.md, textAlignVertical: 'center', alignSelf: 'stretch' },
+    inputTop: { textAlignVertical: 'top' },
 
     inputDisabled: { color: c.textFaint },
     message: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },

@@ -52,7 +52,9 @@ export function PopIn({ index = 0, from = 'below', grow = true, enabled = true, 
   const rise = from === 'above' ? -16 : 16; // design-exception: how far the pop-in travels
   return (
     <Animated.View
-      style={[
+      // With motion off the resting look is set outright: stopping a native animation can write 0 back over setValue(1),
+      // which left whole screens invisible.
+      style={!live ? [style, { opacity: 1, transform: [] }] : [
         style,
         {
           opacity: progress.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' }),

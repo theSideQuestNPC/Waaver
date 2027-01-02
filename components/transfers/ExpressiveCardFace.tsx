@@ -5,6 +5,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { ThemeColors, type } from '../../constants/theme';
 import { mixHex } from '../../constants/expressivePalette';
 import { SPEED_FONT } from '../../constants/fontStyles';
+import { Figures } from '../ui/Figures';
 import { PixelIcon, type PixelIconName } from '../PixelIcon';
 import { SiteMarkForUrl, siteMarkFor } from '../brand/SiteMark';
 import { ProgressBar } from '../ui/ProgressBar';
@@ -120,10 +121,7 @@ export function ExpressiveCardFace({ palette, glyph, siteUrl, showFileIcon, sele
           </Svg>
           <View style={[styles.notch, styles.notchTop]} />
           <View style={[styles.notch, styles.notchBottom]} />
-          <Text style={[styles.pct, { color: fg }]} numberOfLines={1}>
-            {indeterminate ? '…' : Math.round(pct)}
-            {indeterminate ? null : <Text style={styles.sign}>%</Text>}
-          </Text>
+          <Figures value={indeterminate ? '…' : String(Math.round(pct))} suffix={indeterminate ? null : '%'} style={[styles.pct, { color: fg }]} suffixStyle={styles.sign} />
         </View>
       )}
     </View>

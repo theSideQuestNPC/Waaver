@@ -1,5 +1,6 @@
 /** A medal as an expressive shape: the rarity picks the shape (more points for rarer), its metal colour and whether it turns. Locked ones are steel grey and still. */
 import React, { memo, useEffect, useRef } from 'react';
+import { useLoop, wave } from '../motion/useLoop';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { alpha, medalColors, spacing, type } from '../../constants/theme';
@@ -56,46 +57,17 @@ export const MedalBadge = memo(function MedalBadge({ medal, size = 72 }: { medal
   const breath = BREATHE[medal.rarity];
   const breathing = medal.earned && breath.amp > 0 && !reduce;
   const sheenMs = medal.earned && !reduce ? SHEEN[medal.rarity] : undefined;
-  const pulse = useRef(new Animated.Value(0)).current;
-  const sheen = useRef(new Animated.Value(0)).current;
   // One breath in and out, and the sheen sliding across, only while the medal is earned and motion is on.
-  useEffect(() => {
-    if (!breathing) {
-      pulse.setValue(0);
-      return undefined;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: breath.ms, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0, duration: breath.ms, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [breathing, breath.ms, pulse]);
-  useEffect(() => {
-    if (!sheenMs) {
-      sheen.setValue(0);
-      return undefined;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(sheen, { toValue: 1, duration: sheenMs * 0.5, easing: Easing.out(Easing.quad), useNativeDriver: true }), // design-exception: a sheen that follows the medal's own sheen pace
-        Animated.timing(sheen, { toValue: 0, duration: sheenMs * 0.5, easing: Easing.in(Easing.quad), useNativeDriver: true }), // design-exception: the sheen fading back
-        Animated.delay(sheenMs * 0.6),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [sheenMs, sheen]);
-  const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1 + breath.amp] });
+  const pulse = useLoop(breath.ms * 2, breathing);
+  const sheen = useLoop(sheenMs ?? 1, !!sheenMs);
+  const scale = wave(pulse, 1, 1 + breath.amp);
   return (
     <View style={[styles.box, { width: size, height: size, opacity: medal.earned ? 1 : 0.5 }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Animated.View style={[styles.fillAll, { transform: [{ scale }] }]}>
         <SoftShape kind={SHAPE[medal.rarity]} size={size} fill={metal.mid} spin={medal.earned && TURNS[medal.rarity] && !reduce}>
           <SeaIcon name={METRIC_ICON[medal.metric]} size={icon} color={medal.earned ? metal.ink : colors.textMuted} />
         </SoftShape>
-        {sheenMs ? <Animated.View pointerEvents="none" style={[styles.fillAll, { opacity: sheen.interpolate({ inputRange: [0, 1], outputRange: [0, 0.3] }) }]}>
+        {sheenMs ? <Animated.View pointerEvents="none" style={[styles.fillAll, { opacity: wave(sheen, 0, 0.3) }]}>
           <SoftShape kind={SHAPE[medal.rarity]} size={size} fill={metal.hi} /></Animated.View> : null}
       </Animated.View>
     </View>

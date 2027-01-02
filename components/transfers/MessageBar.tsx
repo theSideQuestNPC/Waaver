@@ -7,6 +7,7 @@ import { useIsFocused } from 'expo-router';
 import { useTheme } from '../../context/ThemeContext';
 import { M3Radius } from '../../constants/shapesM3';
 import { ThemeColors, motion, radius, spacing, touch, type } from '../../constants/theme';
+import { SNACK_MAX_WIDTH } from '../../constants/layoutM3';
 import { messageBarCopy as copy } from '../../constants/copy';
 import { useReduceMotion } from '../motion/useReduceMotion';
 import { PixelIcon, type PixelIconName } from '../PixelIcon';
@@ -803,7 +804,7 @@ function MessageRow({
 
 const makeStyles = (c: ThemeColors, expressive: boolean) =>
   StyleSheet.create({
-    wrap: { overflow: 'hidden' },
+    wrap: { overflow: 'hidden', width: '100%', maxWidth: SNACK_MAX_WIDTH, alignSelf: 'center' },
     pad: { flex: 1, paddingHorizontal: spacing.lg, paddingTop: PAD_TOP, paddingBottom: PAD_BOTTOM },
     // The card fills the animated height, so while it grows the card itself grows: no blank strip shows between it
     // and the list.

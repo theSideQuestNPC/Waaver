@@ -332,7 +332,7 @@ async function main() {
     check('the dropped StatsKit is gone and nothing imports it', !dir.includes('StatsKit.tsx') && !all.includes('StatsKit'));
     const scr2 = read('app/stats.tsx');
     check('the range control has All and the screen opens on Week and Overview', /value: 'all'/.test(scr2) && /kind: 'week'/.test(scr2) && /'overview'/.test(scr2));
-    check('the section bar sticks and every section is one chip', /stickyHeaderIndices=\{\[1\]\}/.test(scr2) && /SECTION_KEYS\.map/.test(scr2));
+    check('the section bar sticks and every section is one chip; a large screen shows them in columns', /stickyHeaderIndices=\{all \? undefined : \[1\]\}/.test(scr2) && /SECTION_KEYS\.map/.test(scr2) && /COLUMNS\.map/.test(scr2));
     check('route params open a section or the Privacy sheet', /params\.section/.test(scr2) && /params\.sheet === 'privacy'/.test(scr2));
     check('Forget history calls the store through forgetHistory', /forgetHistory/.test(read('components/stats/PrivacySheets.tsx')));
     check('sections switch with no slide under Remove animations', /m\.disabled/.test(scr2) && /slide\.value/.test(scr2));

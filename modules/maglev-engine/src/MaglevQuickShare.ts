@@ -81,3 +81,15 @@ export function openLinksState(): { on: boolean; isDefault: boolean } | null {
     return null;
   }
 }
+
+/**
+ * The app's own colours, so the share card, its bar and the download notices use the theme the app shows. Only #RRGGBB
+ * values go; the native side keeps the last set. Nothing happens on web or in the mock.
+ */
+export function setShareColors(colors: Record<string, string>): void {
+  try {
+    Native?.setShareColors?.(colors);
+  } catch {
+    // The card keeps its own colours.
+  }
+}

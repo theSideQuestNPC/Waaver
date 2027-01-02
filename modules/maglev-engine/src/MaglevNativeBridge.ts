@@ -209,7 +209,7 @@ export const READ_METHODS: readonly string[] = [
   'shutdown', 'stopMaglev', 'restartEngine', 'cancelResolve', 'getResolveActivity', 'listTorrents', 'getDetail', 'fileHealth', 'exportTorrent',
   'shareExportedTorrent', 'shareViewPng', 'getFreeSpace', 'applyConfig', 'getEffectiveConfig', 'exportDebugLog', 'shareDebugLog', 'getPieceBitfield', 'streamUrl',
   'version', 'sortPreview', 'pickDownloadFolder', 'useDefaultDownloadFolder', 'pickFolder', 'getPlaybackSupport', 'getStorageStatus', 'folderWritable', 'openFile', 'shareFile',
-  'openFolder', 'openOldFolder', 'openDefaultFolder', 'openDownloadFolder', 'openDownload', 'shareDownload', 'getActiveBlocks', 'getNetworkState', 'setFollowed', 'getFollowed',
+  'openFolder', 'openOldFolder', 'openDefaultFolder', 'openDownloadFolder', 'openDownload', 'probeDownload', 'shareDownload', 'getActiveBlocks', 'getNetworkState', 'setFollowed', 'getFollowed',
   'getBoostStatus', 'boostStop', 'resetBoostCount', 'setLeaving',
   'openStream', 'setSchedule', 'getScheduleStatus', 'setFeedAutomation', 'getFeedAutomationStatus', 'setGovernance',
   // Debrid: account reads, and the calls that only forget or cancel
@@ -522,6 +522,14 @@ export class MaglevEngineBridge implements MaglevEngineApi {
 
   /** Routes to native or simulator. Before a successful start, returns a typed failure. */
   private async route<T>(method: keyof MaglevEngineApi, ...args: unknown[]): Promise<T> {
+    const res = await this.dispatchCall<T>(method, ...args);
+    // For the debug log: every failed engine call, whatever the screen does with it. The export redacts links.
+    const failed = res as { ok?: boolean; code?: string; debugMessage?: string } | null | undefined;
+    if (failed?.ok === false) console.warn(`engine ${String(method)} failed: ${failed.code} ${failed.debugMessage ?? ''}`);
+    return res;
+  }
+
+  private async dispatchCall<T>(method: keyof MaglevEngineApi, ...args: unknown[]): Promise<T> {
     if (!this.usingNative && !this.impl) await this.awaitStart();
     if (this.usingNative) return this.callNativeRecovering<T>(method, ...args);
     if (this.impl) {
@@ -734,6 +742,9 @@ export class MaglevEngineBridge implements MaglevEngineApi {
     } catch {
       return unknown;
     }
+  }
+  public probeDownload(id: string): Promise<EngineResult<{ codecs: string; height: number | null }>> {
+    return this.route('probeDownload', id);
   }
   public async getStorageStatus(): Promise<StorageStatus> {
     const res = await this.route<any>('getStorageStatus');

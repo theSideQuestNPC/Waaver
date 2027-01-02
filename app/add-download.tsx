@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { spotifyTrackLink } from '../utils/spotifyImport';
+import { spotifyLink } from '../utils/spotifyImport';
 import { HOLD_NOW, HoldChoice, holdLabel, isHeld, type HoldState } from '../components/add/HoldChoice';
 import { addUpNext } from '../utils/upNext';
 import { rememberPicture } from '../utils/prefs/extras';
@@ -125,9 +125,9 @@ export default function AddDownloadScreen() {
   saveRef.current = save;
   const [streamItem, setStreamItem] = useState<FoundItem | null>(null);
   const [baseName, setBaseName] = useState('');
-  // A Spotify song link, however it got here, goes to the lookup by name.
+  // A Spotify link, however it got here, goes to the lookup by name.
   useEffect(() => {
-    const song = spotifyTrackLink(params.url ?? text);
+    const song = spotifyLink(params.url ?? text);
     if (song) router.replace(`/spotify-import?link=${encodeURIComponent(song)}` as never);
   }, [params.url, text, router]);
   // A link to a video page: the qualities found on it, and the one picked.
